@@ -96,7 +96,7 @@ def analyze(path, out):
             sat=float(sat.mean()), warmth=float(r - b),
             hue=float(np.bincount(hue // 10, minlength=18).argmax() * 20) if hue.size > 50 else -1,
             sharp=float(cv2.Laplacian(g, cv2.CV_64F).var()),
-            hdiff=0.0, pdiff=0.0, dx=0.0, dy=0.0, zoom=1.0, rot=0.0, track=0.0,
+            hdiff=0.0, pdiff=0.0, dx=float('nan'), dy=float('nan'), zoom=float('nan'), rot=float('nan'), track=0.0,
         )
         if prev is not None:
             row["hdiff"] = float(1 - cv2.compareHist(prev_h, hh, cv2.HISTCMP_CORREL))
@@ -137,8 +137,13 @@ def analyze(path, out):
                 a, b = w0 + a_i, w0 + b_i
             else:
                 a = b = i
+            # blend fraction of each frame between the two shots (A = before, B = after)
+            A, B = G[max(0, i - 10)], G[min(n - 1, i + 10)]
+            BA = (B - A).ravel(); den = float(BA @ BA) + 1e-6
+            alphas = [float(((G[j] - A).ravel() @ BA) / den) for j in range(max(0, i - 10), min(n, i + 11))]
+            mixed = sum(1 for x in alphas if 0.12 < x < 0.88)
             span = rows[a:b + 1]
-            nf = b - a + 1
+            nf = max(1, mixed) if mixed <= 14 else b - a + 1
             share = float(steps.max() / total)
             mn = min(r["luma"] for r in span)
             mx = max(r["luma"] for r in span)
@@ -161,7 +166,7 @@ def analyze(path, out):
                 kind = "dissolve/effect"
             if not transitions or a > transitions[-1]["b"] + 3:
                 transitions.append(dict(a=a, b=b, peak=i, frames=nf, kind=kind, strength=round(float(D[i]), 3), step_share=round(share, 2), edge_corr=round(ecorr, 2)))
-            i = b + 4
+            i = max(i + 1, b + 4)
             continue
         i += 1
     light_changes = [t for t in transitions if t["kind"].startswith("light")]
@@ -172,7 +177,7 @@ def analyze(path, out):
         in_tr[t["a"]:t["b"] + 1] = True
     for i in range(n):
         if in_tr[i]:
-            rows[i].update(dx=0.0, dy=0.0, zoom=1.0, rot=0.0)
+            rows[i].update(dx=float("nan"), dy=float("nan"), zoom=float("nan"), rot=float("nan"))
     for i, r in enumerate(rows):
         r["cut"] = int(i in cuts[1:])
         r["in_transition"] = int(in_tr[i])
@@ -186,10 +191,17 @@ def analyze(path, out):
     for k in range(len(cuts)):
         a, b = bounds[k], bounds[k + 1]
         seg = rows[a:b]
-        dx = np.array([r["dx"] for r in seg[1:]]) if b - a > 1 else np.zeros(1)
-        dy = np.array([r["dy"] for r in seg[1:]]) if b - a > 1 else np.zeros(1)
-        zm = np.array([r["zoom"] for r in seg[1:]]) if b - a > 1 else np.ones(1)
-        rt = np.array([r["rot"] for r in seg[1:]]) if b - a > 1 else np.zeros(1)
+        def series(key, default):
+            v = np.array([r[key] for r in seg[1:]], float) if b - a > 1 else np.array([default], float)
+            ok = ~np.isnan(v)
+            if ok.sum() == 0:
+                return np.full_like(v, default), 0.0
+            v[~ok] = np.interp(np.flatnonzero(~ok), np.flatnonzero(ok), v[ok])
+            return v, float(ok.mean())
+        dx, cov = series("dx", 0.0)
+        dy, _ = series("dy", 0.0)
+        zm, _ = series("zoom", 1.0)
+        rt, _ = series("rot", 0.0)
         k5 = np.ones(5) / 5
         jitter = float(np.hypot(dx - np.convolve(dx, k5, "same"), dy - np.convolve(dy, k5, "same")).std()) if dx.size > 6 else 0.0
         tot = dict(pan_x=float(dx.sum()), pan_y=float(dy.sum()), zoom=float(np.prod(zm)), rot=float(rt.sum()))
@@ -202,11 +214,13 @@ def analyze(path, out):
         if abs(tot["pan_x"]) > 0.12 * W: kinds.append("pan-" + ("left" if tot["pan_x"] > 0 else "right"))
         if abs(tot["pan_y"]) > 0.12 * W: kinds.append("tilt-" + ("up" if tot["pan_y"] > 0 else "down"))
         if abs(tot["rot"]) > 2: kinds.append("roll")
-        if jitter > 0.6: kinds.append("shake")
+        peak = float(np.hypot(dx, dy).max()) if dx.size else 0.0
+        if peak > 15: kinds.append("whip")
+        if jitter > 1.0 and cov > 0.8: kinds.append("shake")
         if not kinds: kinds.append("static/drift")
         shots.append(dict(
             idx=k, start=round(a / 30, 2), end=round(b / 30, 2), dur=round(dur, 2), frames=b - a,
-            camera=kinds, speed_px_per_frame=round(sp, 2), jitter=round(jitter, 2),
+            camera=kinds, speed_px_per_frame=round(sp, 2), jitter=round(jitter, 2), track_coverage=round(cov, 2), peak_speed=round(peak, 1),
             **{k2: round(v, 3) for k2, v in tot.items()},
             luma=round(float(np.mean([r["luma"] for r in seg])), 1),
             contrast=round(float(np.mean([r["contrast"] for r in seg])), 1),
