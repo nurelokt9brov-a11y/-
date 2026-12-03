@@ -6,10 +6,10 @@ import * as THREE from "three";
 
 const INK = "#1d1a24";
 
-export type Hat = "none" | "pith" | "nonla" | "cap" | "bun" | "kepi";
+export type Hat = "none" | "pith" | "nonla" | "cap" | "bun" | "kepi" | "helmet" | "beret" | "fieldcap";
 export type Eyes = "dot" | "shock" | "happy" | "squint" | "angry" | "side";
 export type Mouth = "smile" | "open" | "flat" | "grin" | "frown" | "o";
-export type Prop = "none" | "tail" | "scissors" | "net" | "rat" | "lantern" | "stamp" | "tailNoRat" | "clipboard";
+export type Prop = "none" | "tail" | "scissors" | "net" | "rat" | "lantern" | "stamp" | "tailNoRat" | "clipboard" | "binoculars" | "handset" | "brush" | "patch";
 
 export type CharSpec = {
   skin?: string;
@@ -22,6 +22,8 @@ export type CharSpec = {
   tie?: boolean;
   buttons?: boolean;
   apron?: string;
+  headphones?: boolean;
+  scarf?: string;
 };
 
 export type Pose = {
@@ -139,6 +141,73 @@ function drawProp(c: CanvasRenderingContext2D, prop: Prop, x: number, y: number,
     c.fillRect(-27, -40, 54, 78);
     c.fillStyle = "#555";
     for (let i = 0; i < 5; i++) c.fillRect(-20, -30 + i * 14, 40 - (i % 2) * 12, 3);
+  } else if (prop === "binoculars") {
+    c.fillStyle = "#2b2b2b";
+    c.strokeStyle = INK;
+    c.lineWidth = 6;
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      c.roundRect(s * 26 - 20, -60, 40, 62, 10);
+      c.fill();
+      c.stroke();
+      c.fillStyle = "#8fb3d9";
+      c.beginPath();
+      c.arc(s * 26, -60, 14, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = "#2b2b2b";
+    }
+  } else if (prop === "handset") {
+    c.rotate(-0.5);
+    c.fillStyle = "#2f3324";
+    c.strokeStyle = INK;
+    c.lineWidth = 6;
+    c.beginPath();
+    c.roundRect(-12, -70, 24, 100, 8);
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.ellipse(0, -72, 20, 14, 0, 0, Math.PI * 2);
+    c.ellipse(0, 32, 20, 14, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.lineWidth = 3;
+    c.beginPath();
+    for (let i = 0; i < 6; i++) c.arc(4, 50 + i * 12, 6, 0, Math.PI * 2);
+    c.stroke();
+  } else if (prop === "brush") {
+    c.rotate(-0.9 + Math.sin(t * 4) * 0.3);
+    c.strokeStyle = "#a0703f";
+    c.lineWidth = 10;
+    c.beginPath();
+    c.moveTo(0, 20);
+    c.lineTo(0, -80);
+    c.stroke();
+    c.fillStyle = "#4f6b2e";
+    c.strokeStyle = INK;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-10, -78);
+    c.quadraticCurveTo(0, -120, 10, -78);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else if (prop === "patch") {
+    c.fillStyle = "#c9a227";
+    c.strokeStyle = INK;
+    c.lineWidth = 6;
+    c.beginPath();
+    c.moveTo(-30, -60);
+    c.lineTo(30, -60);
+    c.lineTo(30, -10);
+    c.quadraticCurveTo(0, 15, -30, -10);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#2a4d8f";
+    c.beginPath();
+    c.arc(0, -32, 14, 0, Math.PI * 2);
+    c.fill();
   }
   c.restore();
 }
@@ -329,13 +398,26 @@ export function drawChar(c: CanvasRenderingContext2D, spec: CharSpec, pose: Pose
     c.stroke();
   }
 
+  if (spec.scarf) {
+    c.fillStyle = spec.scarf;
+    c.strokeStyle = INK;
+    c.lineWidth = 7;
+    c.beginPath();
+    c.ellipse(cx, bodyTop + 14, 78, 26, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.roundRect(cx + 20, bodyTop + 20, 34, 120, 8);
+    c.fill();
+    c.stroke();
+  }
   // head
   c.save();
   c.translate(cx, headY);
   c.rotate(((pose.headTilt ?? 0) * Math.PI) / 180);
   c.scale(1 / Math.sqrt(sq), sq);
   // hair behind
-  if (spec.hair && spec.hat !== "pith" && spec.hat !== "nonla") {
+  if (spec.hair && spec.hat !== "pith" && spec.hat !== "nonla" && spec.hat !== "helmet") {
     c.fillStyle = spec.hair;
     c.beginPath();
     c.arc(0, -10, headR + 8, Math.PI * 1.05, Math.PI * 1.95);
@@ -538,12 +620,74 @@ export function drawChar(c: CanvasRenderingContext2D, spec: CharSpec, pose: Pose
     c.stroke();
     c.fillStyle = "#d4b048";
     c.fillRect(-90, -100, 180, 14);
+  } else if (spec.hat === "helmet") {
+    // M1-style steel helmet with chinstrap
+    c.beginPath();
+    c.moveTo(-150, -40);
+    c.quadraticCurveTo(-140, -215, 0, -215);
+    c.quadraticCurveTo(140, -215, 150, -40);
+    c.quadraticCurveTo(0, -62, -150, -40);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = "rgba(255,255,255,0.12)";
+    c.beginPath();
+    c.ellipse(-50, -150, 45, 28, -0.4, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "#3a3524";
+    c.lineWidth = 7;
+    c.beginPath();
+    c.moveTo(-108, -45);
+    c.quadraticCurveTo(-95, 80, 0, 98);
+    c.quadraticCurveTo(95, 80, 108, -45);
+    c.stroke();
+  } else if (spec.hat === "beret") {
+    c.beginPath();
+    c.ellipse(-12, -98, 132, 52, -0.12, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.moveTo(-6, -150);
+    c.lineTo(2, -172);
+    c.stroke();
+  } else if (spec.hat === "fieldcap") {
+    c.beginPath();
+    c.moveTo(-112, -55);
+    c.lineTo(-100, -150);
+    c.quadraticCurveTo(0, -185, 100, -150);
+    c.lineTo(112, -55);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.moveTo(-112, -90);
+    c.lineTo(112, -90);
+    c.stroke();
+    c.fillStyle = "#c7c7c7";
+    c.beginPath();
+    c.arc(0, -120, 10, 0, Math.PI * 2);
+    c.fill();
   } else if (spec.hat === "bun") {
     c.fillStyle = spec.hair ?? "#2b2018";
     c.beginPath();
     c.arc(0, -125, 50, 0, Math.PI * 2);
     c.fill();
     c.stroke();
+  }
+  if (spec.headphones) {
+    c.strokeStyle = INK;
+    c.lineWidth = 14;
+    c.beginPath();
+    c.arc(0, -10, headR + 22, Math.PI * 1.05, Math.PI * 1.95);
+    c.stroke();
+    c.fillStyle = "#3a3a3a";
+    c.lineWidth = 7;
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      c.roundRect(s * (headR + 4) - 22, -40, 44, 74, 16);
+      c.fill();
+      c.stroke();
+    }
   }
   c.restore();
 
