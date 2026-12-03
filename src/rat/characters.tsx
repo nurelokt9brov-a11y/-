@@ -796,7 +796,8 @@ const makeMats = (tex: THREE.Texture) => {
     metalness: 0,
     emissive: new THREE.Color("#ffffff"),
     emissiveMap: tex,
-    emissiveIntensity: 0.42,
+    emissiveIntensity: 0.22,
+    envMapIntensity: 0.3, // HDRI sun would otherwise blow out the white heads
   });
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.5 });
   const dist = new THREE.MeshDistanceMaterial({ map: tex, alphaTest: 0.5 });

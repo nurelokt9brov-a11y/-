@@ -12,8 +12,9 @@ export const Stage: React.FC<{
   exposure?: number;
   bloom?: number;
   dof?: { focus: number; range: number; bokeh: number };
+  bloomThreshold?: number;
   children: React.ReactNode;
-}> = ({ bg, fog, exposure = 1.0, bloom = 0.9, dof, children }) => {
+}> = ({ bg, fog, exposure = 1.0, bloom = 0.9, dof, bloomThreshold = 0.85, children }) => {
   const { width, height } = useVideoConfig();
   return (
     <ThreeCanvas
@@ -28,7 +29,7 @@ export const Stage: React.FC<{
       {children}
       <EffectComposer multisampling={4}>
         {dof ? <DepthOfField focusDistance={dof.focus} focalLength={dof.range} bokehScale={dof.bokeh} /> : <></>}
-        <Bloom intensity={bloom} luminanceThreshold={0.85} luminanceSmoothing={0.2} mipmapBlur />
+        <Bloom intensity={bloom} luminanceThreshold={bloomThreshold} luminanceSmoothing={0.2} mipmapBlur />
         <Noise opacity={0.025} />
         <Vignette offset={0.3} darkness={0.55} />
       </EffectComposer>
