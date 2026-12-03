@@ -13,7 +13,7 @@ import {
 
 const SUN = { x: 230, y: 360 };
 
-const Sky: React.FC = () => (
+export const Sky: React.FC = () => (
   <AbsoluteFill
     style={{
       background:
@@ -36,7 +36,7 @@ const Sky: React.FC = () => (
 );
 
 // Simple shaded block building: lit face + darker side face for volume.
-const Building: React.FC<{ x: number; w: number; h: number; depth: number; hue: number }> = ({
+export const Building: React.FC<{ x: number; w: number; h: number; depth: number; hue: number }> = ({
   x,
   w,
   h,
@@ -94,7 +94,7 @@ const Building: React.FC<{ x: number; w: number; h: number; depth: number; hue: 
 // scrolls sideways, and nearer parts of the floor move faster (parallax).
 const HORIZON = 1180;
 const VP_X = 540;
-const Ground: React.FC<{ scroll: number }> = ({ scroll }) => {
+export const Ground: React.FC<{ scroll: number }> = ({ scroll }) => {
   const bottomY = 1920;
   const camH = 700; // "camera height" -> how fast the floor recedes
   const zBottom = 1;
