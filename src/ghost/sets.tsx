@@ -94,7 +94,7 @@ export const Tank: React.FC<{
   const sy = (1 - sag * 0.78) * (1 + wob);
   const sxz = (1 + sag * 0.25) * (1 - wob * 0.5);
   const droop = sag * 0.5;
-  const dark = shade(color, -0.08);
+  const dark = shade(color, -0.03);
   return (
     <group position={p} rotation={[0, rot, 0]} scale={[scale * sxz, scale * sy, scale * sxz]}>
       {/* tracks */}
