@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useLayoutEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
@@ -110,14 +110,20 @@ export const usePbr = (id: string, repeat: [number, number]) => {
 export const Sky: React.FC<{ id: string; intensity?: number; bg?: number; rotation?: number }> = ({ id, intensity = 1, bg = 1, rotation = 0 }) => {
   const tex = useHdri(id);
   const { scene } = useThree();
-  if (tex) {
+  const apply = () => {
+    if (!tex) return;
     scene.environment = tex;
-    scene.background = tex;
     scene.environmentIntensity = intensity;
-    scene.backgroundIntensity = bg;
     scene.environmentRotation.set(0, rotation, 0);
-    scene.backgroundRotation.set(0, rotation, 0);
-  }
+    if (bg > 0) {
+      // set after the Stage's <color attach="background"> so the photo sky wins
+      scene.background = tex;
+      scene.backgroundIntensity = bg;
+      scene.backgroundRotation.set(0, rotation, 0);
+    }
+  };
+  apply();
+  useLayoutEffect(apply);
   return null;
 };
 
