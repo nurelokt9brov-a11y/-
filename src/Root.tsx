@@ -2,6 +2,9 @@ import React from "react";
 import { Composition } from "remotion";
 import { StickWorldShort } from "./StickWorldShort";
 import { StickWorldWave, WAVE_DURATION, WAVE_FPS } from "./StickWorldWave";
+import { GLTest } from "./rat/GLTest";
+import { ShotTest } from "./rat/ShotTest";
+import { RatVideo, RAT_DURATION } from "./rat/RatVideo";
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -21,5 +24,8 @@ export const RemotionRoot: React.FC = () => (
       width={1080}
       height={1920}
     />
+    <Composition id="RatEffect" component={RatVideo} durationInFrames={RAT_DURATION} fps={30} width={1080} height={1920} />
+    <Composition id="ShotTest" component={ShotTest} durationInFrames={300} fps={30} width={1080} height={1920} defaultProps={{ shot: "S01", dur: 156 }} />
+    <Composition id="GLTest" component={GLTest} durationInFrames={30} fps={30} width={1080} height={1920} />
   </>
 );
