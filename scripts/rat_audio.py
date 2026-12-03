@@ -7,15 +7,19 @@ import sys, wave
 import numpy as np
 
 SR = 48000
-DUR = 1746 / 30
+DUR = 1815 / 30
+# SFX below were spotted on the first cut; remap them onto the current cut points
+OLD = [0, 5.2, 8.1, 11.3, 14.0, 17.5, 23.2, 28.3, 33.9, 36.1, 39.2, 42.1, 48.1, 52.8, 57.7]
+NEW = [x / 30 for x in [0, 162, 231, 323, 398, 498, 683, 860, 997, 1082, 1173, 1302, 1485, 1629, 1800]]
+M = lambda x: float(np.interp(x, OLD, NEW))
 N = int(SR * DUR)
 t = np.arange(N) / SR
 rng = np.random.default_rng(11)
 mix = np.zeros((N, 2))
 
 
-def add(sig, at, gain=1.0, pan=0.0):
-    i0 = int(at * SR)
+def add(sig, at, gain=1.0, pan=0.0, raw=False):
+    i0 = int((at if raw else M(at)) * SR)
     if i0 >= N:
         return
     sig = sig[: N - i0]
@@ -53,20 +57,20 @@ bass = ["A2", "A2", "D3", "D3", "E3", "E3", "E3", "E3"]
 cache = {}
 k = 0
 tt = 0.3
-while tt < 52.4:
+while tt < M(52.4):
     m = melody[k % len(melody)]
     if m not in cache:
         cache[m] = pluck(notes[m], 0.45, 0.4)
-    add(cache[m], tt, 0.16, pan=-0.3 if k % 2 else 0.3)
+    add(cache[m], tt, 0.16, pan=-0.3 if k % 2 else 0.3, raw=True)
     if k % 2 == 0:
         b = bass[(k // 2) % len(bass)]
         key = "b" + b
         if key not in cache:
             cache[key] = pluck(notes[b], 0.8, 0.2)
-        add(cache[key], tt, 0.22)
+        add(cache[key], tt, 0.22, raw=True)
     # soft shaker on off-beats
     if k % 2 == 1:
-        add(band(rng.standard_normal(int(0.05 * SR)), 4000, 9000) * np.exp(-np.arange(int(0.05 * SR)) / SR * 80), tt, 0.03)
+        add(band(rng.standard_normal(int(0.05 * SR)), 4000, 9000) * np.exp(-np.arange(int(0.05 * SR)) / SR * 80), tt, 0.03, raw=True)
     k += 1
     tt += beat / 2
 

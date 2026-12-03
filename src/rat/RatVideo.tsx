@@ -19,8 +19,8 @@ if (typeof document !== "undefined") {
 
 export const FPS = 30;
 // shot boundaries in frames (cut points), last = end of picture
-export const CUTS = [0, 156, 243, 339, 420, 525, 696, 849, 1017, 1083, 1176, 1263, 1443, 1584, 1731];
-export const RAT_DURATION = 1746;
+export const CUTS = [0, 162, 231, 323, 398, 498, 683, 860, 997, 1082, 1173, 1302, 1485, 1629, 1800];
+export const RAT_DURATION = 1815;
 const OVERLAP = 4; // frames each side of a cut -> ~7-frame dissolve
 
 type W = { w: string; s: number; e: number };
