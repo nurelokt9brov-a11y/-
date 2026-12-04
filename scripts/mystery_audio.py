@@ -1,18 +1,18 @@
-"""Music + sound effects for "10 Mysterious Disappearances", mixed under the cut narration.
+"""Music + sound effects for "10 Mysterious Disappearances" (long version), mixed under the narration.
 
-usage: mystery_audio.py <vo_cut.wav> <out.wav>
+usage: mystery_audio.py <vo_long.wav> <out.wav>
 Times are seconds on the video timeline (see src/mystery/MysteryVideo.tsx; shots start 4 frames before each cut).
 """
 import sys, wave
 import numpy as np
 
 SR = 48000
-DUR = 1790 / 30
+DUR = 3015 / 30
 N = int(SR * DUR)
 rng = np.random.default_rng(11)
 music = np.zeros((N, 2))
 sfx = np.zeros((N, 2))
-CUTS = [0, 135, 268, 385, 564, 698, 833, 1005, 1192, 1352, 1512, 1733]
+CUTS = [0, 163, 273, 434, 562, 667, 830, 1058, 1213, 1283, 1583, 1856, 2098, 2346, 2531, 2601, 2890]
 S = lambda i: max(0, CUTS[i] - 4) / 30  # shot start (s)
 
 
@@ -202,43 +202,47 @@ def fadeout_tone(d, f=220):
     return np.sin(2 * np.pi * f * t * (1 - 0.15 * t / d)) * np.exp(-t * 2.2)
 
 
-sea = [0, 2, 4, 5, 6, 9, 10, 11]
+END = lambda i: (CUTS[i + 1] if i + 1 < len(CUTS) else 3015) / 30 + 0.15
+sea = [0, 4, 5, 7, 9, 10, 12, 13, 14, 15, 16]
+storm = [0, 7, 9, 10, 13, 14]
 for i in sea:
-    d = (CUTS[i + 1] if i + 1 < len(CUTS) else 1790) / 30 - S(i) + 0.15
-    add(sfx, waves(d, 0.12 + 0.05 * i), S(i), 0.09 if i in (0, 4, 5, 6, 9) else 0.05, pan=rng.uniform(-0.3, 0.3))
-for i in (0, 4, 5, 6, 9):  # storms
-    d = CUTS[i + 1] / 30 - S(i) + 0.15
-    add(sfx, wind(d), S(i), 0.06)
-add(sfx, rain(CUTS[5] / 30 - S(4) + 0.1), S(4), 0.035)
-add(sfx, wind(CUTS[3] / 30 - S(1), 120, 600), S(1), 0.04)        # Roanoke breeze
-add(sfx, wind(CUTS[4] / 30 - S(3), 300, 2200), S(3), 0.07)       # Arctic wind
-add(sfx, birds(CUTS[8] / 30 - S(7)), S(7), 0.02)                 # jungle
-for at in (S(2) + 0.6, S(2) + 2.1):
+    add(sfx, waves(END(i) - S(i), 0.12 + 0.03 * i), S(i), 0.09 if i in storm else 0.05, pan=rng.uniform(-0.3, 0.3))
+for i in storm + [8]:
+    add(sfx, wind(END(i) - S(i)), S(i), 0.06)
+for i in (7, 8):
+    add(sfx, rain(END(i) - S(i)), S(i), 0.035)
+add(sfx, wind(END(3) - S(2), 120, 600), S(2), 0.04)              # Roanoke breeze
+add(sfx, wind(END(6) - S(6), 300, 2200), S(6), 0.07)             # Arctic wind
+add(sfx, birds(END(11) - S(11)), S(11), 0.02)                    # jungle
+for at in (S(4) + 1.0, S(5) + 0.8, S(5) + 3.0):
     add(sfx, creak(), at, 0.05)                                  # ghost ship creaks
 
 # thunder at the lightning strikes (shot-local frames)
-for shot, fr in ((0, 8), (0, 62), (0, 110), (4, 20), (4, 96), (5, 70), (6, 100), (9, 40), (9, 118)):
-    add(sfx, thunder(3.0), S(shot) + fr / 30 + 0.05, 0.22 if shot == 0 else 0.16, pan=rng.uniform(-0.5, 0.5))
+for shot, fr in ((0, 8), (0, 62), (0, 110), (7, 20), (7, 96), (8, 30), (9, 70), (10, 100), (13, 40), (13, 150), (14, 38)):
+    add(sfx, thunder(3.0), S(shot) + fr / 30 + 0.05, 0.22 if shot in (0, 14) else 0.16, pan=rng.uniform(-0.5, 0.5))
 
-add(sfx, engine(4.0, 70), S(0) + 0.2, 0.025, pan=0.4)            # plane in the hook
-add(sfx, engine(5.6, 88), S(8), 0.05)                            # Electra
-add(sfx, engine(5.6, 62), S(9), 0.07)                            # five Avengers
-add(sfx, engine(3.3, 0, jet=True), S(10), 0.05)                  # jet at night
-for k in range(5):                                               # radar sweeps, last ping fades away
-    add(sfx, ping(1320), S(10) + 3.2 + k * 1.1, 0.06 * (1 if k < 3 else 0.5 / (k - 1.5)))
-add(sfx, fadeout_tone(2.5, 1320), S(10) + 5.6, 0.025)
+add(sfx, engine(5.0, 70), S(0) + 0.2, 0.025, pan=0.4)            # plane in the hook
+add(sfx, engine(END(12) - S(12), 88), S(12), 0.05)               # Electra
+add(sfx, engine(END(13) - S(13), 62), S(13), 0.07)               # five Avengers
+add(sfx, engine(END(14) - S(14), 74)[: int(1.4 * SR)], S(14), 0.07)  # Mariner, cut by the flash
+add(sfx, engine(5.0, 0, jet=True), S(15), 0.05)                  # jet at night
+for k in range(4):                                               # radar pings, the last ones fading
+    add(sfx, ping(1320), S(15) + 140 / 30 + k * 1.1, 0.06 * (1 if k < 2 else 0.5 / (k - 0.5)))
+add(sfx, fadeout_tone(2.5, 1320), S(15) + 245 / 30, 0.025)
 
-for i, c in enumerate(CUTS[1:], 1):
+for c in CUTS[1:]:
     add(sfx, whoosh(), c / 30 - 0.18, 0.05)
-for c in CUTS[1:11]:
-    add(sfx, hit(), c / 30 + 0.07, 0.11)                         # case number badges
-add(sfx, shimmer(2.5), S(1) + 100 / 30, 0.04)                    # CROATOAN glows
-for i, at in enumerate((84, 98, 112)):                           # keepers fade
-    add(sfx, shimmer(1.2) * 0.6, S(4) + at / 30, 0.03)
-add(sfx, boom(2.5), S(2) + 92 / 30, 0.14)                        # "The crew? Gone."
-add(sfx, boom(2.5), S(6) + 120 / 30, 0.12)                       # "306"
-add(sfx, boom(3.0), S(9) + 96 / 30, 0.16)                        # into the vortex
-add(sfx, boom(3.5), 56.3, 0.2)                                   # "...no answer"
+for i in (2, 4, 6, 7, 9, 10, 11, 12, 13, 15):                    # case number badges
+    add(sfx, hit(), CUTS[i] / 30 + 0.07, 0.11)
+add(sfx, shimmer(2.5), S(3) + 100 / 30, 0.04)                    # CROATOAN glows
+for at in (112, 124, 136):                                       # keepers fade
+    add(sfx, shimmer(1.2) * 0.6, S(7) + at / 30, 0.03)
+add(sfx, shimmer(2.0) * 0.5, S(8) + 0.3, 0.03)                   # the coat
+add(sfx, boom(2.5), 27.4, 0.14)                                  # "The crew? Gone."
+add(sfx, boom(2.5), 57.4, 0.12)                                  # "306"
+add(sfx, boom(3.0), S(13) + 122 / 30, 0.16)                      # into the vortex
+add(sfx, boom(2.5), S(14) + 38 / 30, 0.14)                       # rescue plane gone
+add(sfx, boom(3.5), 94.9, 0.2)                                   # "...no answer"
 
 # ---------- voice + ducking ----------
 with wave.open(sys.argv[1]) as w:

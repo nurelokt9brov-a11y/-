@@ -4,10 +4,11 @@ import * as THREE from "three";
 import { Stage } from "../rat/Stage";
 import { CameraRig } from "../rat/kit";
 import { Char, ContactShadow, type CharSpec, type Pose } from "../rat/characters";
-import { Sky, Model } from "../ghost/assets";
+import { Sky, Model, usePbr } from "../ghost/assets";
+import { tex } from "../ghost/sets";
 import { SoundWaves } from "../ghost/props";
 import { Ocean, StormSky, Bolt, strikes, Far, SEA, bob, type SeaLook } from "./sea";
-import { SailShip, Steamer, Collier, Avenger, Electra, Jet } from "./vehicles";
+import { SailShip, Steamer, Collier, Avenger, Electra, Jet, Mariner } from "./vehicles";
 import { Ground, CarvedPost, Palisade, Cottage, Trees, IceField, Flakes, RockIsle, Lighthouse, Radar } from "./land";
 import { CAST } from "./cast";
 
@@ -121,16 +122,20 @@ export const M01: React.FC<ShotProps> = ({ f, dur }) => {
 };
 
 // 2 (4.5-8.9s) #1 Roanoke: an empty fort in the woods, CROATOAN carved on a post
-export const M02: React.FC<ShotProps> = ({ f, dur }) => {
+const Roanoke: React.FC<ShotProps & { wide?: boolean }> = ({ f, dur, wide }) => {
   const t = T(f);
-  const glow = ramp(f, 100, 120);
+  const glow = wide ? 0 : ramp(f, 100, 120);
   return (
     <>
       <Stage bg="#a8b4b0" exposure={0.85} bloom={0.6} bloomThreshold={1.1} fog={["#a7b1ab", 12, 90]}>
         <Far />
         <Sky id="kloofendal_overcast_puresky" intensity={0.9} bg={1} />
         <directionalLight position={[-20, 30, 20]} intensity={1.6} color="#f2ead8" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} />
-        <CameraRig frame={f} keys={[{ f: 0, pos: [7, 2.6, 13], look: [0, 2.2, 0], fov: 50 }, { f: 100, pos: [2.6, 2.1, 7.6], look: [0.5, 2.0, 0], fov: 46 }, { f: dur, pos: [2.2, 2.1, 6.6], look: [0.5, 2.0, 0], fov: 45 }]} />
+        {wide ? (
+          <CameraRig frame={f} keys={[{ f: 0, pos: [-14, 5, 22], look: [-2, 2, -4], fov: 50 }, { f: dur, pos: [-6, 3.2, 15], look: [0, 2, -4], fov: 48 }]} />
+        ) : (
+          <CameraRig frame={f} keys={[{ f: 0, pos: [5, 2.4, 11], look: [0, 2.2, 0], fov: 48 }, { f: 100, pos: [2.6, 2.1, 7.6], look: [0.5, 2.0, 0], fov: 46 }, { f: dur, pos: [2.2, 2.1, 6.6], look: [0.5, 2.0, 0], fov: 45 }]} />
+        )}
         <Ground id="forest_ground_04" color="#b8b49a" repeat={60} amp={0.35} flat={10} />
         <CarvedPost p={[0, 0, 0]} glow={glow} />
         <Palisade c={[0, 0, 6]} r={14} from={Math.PI * 1.1} to={Math.PI * 1.95} />
@@ -140,35 +145,53 @@ export const M02: React.FC<ShotProps> = ({ f, dur }) => {
         <Trees n={8} x={[-30, -12]} z={[-14, 14]} s={2.0} seed={9} />
         <Model id="shrub_02" p={[2.5, 0, 1]} s={1.2} />
         <Model id="shrub_01" p={[-2.2, 0, 1.5]} s={1.4} r={1} />
-        <P spec={CAST.Colonist} t={t} p={[1.25, 0, 1.4]} face={-0.2} pose={{ eyes: "shock", mouth: "o", armL: [70, 25], armR: [20, 10], lookX: -0.8, headTilt: -6 }} />
+        {wide ? (
+          <P spec={CAST.Colonist} t={t} p={[-4 + ramp(f, 0, dur, Easing.linear) * 3, 0, 4]} pose={{ eyes: "shock", mouth: "o", armL: [40, 20], armR: [40, 20], lookX: Math.sin(t * 1.5), legSwing: walk(t, 0.7) * 0.6 }} />
+        ) : (
+          <P spec={CAST.Colonist} t={t} p={[1.25, 0, 1.4]} face={-0.2} pose={{ eyes: "shock", mouth: "o", armL: [70, 25], armR: [20, 10], lookX: -0.8, headTilt: -6 }} />
+        )}
       </Stage>
-      <Badge n={1} f={f} />
+      {wide && <Badge n={1} f={f} />}
+      {wide && <Label text="100+ PEOPLE" f={f} at={95} />}
     </>
   );
 };
 
+export const M02a: React.FC<ShotProps> = (p) => <Roanoke {...p} wide />;
+export const M02: React.FC<ShotProps> = (p) => <Roanoke {...p} />;
+
 // 3 (8.9-12.8s) #2 Mary Celeste: drifting in fog, torn sails; the captain fades on "Gone"
-export const M03: React.FC<ShotProps> = ({ f, dur }) => {
+const Celeste: React.FC<ShotProps & { deck?: boolean }> = ({ f, dur, deck }) => {
   const t = T(f);
   const look = SEA.fog;
-  const gone = 1 - ramp(f, 88, 108);
+  const gone = deck ? 1 - ramp(f, 140, 160) : 1;
   return (
     <>
       <Stage bg="#a3b2b0" exposure={0.95} bloom={0.6} bloomThreshold={1.1} fog={[look.fog, 10, 240]}>
-        <CameraRig frame={f} keys={[{ f: 0, pos: [-2, 9, 46], look: [0, 9, 0], fov: 48 }, { f: dur, pos: [-7.0, 4.7, 10.5], look: [-7.5, 4.3, 3.8], fov: 44 }]} />
+        <CameraRig frame={f} keys={deck ? [{ f: 0, pos: [-4.5, 5.2, 10.5], look: [-6, 4.2, 3], fov: 46 }, { f: dur, pos: [-6.4, 4.8, 9.6], look: [-7.4, 4.3, 3.6], fov: 44 }] : [{ f: 0, pos: [10, 7, 70], look: [0, 9, 0], fov: 46 }, { f: dur, pos: [2, 8, 46], look: [0, 9, 0], fov: 46 }]} />
         <SeaWorld t={t} look={look} amp={0.45} sky={false} envI={0.8} sun={1.2} />
         <color attach="background" args={[look.fog]} />
         <Float p={[0, 0, 0]} rot={0.15} t={t} amp={0.45} L={30} B={7} draft={1.75}>
           <SailShip hull="#2a2a28" sails={0.7} tatter={1} wind={t} />
           <Model id="wooden_barrels_01" p={[-5, 5.1, -1.6]} s={1} />
           <Model id="wooden_crate_01" p={[-6, 5.1, 2.2]} s={1.1} r={0.4} />
+          {deck && (
+            <group position={[-4.5, 5.1, 2.0]}>
+              <Model id="WoodenTable_01" p={[0, 0, 0]} s={1} />
+              <Model id="jug_01" p={[-0.2, 0.78, 0]} s={1.2} />
+              <Model id="ceramic_vase_01" p={[0.3, 0.78, 0.1]} s={0.8} />
+              <Model id="Lantern_01" p={[0.05, 0.78, -0.25]} s={0.9} />
+            </group>
+          )}
           <P spec={CAST.Captain} t={t} p={[-8, 5.1, 2.6]} pose={{ armR: [150, 40], propR: "spyglass", eyes: "squint", mouth: "flat" }} o={gone} />
         </Float>
       </Stage>
-      <Badge n={2} f={f} />
+      {!deck && <Badge n={2} f={f} />}
     </>
   );
 };
+export const M03: React.FC<ShotProps> = (p) => <Celeste {...p} />;
+export const M03b: React.FC<ShotProps> = (p) => <Celeste {...p} deck />;
 
 // 4 (12.8-18.8s) #3 Franklin: two ships locked in the Arctic ice, an officer with a lantern
 export const M04: React.FC<ShotProps> = ({ f, dur }) => {
@@ -193,7 +216,7 @@ export const M04: React.FC<ShotProps> = ({ f, dur }) => {
         <Flakes t={t} n={700} c={[0, 5, 0]} spread={[30, 14, 30]} size={0.07} fall={1.0} />
       </Stage>
       <Badge n={3} f={f} />
-      <Label text="129 MEN" f={f} at={78} />
+      <Label text="129 MEN" f={f} at={112} />
     </>
   );
 };
@@ -212,9 +235,9 @@ export const M05: React.FC<ShotProps> = ({ f, dur }) => {
         <RockIsle p={[0, -2, 0]} />
         <Lighthouse p={[-4, 5.5, -5]} t={t} />
         {[
-          [CAST.Keeper, 4.2, 84],
-          [{ ...CAST.Keeper, beard: "#6b4a2a", outfit: "#d9ad25" } as CharSpec, 5.6, 98],
-          [{ ...CAST.Keeper, beard: undefined, mustache: true, hair: "#3a2a1c", outfit: "#e8c03a" } as CharSpec, 7.0, 112],
+          [CAST.Keeper, 4.2, 112],
+          [{ ...CAST.Keeper, beard: "#6b4a2a", outfit: "#d9ad25" } as CharSpec, 5.6, 124],
+          [{ ...CAST.Keeper, beard: undefined, mustache: true, hair: "#3a2a1c", outfit: "#e8c03a" } as CharSpec, 7.0, 136],
         ].map(([spec, x, at], i) => (
           <P key={i} spec={spec as CharSpec} t={t + i} p={[(x as number) - 2, 5.56, 7.5]} pose={{ armR: [55, 35], propR: i === 0 ? "lantern" : "none", eyes: "shock", mouth: "o" }} o={fade(at as number)} light={0.12} />
         ))}
@@ -230,13 +253,13 @@ export const M05: React.FC<ShotProps> = ({ f, dur }) => {
 // 6 (23.3-27.8s) #5 SS Waratah: a passenger waves from the deck, then the liner melts into the storm haze
 export const M06: React.FC<ShotProps> = ({ f, dur }) => {
   const t = T(f);
-  const look = { ...SEA.storm, fogNear: 30, fogFar: interpolate(f, [0, 60, dur], [900, 700, 130], clamp) };
+  const look = { ...SEA.storm, fogNear: 30, fogFar: interpolate(f, [0, 195, dur], [900, 700, 130], clamp) };
   const fogFar = look.fogFar;
   const wave = Math.sin(t * 9);
   return (
     <>
       <Stage bg="#33505a" exposure={1.0} bloom={0.9} bloomThreshold={0.95} fog={["#33505a", 20, fogFar]}>
-        <CameraRig frame={f} keys={[{ f: 0, pos: [t * 6 - 21, 7.6, 12], look: [t * 6 - 21, 7.3, 4], fov: 46 }, { f: 45, pos: [t * 6 + 10, 14, 60], look: [t * 6 - 5, 12, 0], fov: 46 }, { f: dur, pos: [t * 6 + 40, 18, 170], look: [t * 6, 12, 0], fov: 44 }]} />
+        <CameraRig frame={f} keys={[{ f: 0, pos: [t * 6 - 21, 7.6, 12], look: [t * 6 - 21, 7.3, 4], fov: 46 }, { f: 110, pos: [t * 6 + 10, 14, 60], look: [t * 6 - 5, 12, 0], fov: 46 }, { f: dur, pos: [t * 6 + 40, 18, 170], look: [t * 6, 12, 0], fov: 44 }]} />
         <SeaWorld t={t} look={look} amp={1.1} flash={strikes(f, [70])} dark={0.8} />
         <Float p={[t * 6, 0, 0]} rot={0} t={t} amp={1.1} L={90} B={14} draft={3.2} k={0.6}>
           <Steamer t={t} lit={0.6} />
@@ -244,6 +267,7 @@ export const M06: React.FC<ShotProps> = ({ f, dur }) => {
         </Float>
       </Stage>
       <Badge n={5} f={f} />
+      <Label text="211" f={f} at={140} size={150} />
     </>
   );
 };
@@ -255,15 +279,15 @@ export const M07: React.FC<ShotProps> = ({ f, dur }) => {
   return (
     <>
       <Stage bg="#33505a" exposure={1.0} bloom={0.8} bloomThreshold={1.0} fog={[look.fog, 120, 1600]}>
-        <CameraRig frame={f} keys={[{ f: 0, pos: [t * 4 + 23, 8.6, 15], look: [t * 4 + 19, 7.9, 5], fov: 44 }, { f: 70, pos: [t * 4 + 50, 16, 56], look: [t * 4 + 16, 13, 0], fov: 46 }, { f: dur, pos: [t * 4 + 110, 22, 150], look: [t * 4 + 5, 14, 0], fov: 44 }]} />
+        <CameraRig frame={f} keys={[{ f: 0, pos: [t * 4 + 23, 8.6, 15], look: [t * 4 + 19, 7.9, 5], fov: 44 }, { f: 130, pos: [t * 4 + 50, 16, 56], look: [t * 4 + 16, 13, 0], fov: 46 }, { f: dur, pos: [t * 4 + 110, 22, 150], look: [t * 4 + 5, 14, 0], fov: 44 }]} />
         <SeaWorld t={t} look={look} amp={0.7} dark={0.9} envI={0.6} sun={1.6} flash={strikes(f, [100])} />
         <Float p={[t * 4, 0, 0]} rot={0} t={t} amp={0.7} L={100} B={16} draft={3.5} k={0.5}>
           <Collier t={t} />
-          <P spec={CAST.NavySailor} t={t} p={[19, 10.1, 5.5]} pose={{ armR: [125, 45], eyes: "dot", mouth: "grin" }} o={1 - ramp(f, 135, 160)} />
+          <P spec={CAST.NavySailor} t={t} p={[19, 10.1, 5.5]} pose={{ armR: [125, 45], eyes: "dot", mouth: "grin" }} o={1 - ramp(f, 180, 205)} />
         </Float>
       </Stage>
       <Badge n={6} f={f} />
-      <Label text="306" f={f} at={120} size={150} />
+      <Label text="306" f={f} at={140} size={150} />
     </>
   );
 };
@@ -285,7 +309,7 @@ export const M08: React.FC<ShotProps> = ({ f, dur }) => {
         <Trees n={30} x={[-10, 10]} z={[-24, 3]} s={4} seed={5} ids={["fern_02", "calathea_orbifolia_01"]} avoid={(px, pz) => Math.abs(px - (0.6 + (pz - 1) * 0.38)) < 1.4} />
         <Trees n={10} x={[-12, 12]} z={[-30, -2]} s={2.2} seed={8} ids={["pachira_aquatica_01"]} avoid={(px, pz) => Math.abs(px - (0.6 + (pz - 1) * 0.38)) < 1.8} />
         <Trees n={6} x={[2.5, 5]} z={[2, 5]} s={4.5} seed={13} ids={["fern_02"]} />
-        <P spec={CAST.Explorer} t={t} p={[x, 0, z]} flip={f > 30} pose={{ armR: [70, 50], propR: "map", eyes: f > 30 ? "side" : "dot", mouth: "smile", legSwing: f > 30 ? walk(t, 0.8) : 0 }} o={1 - ramp(f, 150, 176)} />
+        <P spec={CAST.Explorer} t={t} p={[x, 0, z]} flip={f > 30} pose={{ armR: [70, 50], propR: "map", eyes: f > 30 ? "side" : "dot", mouth: "smile", legSwing: f > 30 ? walk(t, 0.8) : 0 }} o={1 - ramp(f, 205, 235)} />
         <Flakes t={t} n={200} c={[0, 2, -4]} spread={[14, 4, 14]} size={0.025} fall={0.15} color="#fff6c0" />
       </Stage>
       <Badge n={7} f={f} />
@@ -299,7 +323,7 @@ export const M09: React.FC<ShotProps> = ({ f, dur }) => {
   const look = SEA.day;
   const px = t * 60;
   const P0: V3 = [px, 70, 0];
-  const recede = ramp(f, 100, dur);
+  const recede = ramp(f, 195, dur);
   return (
     <>
       <Stage bg="#b8cfe0" exposure={0.85} bloom={0.6} bloomThreshold={1.2} fog={[look.fog, 200, 3000]}>
@@ -307,7 +331,7 @@ export const M09: React.FC<ShotProps> = ({ f, dur }) => {
           frame={f}
           keys={[
             { f: 0, pos: [px + 7.5, 70.6, 7.2], look: [px + 4, 70.45, 0], fov: 42 },
-            { f: 80, pos: [px + 8, 71.4, 11], look: [px + 3, 70.3, 0], fov: 42 },
+            { f: 170, pos: [px + 8, 71.4, 11], look: [px + 3, 70.3, 0], fov: 42 },
             { f: dur, pos: [px - 40 - recede * 60, 74, 40], look: [px, 70, 0], fov: 40 },
           ]}
         />
@@ -317,8 +341,8 @@ export const M09: React.FC<ShotProps> = ({ f, dur }) => {
         <Ocean t={t} look={look} amp={0.7} center={[px, 0]} />
         <group position={[P0[0] + recede * 30, P0[1], P0[2]]} rotation={[0.04 * Math.sin(t), 0, 0.02]}>
           <Electra t={t} clear />
-          <Char spec={CAST.Aviatrix} t={t} p={[4.25, -0.45, 0.05]} height={1.1} pose={{ armR: [80, 70], propR: "handset", eyes: "dot", mouth: f > 60 && f < 100 ? "open" : "flat" }} light={0.15} />
-          <SoundWaves p={[2.5, 1.4, 0]} t={t} color="#ffffff" rot={0} scale={1.0} />
+          <Char spec={CAST.Aviatrix} t={t} p={[4.25, -0.45, 0.05]} height={1.1} pose={{ armR: [80, 70], propR: "handset", eyes: "dot", mouth: f > 110 && f < 190 ? "open" : "flat" }} light={0.15} />
+          {f < 195 && <SoundWaves p={[2.5, 1.4, 0]} t={t} color="#ffffff" rot={0} scale={1.0} />}
         </group>
       </Stage>
       <Badge n={8} f={f} />
@@ -330,7 +354,7 @@ export const M09: React.FC<ShotProps> = ({ f, dur }) => {
 export const M10: React.FC<ShotProps> = ({ f, dur }) => {
   const t = T(f);
   const look = SEA.storm;
-  const fl = strikes(f, [40, 118]);
+  const fl = strikes(f, [40, 150]);
   const k = ramp(f, 0, dur, Easing.in(Easing.quad));
   const form: V3[] = [
     [0, 0, 0],
@@ -353,7 +377,7 @@ export const M10: React.FC<ShotProps> = ({ f, dur }) => {
         />
         <SeaWorld t={t} look={look} amp={1.2} flash={fl} vortex={1} vdir={[0, 0.35, -1]} tint="#a8e4f0" />
         {form.map((o, i) => {
-          const vanish = 1 - ramp(f, 96 + i * 8, 120 + i * 8);
+          const vanish = 1 - ramp(f, 122 + i * 8, 146 + i * 8);
           if (vanish < 0.02) return null;
           return (
             <group key={i} position={[base[0] + o[2], base[1] + o[1] + Math.sin(t * 2 + i) * 0.3, base[2] - o[0] * 1.0 + 0]} rotation={[0, Math.PI / 2, Math.sin(t + i) * 0.05]} scale={vanish}>
@@ -362,7 +386,7 @@ export const M10: React.FC<ShotProps> = ({ f, dur }) => {
           );
         })}
         <Bolt from={[-250, 330, -900]} to={[-220, 0, -900]} seed={4} on={strikes(f, [40])} width={1.6} />
-        <Bolt from={[260, 340, -950]} to={[240, 0, -950]} seed={8} on={strikes(f, [118])} width={1.6} />
+        <Bolt from={[260, 340, -950]} to={[240, 0, -950]} seed={8} on={strikes(f, [150])} width={1.6} />
       </Stage>
       <Badge n={9} f={f} />
     </>
@@ -373,14 +397,14 @@ export const M10: React.FC<ShotProps> = ({ f, dur }) => {
 export const M11: React.FC<ShotProps> = ({ f, dur }) => {
   const t = T(f);
   const look = SEA.night;
-  const radar = ramp(f, 84, 96);
+  const radar = ramp(f, 140, 154);
   const px = t * 80;
-  const blip = 1 - ramp(f, 168, 186);
+  const blip = 1 - ramp(f, 245, 265);
   return (
     <>
       {radar < 1 && (
         <Stage bg="#050a14" exposure={1.1} bloom={1.3} bloomThreshold={0.7} fog={[look.fog, 200, 2400]}>
-          <CameraRig frame={f} keys={[{ f: 0, pos: [px + 70, 290, 75], look: [px, 302, 0], fov: 40 }, { f: 96, pos: [px + 50, 292, 80], look: [px - 5, 302, 0], fov: 42 }]} />
+          <CameraRig frame={f} keys={[{ f: 0, pos: [px + 70, 290, 75], look: [px, 302, 0], fov: 40 }, { f: 154, pos: [px + 50, 292, 80], look: [px - 5, 302, 0], fov: 42 }]} />
           <SeaWorld t={t} look={look} amp={0.8} dark={0.22} tint="#5a7a9a" envI={0.08} sun={0.6} />
           <group position={[px, 302, 0]} rotation={[0, 0, 0.02]}>
             <Jet t={t} />
@@ -396,8 +420,129 @@ export const M11: React.FC<ShotProps> = ({ f, dur }) => {
         </AbsoluteFill>
       )}
       <Badge n={10} f={f} />
-      <Label text="239" f={f} at={110} top={360} size={120} />
+      <Label text="239" f={f} at={150} top={360} size={120} />
     </>
+  );
+};
+
+// 4b: the keepers' door ajar, one oilskin coat still on its peg, storm light flickering
+export const M05b: React.FC<ShotProps> = ({ f, dur }) => {
+  const t = T(f);
+  const fl = strikes(f, [30]);
+  return (
+    <Stage bg="#0e1a26" exposure={1.05} bloom={0.9} bloomThreshold={0.9}>
+      <CameraRig frame={f} keys={[{ f: 0, pos: [0.3, 1.5, 4.2], look: [-0.1, 1.4, 0], fov: 46 }, { f: dur, pos: [0.15, 1.45, 3.1], look: [-0.2, 1.45, 0], fov: 44 }]} />
+      <Sky id="kloofendal_overcast_puresky" intensity={0.12 + fl * 0.6} bg={0} />
+      <ambientLight intensity={0.25 + fl * 1.5} color="#9fc8d8" />
+      <pointLight position={[1.5, 2.4, 2]} intensity={6} distance={8} color="#ffcf8a" />
+      <CoatWall t={t} />
+    </Stage>
+  );
+};
+
+// 9b: the PBM Mariner rescue flying boat heads into the storm and is swallowed by a flash
+export const M10b: React.FC<ShotProps> = ({ f, dur }) => {
+  const t = T(f);
+  const look = SEA.storm;
+  const fl = strikes(f, [38]);
+  const gone = 1 - ramp(f, 40, 44);
+  const x = -t * 45;
+  return (
+    <Stage bg="#1a2a32" exposure={1.0} bloom={1.2} bloomThreshold={0.85} fog={["#33505a", 80, 1400]}>
+      <CameraRig frame={f} keys={[{ f: 0, pos: [x + 30, 52, 30], look: [x - 4, 50, 0], fov: 42 }, { f: dur, pos: [x + 40, 50, 40], look: [x - 20, 56, -30], fov: 44 }]} />
+      <SeaWorld t={t} look={look} amp={1.2} flash={fl + (1 - gone) * 0.4 * (1 - ramp(f, 44, 60))} vortex={0.8} vdir={[-0.6, 0.3, -1]} tint="#a8e4f0" />
+      {gone > 0 && (
+        <group position={[x, 50, 0]} rotation={[0, Math.PI, 0.05 * Math.sin(t)]}>
+          <Mariner t={t} />
+        </group>
+      )}
+      <Bolt from={[-120, 200, -260]} to={[-80, 52, -30]} seed={12} on={strikes(f, [38])} width={1.4} />
+    </Stage>
+  );
+};
+
+const CoatWall: React.FC<{ t: number }> = ({ t }) => {
+  const wall = usePbr("white_plaster_rough_01", [2, 1.5]);
+  const coat = React.useMemo(
+    () =>
+      tex(256, 512, (c) => {
+        c.lineJoin = "round";
+        c.fillStyle = "#e3b82e";
+        c.strokeStyle = "#1d1a24";
+        c.lineWidth = 9;
+        c.beginPath();
+        c.moveTo(128, 30);
+        c.quadraticCurveTo(70, 40, 52, 110);
+        c.lineTo(20, 300);
+        c.lineTo(48, 312);
+        c.lineTo(62, 230);
+        c.lineTo(56, 480);
+        c.lineTo(200, 480);
+        c.lineTo(194, 230);
+        c.lineTo(208, 312);
+        c.lineTo(236, 300);
+        c.lineTo(204, 110);
+        c.quadraticCurveTo(186, 40, 128, 30);
+        c.closePath();
+        c.fill();
+        c.stroke();
+        c.beginPath();
+        c.moveTo(128, 70);
+        c.lineTo(128, 470);
+        c.stroke();
+        c.fillStyle = "#1d1a24";
+        for (let y = 130; y < 440; y += 70) {
+          c.beginPath();
+          c.arc(142, y, 7, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.fillStyle = "rgba(0,0,0,0.12)";
+        c.fillRect(150, 90, 50, 380);
+      }),
+    [],
+  );
+  const sway = Math.sin(t * 1.3) * 0.03;
+  return (
+    <group>
+      <mesh position={[0, 1.5, -0.05]} receiveShadow>
+        <planeGeometry args={[6, 3.4]} />
+        <meshStandardMaterial {...(wall ?? {})} color="#d9d4c8" />
+      </mesh>
+      <mesh position={[0, 0, 1]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[6, 3]} />
+        <meshStandardMaterial color="#3a3530" roughness={1} />
+      </mesh>
+      {/* door frame + open door with the storm outside */}
+      <mesh position={[0.95, 1.05, -0.04]}>
+        <planeGeometry args={[1.0, 2.1]} />
+        <meshBasicMaterial color="#1a2c38" />
+      </mesh>
+      <mesh position={[1.42, 1.05, 0.38]} rotation={[0, -1.1, 0]} castShadow>
+        <boxGeometry args={[1.0, 2.1, 0.06]} />
+        <meshStandardMaterial color="#26313a" />
+      </mesh>
+      <mesh position={[0.95, 2.14, -0.02]}>
+        <boxGeometry args={[1.2, 0.1, 0.08]} />
+        <meshStandardMaterial color="#26313a" />
+      </mesh>
+      {/* peg + coat */}
+      <mesh position={[-0.45, 1.98, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.025, 0.025, 0.12, 8]} />
+        <meshStandardMaterial color="#4a3a2a" />
+      </mesh>
+      <mesh position={[-0.45, 1.5, 0.06]} rotation={[0, 0, sway]}>
+        <planeGeometry args={[0.6, 1.2]} />
+        <meshStandardMaterial map={coat} transparent alphaTest={0.4} side={THREE.DoubleSide} emissive="#ffffff" emissiveMap={coat} emissiveIntensity={0.15} />
+      </mesh>
+      {/* two empty pegs */}
+      {[-1.15, -1.85].map((x) => (
+        <mesh key={x} position={[x, 1.98, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.025, 0.025, 0.12, 8]} />
+          <meshStandardMaterial color="#4a3a2a" />
+        </mesh>
+      ))}
+      <Model id="Lantern_01" p={[-1.5, 0, 0.4]} s={1.3} />
+    </group>
   );
 };
 
@@ -425,7 +570,7 @@ const Stars: React.FC = () => {
 };
 
 // 12 (57.8-59.5s) Outro: the whole cast on a foggy pier, fading one by one
-export const M12: React.FC<ShotProps> = ({ f, dur }) => {
+const PierShot: React.FC<ShotProps & { intro?: boolean }> = ({ f, dur, intro }) => {
   const t = T(f);
   const look = SEA.fog;
   const order = ["Colonist", "Captain", "ArcticOfficer", "Keeper", "Passenger", "NavySailor", "Explorer", "Aviatrix", "NavyPilot", "AirlinePilot"];
@@ -438,11 +583,14 @@ export const M12: React.FC<ShotProps> = ({ f, dur }) => {
       {order.map((k, i) => {
         const z = -i * 2.2;
         const x = (i % 2 ? 0.6 : -0.6);
-        return <P key={k} spec={CAST[k]} t={t + i} p={[x, 1.0, z]} pose={{ eyes: "dot", mouth: "flat" }} o={1 - ramp(f, 10 + (9 - i) * 3, 24 + (9 - i) * 3)} />;
+        return <P key={k} spec={CAST[k]} t={t + i} p={[x, 1.0, z]} pose={{ eyes: "dot", mouth: "flat" }} o={intro ? ramp(f, 6 + i * 8, 18 + i * 8) : 1 - ramp(f, 12 + (9 - i) * 7, 30 + (9 - i) * 7)} />;
       })}
     </Stage>
   );
 };
+
+export const M12: React.FC<ShotProps> = (p) => <PierShot {...p} />;
+export const M01b: React.FC<ShotProps> = (p) => <PierShot {...p} intro />;
 
 const Pier: React.FC = () => (
   <group>
@@ -459,4 +607,4 @@ const Pier: React.FC = () => (
   </group>
 );
 
-export const SHOTS = [M01, M02, M03, M04, M05, M06, M07, M08, M09, M10, M11, M12];
+export const SHOTS = [M01, M01b, M02a, M02, M03, M03b, M04, M05, M05b, M06, M07, M08, M09, M10, M10b, M11, M12];

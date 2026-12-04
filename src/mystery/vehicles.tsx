@@ -508,3 +508,40 @@ export const Jet: React.FC<{ lights?: number; t?: number }> = ({ lights = 1, t =
     </group>
   );
 };
+
+// Martin PBM Mariner flying boat (the Flight 19 rescue plane): gull wing, twin engines, twin fins
+export const Mariner: React.FC<{ t: number }> = ({ t }) => {
+  const body = useMemo(() => std("#5a6e80", { roughness: 0.5, metalness: 0.2 }), []);
+  const belly = useMemo(() => std("#d9dde0", { roughness: 0.5 }), []);
+  const hull = useMemo(() => lathe([[11, 0.1], [10, 1.1], [7, 1.6], [0, 1.7], [-6, 1.2], [-12, 0.35]]), []);
+  const nac = useMemo(() => lathe([[2.4, 0.05], [2.2, 0.7], [0, 0.75], [-2.5, 0.35]], 20), []);
+  return (
+    <group>
+      <mesh geometry={hull} material={body} castShadow />
+      <mesh position={[0, -0.9, 0]} scale={[9, 0.8, 1.2]} material={belly}>
+        <sphereGeometry args={[1, 20, 8]} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <group key={s}>
+          <mesh position={[1.5, 2.6, s * 3.2]} rotation={[s * -0.5, 0, 0]} material={body} castShadow>
+            <boxGeometry args={[3.2, 0.35, 6.4]} />
+          </mesh>
+          <mesh position={[1.4, 3.9, s * 13]} material={body} castShadow>
+            <boxGeometry args={[2.6, 0.3, 14]} />
+          </mesh>
+          <mesh geometry={nac} material={body} position={[2.6, 3.6, s * 6.6]} castShadow />
+          <Prop p={[5.1, 3.6, s * 6.6]} r={1.8} t={t} mat={body} />
+          <mesh position={[0.8, 2.3, s * 19]} material={belly}>
+            <boxGeometry args={[1.4, 0.6, 0.5]} />
+          </mesh>
+          <mesh position={[-11.2, 2.2, s * 3.3]} material={body}>
+            <boxGeometry args={[1.8, 2.6, 0.15]} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[-11, 1.0, 0]} material={body}>
+        <boxGeometry args={[2.2, 0.15, 7]} />
+      </mesh>
+    </group>
+  );
+};
