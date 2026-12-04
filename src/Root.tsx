@@ -7,6 +7,7 @@ import { ShotTest } from "./rat/ShotTest";
 import { GhostVideo, GHOST_DURATION } from "./ghost/GhostVideo";
 import { RatVideo, RAT_DURATION } from "./rat/RatVideo";
 import { PyramidVideo, PYR_DURATION } from "./pyramid/PyramidVideo";
+import { MysteryCast } from "./mystery/cast";
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -30,6 +31,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="ShotTest" component={ShotTest} durationInFrames={300} fps={30} width={1080} height={1920} defaultProps={{ shot: "S01", dur: 156 }} />
     <Composition id="GhostArmy" component={GhostVideo} durationInFrames={GHOST_DURATION} fps={30} width={1080} height={1920} />
     <Composition id="Pyramids" component={PyramidVideo} durationInFrames={PYR_DURATION} fps={30} width={1080} height={1920} />
+    <Composition id="MysteryCast" component={MysteryCast} durationInFrames={1} fps={30} width={1920} height={1600} />
     <Composition id="GLTest" component={GLTest} durationInFrames={30} fps={30} width={1080} height={1920} />
   </>
 );
