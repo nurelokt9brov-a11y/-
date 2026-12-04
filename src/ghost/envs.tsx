@@ -146,7 +146,7 @@ export const Town: React.FC<{ frame: number }> = ({ frame }) => (
 );
 
 // ---------- the Rhine at night ----------
-const useRipple = () =>
+export const useRipple = () =>
   useMemo(() => {
     const t = tex(
       256,

@@ -6,10 +6,10 @@ import * as THREE from "three";
 
 const INK = "#1d1a24";
 
-export type Hat = "none" | "pith" | "nonla" | "cap" | "bun" | "kepi" | "helmet" | "beret" | "fieldcap";
+export type Hat = "none" | "pith" | "nonla" | "cap" | "bun" | "kepi" | "helmet" | "beret" | "fieldcap" | "headcloth" | "nemes" | "wig";
 export type Eyes = "dot" | "shock" | "happy" | "squint" | "angry" | "side";
 export type Mouth = "smile" | "open" | "flat" | "grin" | "frown" | "o";
-export type Prop = "none" | "tail" | "scissors" | "net" | "rat" | "lantern" | "stamp" | "tailNoRat" | "clipboard" | "binoculars" | "handset" | "brush" | "patch";
+export type Prop = "none" | "tail" | "scissors" | "net" | "rat" | "lantern" | "stamp" | "tailNoRat" | "clipboard" | "binoculars" | "handset" | "brush" | "patch" | "papyrus" | "bread" | "jar" | "chisel" | "torch";
 
 export type CharSpec = {
   skin?: string;
@@ -24,6 +24,8 @@ export type CharSpec = {
   apron?: string;
   headphones?: boolean;
   scarf?: string;
+  kilt?: string; // Egyptian linen skirt over the lower body
+  collar?: string; // broad beaded collar
 };
 
 export type Pose = {
@@ -192,6 +194,85 @@ function drawProp(c: CanvasRenderingContext2D, prop: Prop, x: number, y: number,
     c.closePath();
     c.fill();
     c.stroke();
+  } else if (prop === "papyrus") {
+    c.rotate(-0.2);
+    c.fillStyle = "#e8d6a4";
+    c.strokeStyle = INK;
+    c.lineWidth = 5;
+    c.fillRect(-46, -70, 92, 64);
+    c.strokeRect(-46, -70, 92, 64);
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      c.ellipse(s * 50, -38, 10, 36, 0, 0, Math.PI * 2);
+      c.fillStyle = "#d6bf85";
+      c.fill();
+      c.stroke();
+    }
+    c.strokeStyle = "rgba(40,30,20,0.7)";
+    c.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      c.beginPath();
+      c.moveTo(-34, -58 + i * 13);
+      c.lineTo(28 - (i % 2) * 14, -58 + i * 13);
+      c.stroke();
+    }
+  } else if (prop === "bread") {
+    c.fillStyle = "#c98a4a";
+    c.strokeStyle = INK;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-26, -6);
+    c.lineTo(0, -70);
+    c.lineTo(26, -6);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else if (prop === "jar") {
+    c.fillStyle = "#b5653a";
+    c.strokeStyle = INK;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(-12, -86);
+    c.lineTo(12, -86);
+    c.quadraticCurveTo(40, -50, 24, 0);
+    c.lineTo(-24, 0);
+    c.quadraticCurveTo(-40, -50, -12, -86);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else if (prop === "chisel") {
+    c.rotate(-0.5 + Math.sin(t * 6) * 0.2);
+    c.strokeStyle = "#a0703f";
+    c.lineWidth = 14;
+    c.beginPath();
+    c.moveTo(0, 20);
+    c.lineTo(0, -60);
+    c.stroke();
+    c.strokeStyle = "#b87333";
+    c.lineWidth = 9;
+    c.beginPath();
+    c.moveTo(0, -60);
+    c.lineTo(0, -100);
+    c.stroke();
+  } else if (prop === "torch") {
+    c.strokeStyle = "#7a5230";
+    c.lineWidth = 10;
+    c.beginPath();
+    c.moveTo(0, 20);
+    c.lineTo(0, -70);
+    c.stroke();
+    const fl = Math.sin(t * 17) * 4;
+    c.fillStyle = "#ffb347";
+    c.beginPath();
+    c.moveTo(-16, -70);
+    c.quadraticCurveTo(-14 + fl, -120, 0, -135 + fl);
+    c.quadraticCurveTo(14 + fl, -120, 16, -70);
+    c.closePath();
+    c.fill();
+    c.fillStyle = "#fff2b0";
+    c.beginPath();
+    c.ellipse(0, -88, 7, 14, 0, 0, Math.PI * 2);
+    c.fill();
   } else if (prop === "patch") {
     c.fillStyle = "#c9a227";
     c.strokeStyle = INK;
@@ -386,6 +467,28 @@ export function drawChar(c: CanvasRenderingContext2D, spec: CharSpec, pose: Pose
     c.roundRect(cx - 52, bodyTop + 70, 104, hipY - bodyTop - 66, 14);
     c.fill();
   }
+  if (spec.kilt) {
+    c.fillStyle = spec.kilt;
+    c.fillRect(cx - 120, hipY - 92, 240, 120);
+    c.strokeStyle = "rgba(60,50,30,0.35)";
+    c.lineWidth = 3;
+    for (let i = -4; i <= 4; i++) {
+      c.beginPath();
+      c.moveTo(cx + i * 18, hipY - 88);
+      c.lineTo(cx + i * 22, hipY + 4);
+      c.stroke();
+    }
+    c.fillStyle = "#c9a85a";
+    c.fillRect(cx - 120, hipY - 96, 240, 12);
+  }
+  if (spec.collar) {
+    for (let k = 0; k < 3; k++) {
+      c.fillStyle = k % 2 ? "#d4af37" : spec.collar;
+      c.beginPath();
+      c.ellipse(cx, bodyTop + 4, 76 - k * 0, 58 - k * 15, 0, 0, Math.PI);
+      c.fill();
+    }
+  }
   // collar V + pockets read as uniform detail
   c.strokeStyle = "rgba(20,18,26,0.55)";
   c.lineWidth = 4;
@@ -468,7 +571,7 @@ export function drawChar(c: CanvasRenderingContext2D, spec: CharSpec, pose: Pose
   c.fillStyle = hg;
   c.fillRect(-headR, -headR, headR * 2, headR * 2);
   // hair: dark cap over the top of the head with a few strands
-  if (spec.hair && spec.hat !== "helmet" && spec.hat !== "pith" && spec.hat !== "nonla") {
+  if (spec.hair && spec.hat !== "helmet" && spec.hat !== "pith" && spec.hat !== "nonla" && spec.hat !== "nemes" && spec.hat !== "headcloth" && spec.hat !== "wig") {
     c.fillStyle = spec.hair;
     c.beginPath();
     c.moveTo(-headR - 4, -10);
@@ -746,6 +849,74 @@ export function drawChar(c: CanvasRenderingContext2D, spec: CharSpec, pose: Pose
     c.beginPath();
     c.arc(0, -120, 10, 0, Math.PI * 2);
     c.fill();
+  } else if (spec.hat === "headcloth") {
+    // linen kerchief tied behind the head
+    c.beginPath();
+    c.moveTo(-128, -20);
+    c.quadraticCurveTo(-128, -150, 0, -150);
+    c.quadraticCurveTo(128, -150, 128, -20);
+    c.quadraticCurveTo(0, -78, -128, -20);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.moveTo(118, -40);
+    c.quadraticCurveTo(170, -20, 160, 40);
+    c.lineTo(130, 20);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else if (spec.hat === "wig") {
+    c.fillStyle = "#1c1814";
+    c.beginPath();
+    c.moveTo(-132, 70);
+    c.lineTo(-132, -40);
+    c.quadraticCurveTo(-130, -150, 0, -150);
+    c.quadraticCurveTo(130, -150, 132, -40);
+    c.lineTo(132, 70);
+    c.lineTo(100, 70);
+    c.lineTo(100, -30);
+    c.quadraticCurveTo(0, -70, -100, -30);
+    c.lineTo(-100, 70);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else if (spec.hat === "nemes") {
+    // striped royal headcloth with lappets
+    const stripes = (path: () => void) => {
+      c.save();
+      path();
+      c.fillStyle = "#e2b93b";
+      c.fill();
+      c.clip();
+      c.fillStyle = "#24408e";
+      for (let y = -200; y < 200; y += 26) c.fillRect(-220, y, 440, 12);
+      c.restore();
+      path();
+      c.stroke();
+    };
+    for (const s of [-1, 1])
+      stripes(() => {
+        c.beginPath();
+        c.moveTo(s * 118, -30);
+        c.lineTo(s * 150, 150);
+        c.lineTo(s * 100, 150);
+        c.lineTo(s * 96, 0);
+        c.closePath();
+      });
+    stripes(() => {
+      c.beginPath();
+      c.moveTo(-135, 0);
+      c.quadraticCurveTo(-140, -165, 0, -165);
+      c.quadraticCurveTo(140, -165, 135, 0);
+      c.quadraticCurveTo(0, -70, -135, 0);
+      c.closePath();
+    });
+    c.fillStyle = "#d4af37";
+    c.beginPath();
+    c.ellipse(0, -118, 12, 22, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
   } else if (spec.hat === "bun") {
     c.fillStyle = spec.hair ?? "#2b2018";
     c.beginPath();
