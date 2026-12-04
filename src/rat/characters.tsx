@@ -1260,8 +1260,17 @@ export const Char: React.FC<{
   face?: number; // y rotation (radians)
   flip?: boolean;
   light?: number; // emissive lift
-}> = ({ spec, pose, t, p, height = 1.9, face = 0, flip, light }) => {
+  opacity?: number; // < 1 fades the character out (vanishing)
+}> = ({ spec, pose, t, p, height = 1.9, face = 0, flip, light, opacity = 1 }) => {
   const m = useCanvasMats(W, H);
+  const fading = opacity < 0.999;
+  if (m.mat.transparent !== fading) {
+    m.mat.transparent = fading;
+    m.mat.alphaTest = fading ? 0.02 : 0.5;
+    m.mat.depthWrite = !fading;
+    m.mat.needsUpdate = true;
+  }
+  m.mat.opacity = opacity;
   const c = m.cv.getContext("2d")!;
   drawChar(c, spec, pose, t);
   m.tex.needsUpdate = true;
@@ -1272,7 +1281,8 @@ export const Char: React.FC<{
       position={[p[0], p[1] + height / 2 - 0.02, p[2]]}
       rotation={[0, face, 0]}
       scale={[flip ? -1 : 1, 1, 1]}
-      castShadow
+      visible={opacity > 0.01}
+      castShadow={opacity > 0.5}
       receiveShadow={false}
       material={m.mat}
       customDepthMaterial={m.depth}
