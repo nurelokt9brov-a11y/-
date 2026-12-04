@@ -5,9 +5,9 @@ import { SHOTS } from "./shots";
 import rawWords from "./words.json";
 
 // "10 Secrets of the Egyptian Pyramids"
-// part 2 cut points are provisional (~4.5 s per secret) until the second narration arrives
-export const PYR_CUTS = [0, 160, 240, 428, 580, 660, 798, 950, 1090, 1230, 1370, 1510, 1650, 1800];
-export const PYR_DURATION = 1950;
+// narration part 2 starts at 36.3 s
+export const PYR_CUTS = [0, 160, 240, 428, 580, 660, 798, 950, 1089, 1318, 1544, 1752, 1924, 2209];
+export const PYR_DURATION = 2325;
 
 export const PYR_ASSETS = {
   models: ["ceramic_vase_01", "jug_01", "wicker_basket_01", "namaqualand_boulder_02", "sand_rocks_small_01", "wooden_hammer_01", "stone_fire_pit"],

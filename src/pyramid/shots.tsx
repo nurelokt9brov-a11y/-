@@ -5,7 +5,7 @@ import { Stage } from "../rat/Stage";
 import { CameraRig } from "../rat/kit";
 import { Char, ContactShadow, type CharSpec, type Pose } from "../rat/characters";
 import { Model } from "../ghost/assets";
-import { Desert, Pyramid, Giza, Block, Sledge, Rope, House, Bread, Table, Ramp, Nile, NileBoat, Stars, useOchre, Worker, Worker2, Worker3, Archaeologist, Pharaoh, Scribe } from "./sets";
+import { Desert, Pyramid, Giza, Block, Sledge, Rope, House, Bread, Table, Ramp, Nile, NileBoat, Stars, handPos, RopeLine, useOchre, Worker, Worker2, Worker3, Archaeologist, Pharaoh, Scribe } from "./sets";
 
 export type ShotProps = { f: number; dur: number };
 const T = (f: number) => f / 30;
@@ -163,19 +163,30 @@ export const P04: React.FC<ShotProps> = ({ f, dur }) => {
   );
 };
 
-// 5 (19.4-22.0s) #3 Not slaves: a crew hauls a block on a sledge towards the camera, happy.
+// 5 (19.4-22.0s) #3 Not slaves: a crew hauls a block on a sledge towards the camera, all holding one rope.
+const PULL_L: [number, number] = [38, 18];
+const PULL_R: [number, number] = [38, 18];
 export const P05: React.FC<ShotProps> = ({ f, dur }) => {
   const t = T(f);
   const k = interpolate(f, [0, dur], [0, 1.4]);
   // the haul runs diagonally from back-left to front-right
-  const at = (u: number, side: number): [number, number, number] => [-2.2 + u * 0.62 + side * 0.4, 0, -4.5 + u * 0.78 - side * 0.3];
+  const at = (u: number, side = 0): [number, number, number] => [-2.2 + u * 0.62 + side * 0.25, 0, -4.5 + u * 0.78 - side * 0.2];
   const crew: [CharSpec, number, number][] = [
-    [Worker, 2.4, 1],
-    [Worker2, 3.2, -1],
-    [Worker3, 4.1, 1],
-    [Worker, 4.9, -1],
+    [Worker, 2.3, 0.2],
+    [Worker2, 3.3, -0.2],
+    [Worker3, 4.3, 0.2],
+    [Worker, 5.3, -0.2],
   ];
-  const s0 = at(k, 0);
+  const s0 = at(k);
+  const nose = at(k + 1.25);
+  const pts: [number, number, number][] = [[nose[0], 0.35, nose[2]]];
+  const bodies = crew.map(([spec, u, side], i) => {
+    const q = at(k + u, side);
+    const bob = Math.abs(walk(t + i * 0.3, 0.7)) * 0.03;
+    const pp: [number, number, number] = [q[0], bob, q[2]];
+    pts.push(handPos(pp, 1.8, PULL_L, -1), handPos(pp, 1.8, PULL_R, 1));
+    return { spec, pp, i };
+  });
   return (
     <>
       <Stage {...DAY}>
@@ -186,16 +197,10 @@ export const P05: React.FC<ShotProps> = ({ f, dur }) => {
           <Sledge p={[0, 0, 0]} />
           <Block p={[0, 0.23, 0]} s={[1.7, 1.1, 1.2]} />
         </group>
-        {crew.map(([spec, u, side], i) => {
-          const q = at(k + u, side);
-          const front = at(k + 1.3, side * 0.5);
-          return (
-            <React.Fragment key={i}>
-              <P spec={spec} t={t + i} p={q} pose={{ armL: [70, 10], armR: [70, 10], legSwing: walk(t + i * 0.3, 0.7), eyes: "happy", mouth: i % 2 ? "grin" : "smile", headTilt: 6 }} />
-              <Rope a={[front[0], 0.4, front[2]]} b={[q[0] - 0.3, 1.0, q[2] - 0.05]} sag={0.06} />
-            </React.Fragment>
-          );
-        })}
+        {bodies.map(({ spec, pp, i }) => (
+          <P key={i} spec={spec} t={t + i} p={pp} pose={{ armL: PULL_L, armR: PULL_R, legSwing: walk(t + i * 0.3, 0.7), eyes: "happy", mouth: i % 2 ? "grin" : "smile", headTilt: 6 }} />
+        ))}
+        <RopeLine pts={pts} />
         <Model id="jug_01" p={[2.2, 0, 1.6]} s={2.4} />
         <Model id="wicker_basket_01" p={[-2.4, 0, 0.6]} s={1.2} />
       </Stage>
@@ -269,7 +274,7 @@ export const P08: React.FC<ShotProps> = ({ f, dur }) => {
           <Block key={i} p={b} r={(i % 3) * 0.05} s={[1.5, 0.95, 1.1]} />
         ))}
         {[0, 1, 2, 3, 4].map((i) => (
-          <P key={i} spec={[Worker, Worker2, Worker3][i % 3]} t={t + i} p={[-4.2 + i * 2.1, 0, -0.6 + (i % 2) * 0.8]} pose={{ armL: [160, 10], armR: [160, 10], legSwing: walk(t + i * 0.4) * 0.6, eyes: "dot", mouth: "smile" }} />
+          <P key={i} spec={[Worker, Worker2, Worker3][i % 3]} t={t + i} p={[-4.2 + i * 2.1, 0, -0.6 + (i % 2) * 0.8]} pose={{ armL: [14, 12], armR: [14, 12], legSwing: walk(t + i * 0.4) * 0.6, eyes: "dot", mouth: "smile" }} />
         ))}
       </Stage>
       <Badge n={5} f={f} />
@@ -298,9 +303,20 @@ export const P09: React.FC<ShotProps> = ({ f, dur }) => {
           </group>
           <Block p={[0, 0.23, 0]} s={[5.2, 1.5, 1.7]} granite />
         </group>
-        {[0, 1, 2, 3].map((i) => (
-          <P key={i} spec={[Worker, Worker2, Worker3, Worker][i]} t={t + i} p={[x + 1.2 + i * 0.95, 0, 3.0 + (i % 2) * 0.5]} pose={{ armL: [60, 10], armR: [60, 10], legSwing: walk(t + i * 0.3, 0.5), eyes: i === 1 ? "shock" : "squint", mouth: i === 1 ? "o" : "flat", sweat: true }} />
-        ))}
+        {(() => {
+          const pts: [number, number, number][] = [[x + 2.3, 0.35, -1.2]];
+          const men = [0, 1, 2, 3].map((i) => {
+            const pp: [number, number, number] = [x + 1.7 + i * 1.0, 0, 1.6 + i * 0.6];
+            pts.push(handPos(pp, 1.8, PULL_L, -1), handPos(pp, 1.8, PULL_R, 1));
+            return <P key={i} spec={[Worker, Worker2, Worker3, Worker][i]} t={t + i} p={pp} pose={{ armL: PULL_L, armR: PULL_R, legSwing: walk(t + i * 0.3, 0.5), eyes: i === 1 ? "shock" : "squint", mouth: i === 1 ? "o" : "flat", sweat: true }} />;
+          });
+          return (
+            <>
+              {men}
+              <RopeLine pts={pts} />
+            </>
+          );
+        })()}
         <P spec={Worker2} t={t} p={[x - 1.6, 0, 3.2]} pose={{ armL: [20, 10], armR: [150, 0], eyes: "shock", mouth: "open", lookX: 0.5 }} />
       </Stage>
       <Badge n={6} f={f} />
@@ -416,8 +432,8 @@ export const P12: React.FC<ShotProps> = ({ f, dur }) => {
 // 13 #10 2017 muon scan: scientist with the cutaway pyramid, a scan sweeps up and finds the void.
 export const P13: React.FC<ShotProps> = ({ f, dur }) => {
   const t = T(f);
-  const scan = interpolate(f, [10, dur * 0.7], [0, 0.6], clamp);
-  const found = ramp(f, dur * 0.6, dur * 0.75);
+  const scan = interpolate(f, [10, 190], [0, 0.45], clamp);
+  const found = ramp(f, 186, 204);
   return (
     <>
       <Stage {...SUNSET}>

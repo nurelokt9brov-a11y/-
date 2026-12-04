@@ -830,3 +830,27 @@ export const NileBoat: React.FC<{ p: V3; r?: number; t?: number; len?: number }>
     </group>
   );
 };
+
+// World position of a flat character's hand (mirrors the canvas maths in drawChar/drawLimb)
+export function handPos(p: V3, h: number, arm: [number, number], side: 1 | -1, flip = false): V3 {
+  const sx = 256 + side * 62, sy = 460;
+  const r1 = (arm[0] * side * Math.PI) / 180;
+  const ex = sx + Math.sin(r1) * 105, ey = sy + Math.cos(r1) * 105;
+  const r2 = r1 + (arm[1] * side * Math.PI) / 180;
+  const hx = ex + Math.sin(r2) * 100, hy = ey + Math.cos(r2) * 100;
+  const w = h / 2;
+  return [p[0] + (hx / 512 - 0.5) * w * (flip ? -1 : 1), p[1] + h / 2 - 0.02 + (0.5 - hy / 1024) * h, p[2] + 0.04];
+}
+
+// One continuous rope through a list of points (sledge -> each hauler's hands)
+export const RopeLine: React.FC<{ pts: V3[]; r?: number }> = ({ pts, r = 0.028 }) => {
+  const geo = useMemo(() => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)), false, "centripetal");
+    return new THREE.TubeGeometry(curve, pts.length * 16, r, 8, false);
+  }, [JSON.stringify(pts), r]);
+  return (
+    <mesh geometry={geo} castShadow>
+      <meshStandardMaterial color="#a88a58" roughness={1} />
+    </mesh>
+  );
+};
