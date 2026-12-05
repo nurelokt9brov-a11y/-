@@ -8,8 +8,8 @@ import { Far } from "../mystery/sea";
 import { Toon, run, laugh, type Look } from "./toon";
 import { usePbrMat, Slab } from "../prison/sets";
 
-export const TOM: Look = { shirt: "#d9c9a4", vest: "#6b4a2c", lace: true, shirt2: "#b89a62", rope: true, patch: "#8a6a3a", collar: "#d9c9a4", pants: "#5a4a36", hair: "#6b4426", hairStyle: "messy" };
-const MOM: Look = { shirt: "#6f7f52", apron: "#e8dcc0", hat: "coif", hatColor: "#efe6d2", hair: "#5a3a22", pants: "#4a3c2e", shirt2: "#4a3220", collar: "#efe6d2" };
+export const TOM: Look = { shirt: "#d9c9a4", vest: "#6b4a2c", lace: true, shirt2: "#b89a62", rope: true, patch: "#8a6a3a", collar: "#d9c9a4", pants: "#5a4a36", hair: "#6b4426", hairStyle: "messy", hat: "cap", hatColor: "#7a5634", hatBand: "#3a2a1c" };
+const MOM: Look = { shirt: "#6f7f52", apron: "#e8dcc0", hat: "coif", hatColor: "#b5583e", hair: "#5a3a22", pants: "#4a3c2e", shirt2: "#4a3220", collar: "#efe6d2" };
 
 const Fence: React.FC<{ z: number; x0: number; x1: number }> = ({ z, x0, x1 }) => {
   const wood = usePbrMat("rough_wood", [1, 1], "#a08060");
@@ -39,7 +39,7 @@ const Scene: React.FC = () => {
       <Sky id="qwantani_sunrise_puresky" intensity={0.7} bg={0.6} rotation={1.2} />
       <directionalLight position={[-14, 9, 10]} intensity={2.6} color="#ffc890" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} shadow-bias={-0.0004} />
       <ambientLight intensity={0.25} color="#ffe0c0" />
-      <CameraRig frame={f} keys={[{ f: 0, pos: [1.6, 1.3, z + 3.6], look: [0, 1.2, z - 1], fov: 44 }, { f: stop, pos: [1.3, 1.5, 3.6], look: [0, 1.3, 0], fov: 42 }, { f: 180, pos: [0.7, 1.55, 3.1], look: [0, 1.4, 0], fov: 42 }]} />
+      <CameraRig frame={f} keys={[{ f: 0, pos: [2.0, 1.15, z + 6.0], look: [-0.3, 1.35, z - 1.5], fov: 48 }, { f: stop, pos: [1.9, 1.2, 6.8], look: [-0.4, 1.4, -0.5], fov: 46 }, { f: 180, pos: [1.6, 1.2, 6.2], look: [-0.4, 1.42, -0.5], fov: 46 }]} />
       <Ground id="muddy_tracks" color="#b8a488" repeat={80} amp={0.25} flat={12} />
       <Cottage p={[-5, 0, -6]} r={0.4} s={0.9} />
       <Cottage p={[5.5, 0, -10]} r={-0.5} s={1} />
@@ -52,7 +52,7 @@ const Scene: React.FC = () => {
           <cylinderGeometry args={[0.45, 0.45, 0.9, 20]} />
         </mesh>
       ))}
-      <Model id="wooden_crate_01" p={[2.6, 0, 0.6]} s={1.2} r={0.4} />
+      <Model id="wooden_crate_01" p={[1.5, 0, 2.6]} s={1.2} r={0.4} />
       <Toon look={TOM} face={running ? { eyes: "big", brows: "up", mouth: "grin" } : { eyes: "happy", brows: "up", mouth: "laugh" }} rig={running ? run(t, 1) : laugh(t)} t={t} p={[0, 0, z]} rot={0.15} />
       <Toon look={MOM} face={{ eyes: "open", brows: "calm", mouth: "smile", look: [0.6, 0] }} rig={{ armL: [20, 10, 90], armR: [60, 20, 60], headTilt: 6 }} t={t} p={[-2.2, 0, -3]} rot={0.6} />
       <Dust center={[0, 0.4, z]} spread={[1.5, 0.8, 1.5]} n={50} frame={f} color="#e8d2b0" />
