@@ -565,35 +565,38 @@ export const S15: React.FC<ShotProps> = ({ f, dur }) => {
 // 16 "and dives into the freezing sea." — jump off the rocks, splash
 export const S16: React.FC<ShotProps> = ({ f, dur }) => {
   const t = T(f);
-  const jump = 30, land = 74;
+  const jump = 28, land = 72;
   const k = ramp(f, jump, land, Easing.linear);
-  const jx = lerp(-2, 4, k);
-  const jy = f < jump ? 6.1 : lerp(6.1, -1.5, k) + Math.sin(k * Math.PI) * 2.2;
+  const jx = lerp(-2.0, 3.2, k);
+  const jy = f < jump ? 7.45 : lerp(7.45, -0.7, k * k) + Math.sin(k * Math.PI) * 1.4;
   const after = Math.max(0, (f - land) / 60);
-  const drops = useMemo(() => Array.from({ length: 50 }, (_, i) => [(rand(i) - 0.5) * 3, 3 + rand(i * 3) * 4, (rand(i * 7) - 0.5) * 3]), []);
+  const drops = useMemo(() => Array.from({ length: 70 }, (_, i) => [(rand(i) - 0.5) * 3.5, 3 + rand(i * 3) * 5, (rand(i * 7) - 0.5) * 3.5]), []);
   return (
-    <Stage bg="#0a1420" exposure={1.1} bloom={1.2} bloomThreshold={0.8} fog={["#0e1a26", 30, 500]}>
-      <CameraRig frame={f} keys={[{ f: 0, pos: [10, 1.4, 14], look: [0, 4.5, 0], fov: 46 }, { f: dur, pos: [12, 0.9, 11], look: [3, 1.5, 0], fov: 46 }]} />
-      <NightSea t={t + 9} f={f} flashAt={[land - 2]} amp={0.7} rain={[4, 6, 6]} />
-      <RockIsle p={[-22, -6, -6]} s={0.9} />
-      <group position={[-60, 5, -70]} scale={0.6}>
+    <Stage bg="#0a1420" exposure={1.15} bloom={1.2} bloomThreshold={0.8} fog={["#0e1a26", 40, 500]}>
+      <CameraRig frame={f} keys={[{ f: 0, pos: [4.5, 9.2, 7.5], look: [-1.4, 6.6, 0], fov: 46 }, { f: land, pos: [7.5, 2.6, 10], look: [2.2, 1.2, 0], fov: 50 }, { f: dur, pos: [8, 2.2, 10.5], look: [2.8, 1.0, 0], fov: 50 }]} />
+      <NightSea t={t + 9} f={f} flashAt={[land - 2]} amp={0.5} rain={[2, 5, 4]} />
+      {/* cliff he jumps from */}
+      <TexBox p={[-4.5, 2.5, -1]} s={[6, 8, 7]} id="dark_rock" per={3} color="#8a8680" rot={[0, 0.15, 0]} />
+      <TexBox p={[-6.5, 4.5, -5]} s={[5, 11, 6]} id="dark_rock" per={3} color="#7a7670" rot={[0, -0.3, 0]} />
+      <Fence p={[-4.6, 6.5, -3.5]} len={6} h={2.2} />
+      <group position={[-90, 5, -170]} scale={0.5}>
         <Fortress p={[0, 0, 0]} t={t} />
       </group>
-      <SpotAt p={[6, 10, 10]} at={[0, 2, 0]} angle={0.5} intensity={300} distance={40} color="#bcd4ff" />
+      <SpotAt p={[5, 12, 8]} at={[0, 3, 0]} angle={0.6} intensity={180} distance={40} color="#bcd4ff" />
       {f < land + 2 && (
-        <group position={[jx, jy, 0]} rotation={[0, 0, f < jump ? 0 : -k * 2.2]}>
-          <Char spec={LEO} pose={f < jump ? { eyes: "fierce", mouth: "teeth", armL: [150, 20], armR: [150, 20] } : { eyes: "big", mouth: "o", armL: [175, 0], armR: [175, 0] }} t={t} p={[0, -0.9, 0]} height={1.8} />
+        <group position={[jx, jy, 0.5]} rotation={[0, 0, f < jump ? 0 : -k * 2.6]}>
+          <Char spec={LEO} pose={f < jump ? { eyes: "fierce", mouth: "teeth", armL: [150, 20], armR: [150, 20] } : { eyes: "big", mouth: "o", armL: [175, 0], armR: [175, 0] }} t={t} p={[0, -0.9, 0]} height={1.8} light={0.06} />
         </group>
       )}
       {f >= land &&
         drops.map((d, i) => (
-          <mesh key={i} position={[4 + d[0] * after * 1.2, Math.max(-0.5, d[1] * after - 4.9 * after * after), d[2] * after]}>
-            <sphereGeometry args={[0.06 + (i % 3) * 0.03, 8, 6]} />
-            <meshStandardMaterial color="#dfeeff" emissive="#9fc8ff" emissiveIntensity={0.6} transparent opacity={Math.max(0, 1 - after)} />
+          <mesh key={i} position={[3.2 + d[0] * after * 1.2, Math.max(-0.5, d[1] * after - 4.9 * after * after), 0.5 + d[2] * after]}>
+            <sphereGeometry args={[0.07 + (i % 3) * 0.04, 8, 6]} />
+            <meshStandardMaterial color="#dfeeff" emissive="#9fc8ff" emissiveIntensity={0.6} transparent opacity={Math.max(0, 1 - after * 0.9)} />
           </mesh>
         ))}
       {f >= land && (
-        <mesh position={[4, 0.2, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={0.5 + after * 4}>
+        <mesh position={[3.2, 0.25, 0.5]} rotation={[-Math.PI / 2, 0, 0]} scale={0.6 + after * 4}>
           <ringGeometry args={[0.6, 1, 40]} />
           <meshBasicMaterial color="#e6f2ff" transparent opacity={Math.max(0, 0.8 - after * 0.8)} toneMapped={false} />
         </mesh>
