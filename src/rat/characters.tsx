@@ -7,9 +7,9 @@ import * as THREE from "three";
 const INK = "#1d1a24";
 
 export type Hat = "none" | "pith" | "nonla" | "cap" | "bun" | "kepi" | "helmet" | "beret" | "fieldcap" | "headcloth" | "nemes" | "wig" | "capotain" | "captain" | "furhood" | "souwester" | "dixie" | "fedora" | "aviator" | "bowler";
-export type Eyes = "dot" | "shock" | "happy" | "squint" | "angry" | "side";
-export type Mouth = "smile" | "open" | "flat" | "grin" | "frown" | "o";
-export type Prop = "none" | "tail" | "scissors" | "net" | "rat" | "lantern" | "stamp" | "tailNoRat" | "clipboard" | "binoculars" | "handset" | "brush" | "patch" | "papyrus" | "bread" | "jar" | "chisel" | "torch" | "spyglass" | "map";
+export type Eyes = "dot" | "shock" | "happy" | "squint" | "angry" | "side" | "big" | "worried" | "sly" | "fierce";
+export type Mouth = "smile" | "open" | "flat" | "grin" | "frown" | "o" | "teeth" | "smirk";
+export type Prop = "none" | "tail" | "scissors" | "net" | "rat" | "lantern" | "stamp" | "tailNoRat" | "clipboard" | "binoculars" | "handset" | "brush" | "patch" | "papyrus" | "bread" | "jar" | "chisel" | "torch" | "spyglass" | "map" | "spoon" | "gavel" | "paper" | "cup";
 
 export type CharSpec = {
   skin?: string;
@@ -29,6 +29,9 @@ export type CharSpec = {
   beard?: string; // full beard colour
   goggles?: boolean; // flying goggles pushed up on the forehead
   braid?: boolean; // gold braid on a peaked cap
+  headScale?: number; // >1 = bigger cartoon head (new style)
+  patch?: string; // inmate number on the chest
+  stripes?: string; // horizontal stripes over the outfit
 };
 
 export type Pose = {
@@ -243,6 +246,60 @@ function drawProp(c: CanvasRenderingContext2D, prop: Prop, x: number, y: number,
     c.closePath();
     c.fill();
     c.stroke();
+  } else if (prop === "spoon") {
+    c.rotate(-0.4);
+    c.strokeStyle = "#cfd5dc";
+    c.lineWidth = 9;
+    c.beginPath();
+    c.moveTo(0, 18);
+    c.lineTo(0, -48);
+    c.stroke();
+    c.fillStyle = "#dfe5ec";
+    c.strokeStyle = INK;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.ellipse(0, -66, 15, 22, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+  } else if (prop === "gavel") {
+    c.rotate(-0.9);
+    c.strokeStyle = "#6b3f1f";
+    c.lineWidth = 12;
+    c.beginPath();
+    c.moveTo(0, 20);
+    c.lineTo(0, -70);
+    c.stroke();
+    c.fillStyle = "#7a4622";
+    c.strokeStyle = INK;
+    c.lineWidth = 6;
+    c.beginPath();
+    c.roundRect(-46, -104, 92, 40, 10);
+    c.fill();
+    c.stroke();
+  } else if (prop === "paper") {
+    c.fillStyle = "#efe9dc";
+    c.strokeStyle = INK;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.rect(-70, -120, 140, 170);
+    c.fill();
+    c.stroke();
+    c.fillStyle = "#2a2a2a";
+    c.fillRect(-56, -108, 112, 14);
+    c.fillStyle = "rgba(40,40,40,0.5)";
+    for (let i = 0; i < 7; i++) c.fillRect(-56, -82 + i * 16, i % 3 === 2 ? 70 : 112, 6);
+  } else if (prop === "cup") {
+    c.fillStyle = "#f4f2ec";
+    c.strokeStyle = INK;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.roundRect(-20, -40, 40, 40, 6);
+    c.fill();
+    c.stroke();
+    c.beginPath();
+    c.ellipse(-50, -2, 46, 8, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
   } else if (prop === "chisel") {
     c.rotate(-0.5 + Math.sin(t * 6) * 0.2);
     c.strokeStyle = "#a0703f";
@@ -455,7 +512,8 @@ export function drawChar(c: CanvasRenderingContext2D, spec: CharSpec, pose: Pose
   const hipY = 650 + (1 - sq) * 40;
   const bodyTop = 405 + (1 - sq) * 70;
   const headR = 138;
-  const headY = bodyTop - headR + 30;
+  const hs = spec.headScale ?? 1;
+  const headY = bodyTop - (headR - 30) * hs;
   const sw = pose.legSwing ?? 0;
 
   // legs: thin sticks with a soft knee, tiny feet
@@ -557,6 +615,23 @@ export function drawChar(c: CanvasRenderingContext2D, spec: CharSpec, pose: Pose
       c.fill();
     }
   }
+  if (spec.stripes) {
+    c.fillStyle = spec.stripes;
+    for (let y = bodyTop + 30; y < hipY; y += 52) c.fillRect(cx - 150, y, 300, 24);
+  }
+  if (spec.patch) {
+    c.fillStyle = "#f4f1e8";
+    c.strokeStyle = INK;
+    c.lineWidth = 4;
+    c.beginPath();
+    c.roundRect(cx + 4, bodyTop + 62, 50, 30, 4);
+    c.fill();
+    c.stroke();
+    c.fillStyle = INK;
+    c.font = "bold 18px sans-serif";
+    c.textAlign = "center";
+    c.fillText(spec.patch, cx + 29, bodyTop + 84);
+  }
   // soft volume: light from upper left, darker right edge and bottom
   const g = c.createLinearGradient(cx - bwBot / 2, 0, cx + bwBot / 2, 0);
   g.addColorStop(0, "rgba(255,255,255,0.14)");
@@ -606,7 +681,7 @@ export function drawChar(c: CanvasRenderingContext2D, spec: CharSpec, pose: Pose
   c.save();
   c.translate(cx, headY);
   c.rotate(((pose.headTilt ?? 0) * Math.PI) / 180);
-  c.scale(1 / Math.sqrt(sq), sq);
+  c.scale(hs / Math.sqrt(sq), hs * sq);
   const seed = (spec.outfit.charCodeAt(1) + spec.outfit.charCodeAt(3)) % 7;
   wobblyCircle(c, headR, seed);
   c.fillStyle = skin;
@@ -684,6 +759,61 @@ export function drawChar(c: CanvasRenderingContext2D, spec: CharSpec, pose: Pose
       c.arc(ex, fy + 6, 13, Math.PI * 1.15, Math.PI * 1.85);
       c.stroke();
     }
+  } else if (eyes === "big" || eyes === "worried" || eyes === "sly" || eyes === "fierce") {
+    // large round eyes with white, thick rim and a big pupil (reference style)
+    const r = eyes === "big" ? 27 : 24;
+    for (const ex of [-40, 40]) {
+      c.fillStyle = "#fff";
+      c.lineWidth = 7;
+      c.beginPath();
+      c.arc(ex, fy - 6, r, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.fillStyle = INK;
+      c.beginPath();
+      c.arc(ex + lx * 1.4, fy - 4, eyes === "big" ? 10 : 12, 0, Math.PI * 2);
+      c.fill();
+      if (eyes === "sly" || eyes === "fierce") {
+        // heavy upper lid
+        c.fillStyle = spec.skin ?? "#fbf8f2";
+        c.beginPath();
+        c.moveTo(ex - r - 4, fy - 6 - r - 4);
+        c.lineTo(ex + r + 4, fy - 6 - r - 4);
+        c.lineTo(ex + r + 4, fy - 8 + (eyes === "fierce" ? (ex < 0 ? -2 : -2) : 0));
+        c.lineTo(ex - r - 4, fy - 8);
+        c.closePath();
+        c.fill();
+        c.lineWidth = 7;
+        c.beginPath();
+        c.moveTo(ex - r + 1, fy - 8);
+        c.lineTo(ex + r - 1, fy - 8);
+        c.stroke();
+      }
+    }
+    c.lineWidth = 9;
+    c.beginPath();
+    if (eyes === "worried") {
+      c.moveTo(-68, fy - 34);
+      c.lineTo(-22, fy - 50);
+      c.moveTo(68, fy - 34);
+      c.lineTo(22, fy - 50);
+    } else if (eyes === "fierce") {
+      c.moveTo(-70, fy - 50);
+      c.lineTo(-18, fy - 30);
+      c.moveTo(70, fy - 50);
+      c.lineTo(18, fy - 30);
+    } else if (eyes === "sly") {
+      c.moveTo(-66, fy - 40);
+      c.quadraticCurveTo(-40, fy - 50, -16, fy - 40);
+      c.moveTo(66, fy - 52);
+      c.quadraticCurveTo(40, fy - 58, 16, fy - 44);
+    } else {
+      c.moveTo(-64, fy - 52);
+      c.quadraticCurveTo(-40, fy - 66, -16, fy - 54);
+      c.moveTo(64, fy - 52);
+      c.quadraticCurveTo(40, fy - 66, 16, fy - 54);
+    }
+    c.stroke();
   } else if (eyes === "squint") {
     c.lineWidth = 6;
     for (const ex of [-36, 36]) {
@@ -790,6 +920,23 @@ export function drawChar(c: CanvasRenderingContext2D, spec: CharSpec, pose: Pose
     for (let x = -24; x <= 24; x += 12) {
       c.moveTo(x, my - 6);
       c.lineTo(x, my + 18 - Math.abs(x) * 0.3);
+    }
+  } else if (mouth === "smirk") {
+    c.moveTo(-26, my + 2);
+    c.quadraticCurveTo(10, my + 14, 34, my - 12);
+  } else if (mouth === "teeth") {
+    // clenched teeth: white rounded box with a grid
+    c.fillStyle = "#fff";
+    c.roundRect(-42, my - 10, 84, 34, 12);
+    c.fill();
+    c.stroke();
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(-40, my + 7);
+    c.lineTo(40, my + 7);
+    for (let x = -21; x <= 21; x += 14) {
+      c.moveTo(x, my - 9);
+      c.lineTo(x, my + 23);
     }
   } else if (mouth === "open" || mouth === "o") {
     c.fillStyle = "#5a1d24";
@@ -1340,5 +1487,29 @@ export const ContactShadow: React.FC<{ p: [number, number, number]; r?: number; 
       <planeGeometry args={[r * 2, r * 0.9]} />
       <meshBasicMaterial map={tex} transparent opacity={opacity} depthWrite={false} />
     </mesh>
+  );
+};
+
+// Many identical figures sharing one texture (drawn once): crowds of guards, inmates.
+export const Crowd: React.FC<{ spec: CharSpec; pose: Pose; at: [number, number, number][]; height?: number; face?: number; light?: number }> = ({ spec, pose, at, height = 1.9, face = 0, light = 0.04 }) => {
+  const mats = useMemo(() => {
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    drawChar(cv.getContext("2d")!, spec, pose, 0.3);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return makeMats(tex);
+  }, [spec, JSON.stringify(pose)]);
+  mats.mat.emissiveIntensity = light;
+  return (
+    <>
+      {at.map((p, i) => (
+        <mesh key={i} position={[p[0], p[1] + height / 2 - 0.02, p[2]]} rotation={[0, face, 0]} castShadow material={mats.mat} customDepthMaterial={mats.depth} customDistanceMaterial={mats.dist}>
+          <planeGeometry args={[height / 2, height]} />
+        </mesh>
+      ))}
+    </>
   );
 };

@@ -90,6 +90,7 @@ export const Ocean: React.FC<{ t: number; look?: SeaLook; amp?: number; center?:
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
+        side: THREE.DoubleSide,
         uniforms: {
           uW: { value: WAVES.map(([a, L, A, Q]) => new THREE.Vector4(a, L, A, Q)) },
           uAmp: { value: 1 },
