@@ -75,7 +75,7 @@ const CompareScene: React.FC = () => {
       <mesh position={[1.6, 0.45, -2.6]} rotation={[Math.PI / 2, 0, 0.3]} material={hay} castShadow receiveShadow>
         <cylinderGeometry args={[0.45, 0.45, 0.9, 20]} />
       </mesh>
-      <Toon look={TOM} face={{ eyes: "sly", brows: "calm", mouth: "smile" }} rig={{ armL: [10, 8, 20], armR: [-10, 8, 20] }} t={0} p={[0, 0, 0]} rot={0} />
+      <Toon look={TOM} face={{ eyes: "open", brows: "calm", mouth: "smile" }} rig={{ armL: [10, 8, 20], armR: [-10, 8, 20] }} t={0} p={[0, 0, 0]} rot={0} />
     </Stage>
   );
 };

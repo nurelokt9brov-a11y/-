@@ -88,7 +88,7 @@ function drawFace(c: CanvasRenderingContext2D, skin: string, f: Face, t: number)
   const cx = FW * 0.25, cy = FH * 0.56;
   c.lineCap = "round";
   c.lineJoin = "round";
-  const ex = 60, ey = cy - 14;
+  const ex = 64, ey = cy - 14;
   const [lx, ly] = f.look ?? [0, 0];
   if (f.blush === true) {
     c.fillStyle = "rgba(240,110,120,0.30)";
@@ -106,7 +106,7 @@ function drawFace(c: CanvasRenderingContext2D, skin: string, f: Face, t: number)
     if (eyes === "happy") {
       c.lineWidth = 10;
       c.beginPath();
-      c.arc(x, ey + 10, 15, Math.PI * 1.1, Math.PI * 1.9);
+      c.arc(x, ey + 10, 21, Math.PI * 1.1, Math.PI * 1.9);
       c.stroke();
     } else if (eyes === "closed") {
       c.lineWidth = 8;
@@ -121,7 +121,7 @@ function drawFace(c: CanvasRenderingContext2D, skin: string, f: Face, t: number)
       c.stroke();
     } else {
       // reference style: solid black oval dots, no whites
-      const rx = eyes === "wide" ? 17 : eyes === "big" ? 15 : 12.5;
+      const rx = eyes === "wide" ? 25 : eyes === "big" ? 22 : 18.5;
       const ry = rx * (eyes === "sly" ? 0.55 : 1.18);
       c.fillStyle = INK;
       c.beginPath();
@@ -131,7 +131,7 @@ function drawFace(c: CanvasRenderingContext2D, skin: string, f: Face, t: number)
   }
   // brows
   const brows = f.brows ?? "calm";
-  c.lineWidth = 13;
+  c.lineWidth = 16;
   for (const s of [-1, 1]) {
     const x = cx + s * ex;
     c.beginPath();
@@ -143,8 +143,8 @@ function drawFace(c: CanvasRenderingContext2D, skin: string, f: Face, t: number)
       c.moveTo(x + s * 26, ey - 38 + lift);
       c.lineTo(x - s * 20, ey - 50 + lift);
     } else {
-      c.moveTo(x - 24, ey - 40);
-      c.quadraticCurveTo(x, ey - 48, x + 24, ey - 42);
+      c.moveTo(x - 26, ey - 36);
+      c.quadraticCurveTo(x, ey - 44, x + 26, ey - 38);
     }
     c.stroke();
   }
@@ -441,13 +441,13 @@ const bodyGeo = (() => {
     if (!g) {
       const pts = [
         [0.0, 0.0],
-        [0.14, 0.0],
-        [0.19, 0.03],
-        [0.205, 0.09],
-        [0.205, 0.25],
-        [0.198, 0.4],
-        [0.18, 0.47],
-        [0.13, 0.51],
+        [0.13, 0.0],
+        [0.175, 0.03],
+        [0.19, 0.09],
+        [0.19, 0.25],
+        [0.184, 0.4],
+        [0.168, 0.47],
+        [0.12, 0.51],
         [0.04, 0.525],
         [0.0, 0.527],
       ].map(([r, y]) => new THREE.Vector2(r, y));
@@ -469,7 +469,7 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
 
   const sq = rig.squash ?? 1;
   const hipY = 0.86 + (rig.bob ?? 0);
-  const R = 0.26; // head radius (wide, slightly squashed oval like the refs)
+  const R = 0.235; // head radius (wide, slightly squashed oval like the refs)
   const HY = 0.86;
   const bodyTop = hipY + 0.52 * sq;
   const NECK = 0.035;
@@ -488,7 +488,7 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
 
   // arms in body space (they lean with the body)
   const arm = (side: number, [sw, raise, elbow]: [number, number, number]) => {
-    const sh = new THREE.Vector3(side * 0.185, 0.42 * sq, 0);
+    const sh = new THREE.Vector3(side * 0.172, 0.42 * sq, 0);
     const e = sh.clone().add(limbDir(sw, raise, side).multiplyScalar(0.3));
     const h = e.clone().add(limbDir(sw + elbow, raise * 0.7, side).multiplyScalar(0.28));
     return { sh, e, h };
@@ -516,19 +516,19 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
           {look.shirt2 && (
             <group position={[0, 0.17, 0]}>
               <mesh rotation={[Math.PI / 2, 0, 0]} material={std(look.shirt2, look.rope ? 1 : 0.55)} castShadow>
-                <torusGeometry args={[0.206, look.rope ? 0.014 : 0.018, 10, 48]} />
+                <torusGeometry args={[0.191, look.rope ? 0.014 : 0.018, 10, 48]} />
               </mesh>
               {look.rope ? (
                 <>
-                  <mesh position={[0.05, -0.05, 0.205]} rotation={[0, 0, 0.2]} material={std(look.shirt2, 1)}>
+                  <mesh position={[0.05, -0.05, 0.19]} rotation={[0, 0, 0.2]} material={std(look.shirt2, 1)}>
                     <capsuleGeometry args={[0.012, 0.1, 4, 8]} />
                   </mesh>
-                  <mesh position={[0.075, -0.04, 0.2]} rotation={[0, 0, -0.3]} material={std(look.shirt2, 1)}>
+                  <mesh position={[0.075, -0.04, 0.185]} rotation={[0, 0, -0.3]} material={std(look.shirt2, 1)}>
                     <capsuleGeometry args={[0.012, 0.08, 4, 8]} />
                   </mesh>
                 </>
               ) : (
-                <mesh position={[0, 0, 0.21]} material={std("#c9a24a", 0.35)}>
+                <mesh position={[0, 0, 0.195]} material={std("#c9a24a", 0.35)}>
                   <boxGeometry args={[0.05, 0.045, 0.015]} />
                 </mesh>
               )}
@@ -593,15 +593,15 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
             </group>
           )}
           {look.hat === "cap" && (
-            <group rotation={[0.12, 0, 0.05]}>
+            <group rotation={[-0.05, 0, 0.05]}>
               <mesh material={hatMat} castShadow>
-                <sphereGeometry args={[R * 1.08, 40, 20, 0, Math.PI * 2, 0, 1.3]} />
+                <sphereGeometry args={[R * 1.08, 40, 20, 0, Math.PI * 2, 0, 1.12]} />
               </mesh>
               <mesh material={OUTLINE}>
-                <sphereGeometry args={[R * 1.08 + 0.02, 40, 20, 0, Math.PI * 2, 0, 1.3]} />
+                <sphereGeometry args={[R * 1.08 + 0.02, 40, 20, 0, Math.PI * 2, 0, 1.12]} />
               </mesh>
-              <mesh position={[0, R * 0.36, 0]} rotation={[Math.PI / 2, 0, 0]} material={std(look.hatBand ?? "#3a2a1c", 0.9)} castShadow>
-                <torusGeometry args={[R * 1.02, 0.028, 10, 40]} />
+              <mesh position={[0, R * 0.45, 0]} rotation={[Math.PI / 2, 0, 0]} material={std(look.hatBand ?? "#3a2a1c", 0.9)} castShadow>
+                <torusGeometry args={[R * 0.97, 0.028, 10, 40]} />
               </mesh>
               {/* soft floppy top */}
               <mesh position={[R * 0.25, R * 1.0, -R * 0.15]} rotation={[0, 0, -0.5]} scale={[1.3, 0.7, 1]} material={hatMat} castShadow>
