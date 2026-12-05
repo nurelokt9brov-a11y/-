@@ -123,10 +123,24 @@ function drawFace(c: CanvasRenderingContext2D, skin: string, f: Face, t: number)
       // reference style: solid black oval dots, no whites
       const rx = eyes === "wide" ? 25 : eyes === "big" ? 22 : 18.5;
       const ry = rx * (eyes === "sly" ? 0.55 : 1.18);
+      // black oval under an upper-lid line (like the references)
+      const exx = x + lx * 8, eyy = ey + ly * 6 + (eyes === "sly" ? 4 : 0);
+      const lidY = eyes === "wide" || eyes === "big" ? eyy - ry * 0.95 : eyy - ry * 0.45;
       c.fillStyle = INK;
+      c.save();
       c.beginPath();
-      c.ellipse(x + lx * 8, ey + ly * 6 + (eyes === "sly" ? 4 : 0), rx, ry, 0, 0, Math.PI * 2);
+      c.rect(exx - rx * 2, lidY, rx * 4, ry * 3);
+      c.clip();
+      c.beginPath();
+      c.ellipse(exx, eyy, rx, ry, 0, 0, Math.PI * 2);
       c.fill();
+      c.restore();
+      c.lineWidth = 8;
+      c.strokeStyle = INK;
+      c.beginPath();
+      c.moveTo(exx - rx * 1.35, lidY + 3);
+      c.quadraticCurveTo(exx, lidY - 4, exx + rx * 1.35, lidY + 3);
+      c.stroke();
     }
   }
   // brows
