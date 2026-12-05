@@ -52,9 +52,18 @@ export type Rig = {
 
 // ---------- shared materials ----------
 const matCache = new Map<string, THREE.Material>();
-const std = (color: string, rough = 0.75) => {
-  const k = `s${color}${rough}`;
-  if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0 }));
+// cel-shading ramp (cartoon look like the references: flat colour + soft shadow band)
+const RAMP = (() => {
+  const d = new Uint8Array([150, 150, 150, 255, 205, 205, 205, 255, 245, 245, 245, 255, 255, 255, 255, 255]);
+  const t = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat);
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+})();
+export const toonMat = (o: { color?: string; map?: THREE.Texture }) => new THREE.MeshToonMaterial({ ...o, gradientMap: RAMP });
+const std = (color: string, _rough = 0.75) => {
+  const k = `t${color}`;
+  if (!matCache.has(k)) matCache.set(k, toonMat({ color }));
   return matCache.get(k)!;
 };
 const OUTLINE = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
@@ -432,13 +441,13 @@ const bodyGeo = (() => {
     if (!g) {
       const pts = [
         [0.0, 0.0],
-        [0.12, 0.0],
-        [0.165, 0.025],
-        [0.18, 0.08],
-        [0.185, 0.25],
-        [0.18, 0.4],
-        [0.165, 0.47],
-        [0.12, 0.51],
+        [0.14, 0.0],
+        [0.19, 0.03],
+        [0.205, 0.09],
+        [0.205, 0.25],
+        [0.198, 0.4],
+        [0.18, 0.47],
+        [0.13, 0.51],
         [0.04, 0.525],
         [0.0, 0.527],
       ].map(([r, y]) => new THREE.Vector2(r, y));
@@ -449,10 +458,10 @@ const bodyGeo = (() => {
 })();
 
 export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V3; rot?: number; s?: number }> = ({ look, face, rig = {}, t, p, rot = 0, s = 1 }) => {
-  const skin = look.skin ?? "#f5dcc0";
+  const skin = look.skin ?? "#fff3e0";
   const faceTex = useFace(skin, face, t);
-  const headMat = useMemo(() => new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.65 }), [faceTex]);
-  const shirtMat = useMemo(() => new THREE.MeshStandardMaterial({ map: cloth(look), roughness: 0.92 }), [JSON.stringify(look)]);
+  const headMat = useMemo(() => toonMat({ map: faceTex }), [faceTex]);
+  const shirtMat = useMemo(() => toonMat({ map: cloth(look) }), [JSON.stringify(look)]);
   const limb = std(INK, 0.6);
   const hairMat = std(look.hair ?? "#5b3a22", 0.85);
   const hatMat = std(look.hatColor ?? "#8a6a3a", 0.95);
@@ -469,7 +478,7 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
 
   // legs (world-ish, in character space)
   const leg = (side: number, [sw, knee]: [number, number]) => {
-    const hip = new THREE.Vector3(side * 0.06, hipY + 0.05, 0);
+    const hip = new THREE.Vector3(side * 0.07, hipY + 0.05, 0);
     const k = hip.clone().add(limbDir(sw, 3, side).multiplyScalar(0.44));
     const foot = k.clone().add(limbDir(sw - knee, 1, side).multiplyScalar(0.44));
     return { hip, k, foot };
@@ -479,7 +488,7 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
 
   // arms in body space (they lean with the body)
   const arm = (side: number, [sw, raise, elbow]: [number, number, number]) => {
-    const sh = new THREE.Vector3(side * 0.165, 0.42 * sq, 0);
+    const sh = new THREE.Vector3(side * 0.185, 0.42 * sq, 0);
     const e = sh.clone().add(limbDir(sw, raise, side).multiplyScalar(0.3));
     const h = e.clone().add(limbDir(sw + elbow, raise * 0.7, side).multiplyScalar(0.28));
     return { sh, e, h };
@@ -492,8 +501,8 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
       {/* legs + shoes */}
       {[L, Rl].map((g, i) => (
         <React.Fragment key={i}>
-          <Bone a={g.hip} b={g.k} r={0.038} mat={limb} outline={false} />
-          <Bone a={g.k} b={g.foot} r={0.038} mat={limb} outline={false} />
+          <Bone a={g.hip} b={g.k} r={0.026} mat={limb} outline={false} />
+          <Bone a={g.k} b={g.foot} r={0.026} mat={limb} outline={false} />
           <mesh position={[g.foot.x, g.foot.y + 0.02, g.foot.z + 0.04]} scale={[0.055, 0.035, 0.1]} material={limb} castShadow>
             <sphereGeometry args={[1, 16, 10]} />
           </mesh>
@@ -507,19 +516,19 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
           {look.shirt2 && (
             <group position={[0, 0.17, 0]}>
               <mesh rotation={[Math.PI / 2, 0, 0]} material={std(look.shirt2, look.rope ? 1 : 0.55)} castShadow>
-                <torusGeometry args={[0.186, look.rope ? 0.014 : 0.018, 10, 48]} />
+                <torusGeometry args={[0.206, look.rope ? 0.014 : 0.018, 10, 48]} />
               </mesh>
               {look.rope ? (
                 <>
-                  <mesh position={[0.045, -0.05, 0.185]} rotation={[0, 0, 0.2]} material={std(look.shirt2, 1)}>
+                  <mesh position={[0.05, -0.05, 0.205]} rotation={[0, 0, 0.2]} material={std(look.shirt2, 1)}>
                     <capsuleGeometry args={[0.012, 0.1, 4, 8]} />
                   </mesh>
-                  <mesh position={[0.07, -0.04, 0.18]} rotation={[0, 0, -0.3]} material={std(look.shirt2, 1)}>
+                  <mesh position={[0.075, -0.04, 0.2]} rotation={[0, 0, -0.3]} material={std(look.shirt2, 1)}>
                     <capsuleGeometry args={[0.012, 0.08, 4, 8]} />
                   </mesh>
                 </>
               ) : (
-                <mesh position={[0, 0, 0.19]} material={std("#c9a24a", 0.35)}>
+                <mesh position={[0, 0, 0.21]} material={std("#c9a24a", 0.35)}>
                   <boxGeometry args={[0.05, 0.045, 0.015]} />
                 </mesh>
               )}
@@ -533,8 +542,8 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
         </group>
         {[AL, AR].map((g, i) => (
           <React.Fragment key={i}>
-            <Bone a={g.sh} b={g.e} r={0.04} mat={limb} outline={false} />
-            <Bone a={g.e} b={g.h} r={0.04} mat={limb} outline={false} />
+            <Bone a={g.sh} b={g.e} r={0.03} mat={limb} outline={false} />
+            <Bone a={g.e} b={g.h} r={0.03} mat={limb} outline={false} />
             <mesh position={g.h} material={limb} castShadow>
               <sphereGeometry args={[0.045, 16, 12]} />
             </mesh>
@@ -556,6 +565,9 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
             <group rotation={[-0.32, 0, 0]}>
               <mesh material={hairMat} castShadow>
                 <sphereGeometry args={[R * 1.045, 40, 20, 0, Math.PI * 2, 0, look.hairStyle === "long" ? 1.6 : 1.2]} />
+              </mesh>
+              <mesh material={OUTLINE}>
+                <sphereGeometry args={[R * 1.045 + 0.018, 40, 20, 0, Math.PI * 2, 0, look.hairStyle === "long" ? 1.6 : 1.2]} />
               </mesh>
               {/* tufts */}
               {([] as number[]).map((x, i) => (
@@ -581,18 +593,22 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
             </group>
           )}
           {look.hat === "cap" && (
-            <group rotation={[-0.22, 0, 0.06]}>
+            <group rotation={[0.12, 0, 0.05]}>
               <mesh material={hatMat} castShadow>
-                <sphereGeometry args={[R * 1.07, 40, 20, 0, Math.PI * 2, 0, 1.05]} />
+                <sphereGeometry args={[R * 1.08, 40, 20, 0, Math.PI * 2, 0, 1.3]} />
               </mesh>
               <mesh material={OUTLINE}>
-                <sphereGeometry args={[R * 1.1, 40, 20, 0, Math.PI * 2, 0, 1.05]} />
+                <sphereGeometry args={[R * 1.08 + 0.02, 40, 20, 0, Math.PI * 2, 0, 1.3]} />
               </mesh>
-              <mesh position={[0, R * 0.5, 0]} rotation={[Math.PI / 2, 0, 0]} material={std(look.hatBand ?? "#3a2a1c", 0.9)} castShadow>
-                <torusGeometry args={[R * 0.93, 0.03, 10, 40]} />
+              <mesh position={[0, R * 0.36, 0]} rotation={[Math.PI / 2, 0, 0]} material={std(look.hatBand ?? "#3a2a1c", 0.9)} castShadow>
+                <torusGeometry args={[R * 1.02, 0.028, 10, 40]} />
               </mesh>
-              <mesh position={[0, R * 0.48, R * 0.55]} rotation={[0.55, 0, 0]} scale={[1, 0.18, 0.75]} material={hatMat} castShadow>
-                <sphereGeometry args={[R * 0.7, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+              {/* soft floppy top */}
+              <mesh position={[R * 0.25, R * 1.0, -R * 0.15]} rotation={[0, 0, -0.5]} scale={[1.3, 0.7, 1]} material={hatMat} castShadow>
+                <sphereGeometry args={[R * 0.42, 20, 14]} />
+              </mesh>
+              <mesh position={[R * 0.25, R * 1.0, -R * 0.15]} rotation={[0, 0, -0.5]} scale={[1.3, 0.7, 1]} material={OUTLINE}>
+                <sphereGeometry args={[R * 0.42 + 0.018, 20, 14]} />
               </mesh>
             </group>
           )}
@@ -610,9 +626,14 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
             </group>
           )}
           {look.hat === "coif" && (
-            <mesh material={hatMat} rotation={[-0.35, 0, 0]} castShadow>
-              <sphereGeometry args={[R * 1.05, 40, 20, 0, Math.PI * 2, 0, 1.35]} />
-            </mesh>
+            <group rotation={[-0.35, 0, 0]}>
+              <mesh material={hatMat} castShadow>
+                <sphereGeometry args={[R * 1.05, 40, 20, 0, Math.PI * 2, 0, 1.35]} />
+              </mesh>
+              <mesh material={OUTLINE}>
+                <sphereGeometry args={[R * 1.05 + 0.018, 40, 20, 0, Math.PI * 2, 0, 1.35]} />
+              </mesh>
+            </group>
           )}
           {look.beard && (
             <mesh position={[0, -R * 0.55, R * 0.45]} scale={[1.1, 0.8, 0.7]} material={std(look.beard, 0.9)} castShadow>

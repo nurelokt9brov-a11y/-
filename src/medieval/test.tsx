@@ -8,7 +8,7 @@ import { Far } from "../mystery/sea";
 import { Toon, run, laugh, type Look } from "./toon";
 import { usePbrMat, Slab } from "../prison/sets";
 
-export const TOM: Look = { shirt: "#d9c9a4", vest: "#6b4a2c", lace: true, shirt2: "#b89a62", rope: true, patch: "#8a6a3a", collar: "#d9c9a4", pants: "#5a4a36", hair: "#6b4426", hairStyle: "messy", hat: "cap", hatColor: "#7a5634", hatBand: "#3a2a1c" };
+export const TOM: Look = { shirt: "#d9c9a4", vest: "#6b4a2c", lace: true, shirt2: "#b89a62", rope: true, patch: "#8a6a3a", collar: "#d9c9a4", pants: "#5a4a36", hair: "#6b4426", hairStyle: "messy", hat: "cap", hatColor: "#9c3a2a", hatBand: "#3a2a1c" };
 const MOM: Look = { shirt: "#6f7f52", apron: "#e8dcc0", hat: "coif", hatColor: "#b5583e", hair: "#5a3a22", pants: "#4a3c2e", shirt2: "#4a3220", collar: "#efe6d2" };
 
 const Fence: React.FC<{ z: number; x0: number; x1: number }> = ({ z, x0, x1 }) => {
@@ -59,6 +59,32 @@ const Scene: React.FC = () => {
     </Stage>
   );
 };
+
+const CompareScene: React.FC = () => {
+  const hay = usePbrMat("reed_roof_04", [2, 1], "#d8c07a");
+  return (
+    <Stage bg="#e8c6a0" exposure={0.95} bloom={0.4} bloomThreshold={0.95} fog={["#e6c8a8", 14, 90]}>
+      <Far far={600} />
+      <Sky id="qwantani_sunrise_puresky" intensity={0.8} bg={0.6} rotation={1.2} />
+      <directionalLight position={[-6, 9, 10]} intensity={2.2} color="#fff0e0" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={8} shadow-camera-bottom={-8} shadow-bias={-0.0004} />
+      <ambientLight intensity={0.5} color="#ffe8d0" />
+      <CameraRig frame={0} keys={[{ f: 0, pos: [0, 1.2, 3.4], look: [0, 1.0, 0], fov: 40 }]} />
+      <Ground id="muddy_tracks" color="#b8a488" repeat={80} amp={0.25} flat={12} />
+      <Cottage p={[-2.5, 0, -5]} r={0.4} s={0.9} />
+      <Fence z={-2} x0={0.5} x1={6} />
+      <mesh position={[1.6, 0.45, -2.6]} rotation={[Math.PI / 2, 0, 0.3]} material={hay} castShadow receiveShadow>
+        <cylinderGeometry args={[0.45, 0.45, 0.9, 20]} />
+      </mesh>
+      <Toon look={TOM} face={{ eyes: "sly", brows: "calm", mouth: "smile" }} rig={{ armL: [10, 8, 20], armR: [-10, 8, 20] }} t={0} p={[0, 0, 0]} rot={0} />
+    </Stage>
+  );
+};
+
+export const MedCompare: React.FC = () => (
+  <Preload models={["wooden_crate_01"]} hdris={["qwantani_sunrise_puresky"]} textures={["muddy_tracks", "weathered_planks", "reed_roof_04", "rough_wood"]}>
+    <CompareScene />
+  </Preload>
+);
 
 export const MedTest: React.FC = () => (
   <Preload models={["tree_small_02", "wooden_barrels_01", "wooden_crate_01"]} hdris={["qwantani_sunrise_puresky"]} textures={["muddy_tracks", "weathered_planks", "reed_roof_04", "rough_wood"]}>
