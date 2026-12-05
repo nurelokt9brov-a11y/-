@@ -5,12 +5,12 @@ import * as THREE from "three";
 // egg-shaped body with clothing texture, thick dark limbs with joints, black outline shells.
 
 type V3 = [number, number, number];
-const INK = "#1b1820";
+export const INK = "#1b1820";
 
 export type Brow = "calm" | "up" | "angry" | "sad";
-export type EyeT = "open" | "big" | "happy" | "closed" | "squint" | "wide";
+export type EyeT = "open" | "big" | "happy" | "closed" | "squint" | "wide" | "sly";
 export type MouthT = "smile" | "grin" | "laugh" | "open" | "o" | "flat" | "frown" | "teeth";
-export type Face = { eyes?: EyeT; brows?: Brow; mouth?: MouthT; look?: [number, number]; blush?: boolean; sweat?: boolean; talk?: number };
+export type Face = { eyes?: EyeT; brows?: Brow; mouth?: MouthT; look?: [number, number]; blush?: boolean; sweat?: boolean; talk?: number; tears?: boolean };
 
 export type Look = {
   skin?: string;
@@ -61,12 +61,12 @@ const RAMP = (() => {
   return t;
 })();
 export const toonMat = (o: { color?: string; map?: THREE.Texture }) => new THREE.MeshToonMaterial({ ...o, gradientMap: RAMP });
-const std = (color: string, _rough = 0.75) => {
+export const std = (color: string, _rough = 0.75) => {
   const k = `t${color}`;
   if (!matCache.has(k)) matCache.set(k, toonMat({ color }));
   return matCache.get(k)!;
 };
-const OUTLINE = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
+export const OUTLINE = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
 
 const canvasTex = (w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) => {
   const cv = document.createElement("canvas");
@@ -125,7 +125,8 @@ function drawFace(c: CanvasRenderingContext2D, skin: string, f: Face, t: number)
       const ry = rx * (eyes === "sly" ? 0.55 : 1.18);
       // black oval under an upper-lid line (like the references)
       const exx = x + lx * 8, eyy = ey + ly * 6 + (eyes === "sly" ? 4 : 0);
-      const lidY = eyes === "wide" || eyes === "big" ? eyy - ry * 0.95 : eyy - ry * 0.45;
+      const noLid = eyes === "wide" || eyes === "big";
+      const lidY = noLid ? eyy - ry * 1.2 : eyy - ry * 0.45;
       c.fillStyle = INK;
       c.save();
       c.beginPath();
@@ -137,10 +138,20 @@ function drawFace(c: CanvasRenderingContext2D, skin: string, f: Face, t: number)
       c.restore();
       c.lineWidth = 8;
       c.strokeStyle = INK;
-      c.beginPath();
-      c.moveTo(exx - rx * 1.35, lidY + 3);
-      c.quadraticCurveTo(exx, lidY - 4, exx + rx * 1.35, lidY + 3);
-      c.stroke();
+      if (!noLid) c.beginPath();
+      if (noLid) {
+        // bright highlight in wide-open eyes
+        c.fillStyle = "#ffffff";
+        c.beginPath();
+        c.arc(exx - rx * 0.3, eyy - ry * 0.35, rx * 0.28, 0, Math.PI * 2);
+        c.fill();
+        c.beginPath();
+      }
+      if (!noLid) c.moveTo(exx - rx * 1.35, lidY + 3);
+      if (!noLid) {
+        c.quadraticCurveTo(exx, lidY - 4, exx + rx * 1.35, lidY + 3);
+        c.stroke();
+      }
     }
   }
   // brows
@@ -231,6 +242,17 @@ function drawFace(c: CanvasRenderingContext2D, skin: string, f: Face, t: number)
     c.closePath();
     c.lineWidth = 8;
     c.stroke();
+  }
+  if (f.tears) {
+    c.fillStyle = "rgba(120,200,255,0.9)";
+    for (const sd of [-1, 1]) {
+      const x = cx + sd * 64;
+      c.beginPath();
+      c.moveTo(x - 7, ey + 18);
+      c.quadraticCurveTo(x - 10, ey + 80, x, ey + 110);
+      c.quadraticCurveTo(x + 10, ey + 80, x + 7, ey + 18);
+      c.fill();
+    }
   }
   if (f.sweat) {
     c.fillStyle = "#8fd0ff";
@@ -471,7 +493,7 @@ const bodyGeo = (() => {
   };
 })();
 
-export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V3; rot?: number; s?: number }> = ({ look, face, rig = {}, t, p, rot = 0, s = 1 }) => {
+export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V3; rot?: number; s?: number; holdL?: React.ReactNode; holdR?: React.ReactNode; shadow?: boolean }> = ({ look, face, rig = {}, t, p, rot = 0, s = 1, holdL, holdR, shadow = true }) => {
   const skin = look.skin ?? "#fff3e0";
   const faceTex = useFace(skin, face, t);
   const headMat = useMemo(() => toonMat({ map: faceTex }), [faceTex]);
@@ -561,6 +583,7 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
             <mesh position={g.h} material={limb} castShadow>
               <sphereGeometry args={[0.045, 16, 12]} />
             </mesh>
+            {(i === 0 ? holdL : holdR) && <group position={g.h}>{i === 0 ? holdL : holdR}</group>}
           </React.Fragment>
         ))}
         {/* neck */}
@@ -650,9 +673,14 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
             </group>
           )}
           {look.beard && (
-            <mesh position={[0, -R * 0.55, R * 0.45]} scale={[1.1, 0.8, 0.7]} material={std(look.beard, 0.9)} castShadow>
-              <sphereGeometry args={[R * 0.55, 24, 16, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65]} />
-            </mesh>
+            <>
+              <mesh material={std(look.beard, 0.9)} castShadow>
+                <sphereGeometry args={[R * 1.03, 40, 16, 0, Math.PI, Math.PI * 0.7, Math.PI * 0.3]} />
+              </mesh>
+              <mesh material={OUTLINE}>
+                <sphereGeometry args={[R * 1.03 + 0.016, 40, 16, 0, Math.PI, Math.PI * 0.7, Math.PI * 0.3]} />
+              </mesh>
+            </>
           )}
           {look.mustache && (
             <mesh position={[0, -R * 0.2, R * 0.95]} scale={[1.6, 0.45, 0.5]} material={std(look.mustache, 0.9)}>
@@ -662,10 +690,10 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
         </group>
       </group>
       {/* contact shadow */}
-      <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      {shadow && <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.26, 24]} />
         <meshBasicMaterial color="#000" transparent opacity={0.22} depthWrite={false} />
-      </mesh>
+      </mesh>}
     </group>
   );
 };

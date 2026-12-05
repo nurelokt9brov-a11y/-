@@ -11,6 +11,8 @@ import { MysteryCast } from "./mystery/cast";
 import { MysteryVideo, MYS_DURATION } from "./mystery/MysteryVideo";
 import { PrisonCast } from "./prison/cast";
 import { MedTest, MedCompare } from "./medieval/test";
+import { MedCast } from "./medieval/castsheet";
+import { MedEmotions } from "./medieval/emotions";
 import { PrisonVideo, PR_DURATION } from "./prison/PrisonVideo";
 
 export const RemotionRoot: React.FC = () => (
@@ -38,6 +40,8 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Mysteries" component={MysteryVideo} durationInFrames={MYS_DURATION} fps={30} width={1080} height={1920} />
     <Composition id="MysteryCast" component={MysteryCast} durationInFrames={1} fps={30} width={1920} height={1600} />
     <Composition id="Prison" component={PrisonVideo} durationInFrames={PR_DURATION} fps={60} width={1080} height={1920} />
+    <Composition id="MedEmotions" component={MedEmotions} durationInFrames={10} fps={60} width={768} height={864} />
+    <Composition id="MedCast" component={MedCast} durationInFrames={1} fps={60} width={1920} height={1080} />
     <Composition id="MedCompare" component={MedCompare} durationInFrames={1} fps={60} width={1080} height={1920} />
     <Composition id="MedTest" component={MedTest} durationInFrames={180} fps={60} width={1080} height={1920} />
     <Composition id="PrisonCast" component={PrisonCast} durationInFrames={1} fps={30} width={1920} height={1600} />
