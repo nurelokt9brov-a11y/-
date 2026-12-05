@@ -24,6 +24,14 @@ export type Look = {
   beard?: string;
   mustache?: string;
   apron?: string;
+  vest?: string; // open jerkin over the shirt
+  lace?: boolean; // V-neck with lacing
+  patch?: string; // patch colour
+  buttons?: boolean;
+  rope?: boolean; // rope belt instead of leather
+  collar?: string; // 3D collar ring colour
+  stripes?: string;
+  hem?: string; // trim at the bottom
 };
 
 // joint angles in degrees. arms: [forward swing, sideways raise, elbow bend]; legs: [forward swing, knee bend]
@@ -235,48 +243,170 @@ const useFace = (skin: string, face: Face, t: number) => {
   return tex;
 };
 
-// cloth: base colour with weave noise, seams, optional belt
+// cloth: canvas wrapped around the body lathe. x=128 is the front centre, x=384 the back, y=0 the neck, y=512 the hem.
 const clothCache = new Map<string, THREE.Texture>();
-const cloth = (base: string, belt?: string, apron?: string) => {
-  const k = `${base}${belt}${apron}`;
-  if (!clothCache.has(k))
+let seedN = 1;
+const rnd = () => {
+  seedN = (seedN * 16807) % 2147483647;
+  return seedN / 2147483647;
+};
+const cloth = (L: Look) => {
+  const k = JSON.stringify(L);
+  if (!clothCache.has(k)) {
+    seedN = 7;
     clothCache.set(
       k,
-      canvasTex(512, 512, (c) => {
-        c.fillStyle = base;
+      canvasTex(1024, 1024, (c) => {
+        const S = 2; // drawn at 512 units, scaled
+        c.scale(S, S);
+        c.fillStyle = L.shirt;
         c.fillRect(0, 0, 512, 512);
-        for (let i = 0; i < 3500; i++) {
-          const x = Math.random() * 512, y = Math.random() * 512;
-          c.fillStyle = Math.random() > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.07)";
-          c.fillRect(x, y, 3, 1);
+        if (L.stripes) {
+          c.fillStyle = L.stripes;
+          for (let y = 30; y < 512; y += 44) c.fillRect(0, y, 512, 20);
         }
-        c.strokeStyle = "rgba(0,0,0,0.25)";
-        c.lineWidth = 3;
-        c.setLineDash([8, 6]);
-        for (const x of [128, 384]) {
+        // weave
+        for (let i = 0; i < 9000; i++) {
+          c.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.06)";
+          c.fillRect(rnd() * 512, rnd() * 512, 2 + rnd() * 3, 1);
+        }
+        // folds: soft dark creases fanning towards the hem, front and back
+        for (const cx0 of [128, 384]) {
+          for (let i = -3; i <= 3; i++) {
+            const g = c.createLinearGradient(cx0 + i * 26 - 8, 0, cx0 + i * 26 + 8, 0);
+            g.addColorStop(0, "rgba(0,0,0,0)");
+            g.addColorStop(0.5, "rgba(0,0,0,0.13)");
+            g.addColorStop(1, "rgba(0,0,0,0)");
+            c.fillStyle = g;
+            c.beginPath();
+            c.moveTo(cx0 + i * 14, 200);
+            c.lineTo(cx0 + i * 30 - 6, 512);
+            c.lineTo(cx0 + i * 30 + 10, 512);
+            c.closePath();
+            c.fill();
+          }
+        }
+        // vest / jerkin: covers the sides and back, open at the front
+        if (L.vest) {
+          c.fillStyle = L.vest;
+          c.fillRect(128 + 40, 0, 512 - 80, 470);
+          c.fillRect(0, 0, 128 - 40, 470);
+          for (let i = 0; i < 4000; i++) {
+            const x = rnd() * 512, y = rnd() * 470;
+            if (x > 88 && x < 168) continue;
+            c.fillStyle = rnd() > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.08)";
+            c.fillRect(x, y, 2, 2);
+          }
+          c.strokeStyle = "rgba(20,12,6,0.85)";
+          c.lineWidth = 4;
+          for (const x of [88, 168]) {
+            c.beginPath();
+            c.moveTo(x, 0);
+            c.lineTo(x, 470);
+            c.stroke();
+          }
+          c.setLineDash([6, 5]);
+          c.lineWidth = 2;
+          c.strokeStyle = "rgba(240,220,180,0.55)";
+          for (const x of [82, 174]) {
+            c.beginPath();
+            c.moveTo(x, 4);
+            c.lineTo(x, 466);
+            c.stroke();
+          }
           c.beginPath();
-          c.moveTo(x, 0);
-          c.lineTo(x, 512);
+          c.moveTo(0, 464);
+          c.lineTo(80, 464);
+          c.moveTo(176, 464);
+          c.lineTo(512, 464);
+          c.stroke();
+          c.setLineDash([]);
+        }
+        if (L.apron) {
+          c.fillStyle = L.apron;
+          c.fillRect(70, 180, 116, 332);
+          c.strokeStyle = "rgba(0,0,0,0.25)";
+          c.lineWidth = 3;
+          c.strokeRect(70, 180, 116, 332);
+        }
+        // V-neck with lacing
+        if (L.lace) {
+          c.fillStyle = "rgba(60,30,20,0.55)";
+          c.beginPath();
+          c.moveTo(108, 0);
+          c.lineTo(128, 96);
+          c.lineTo(148, 0);
+          c.closePath();
+          c.fill();
+          c.strokeStyle = "#3a2414";
+          c.lineWidth = 3;
+          for (let y = 14; y < 90; y += 18) {
+            const w = 20 - y * 0.2;
+            c.beginPath();
+            c.moveTo(128 - w - 4, y);
+            c.lineTo(128 + w + 4, y + 14);
+            c.moveTo(128 + w + 4, y);
+            c.lineTo(128 - w - 4, y + 14);
+            c.stroke();
+          }
+        } else {
+          c.fillStyle = "rgba(0,0,0,0.3)";
+          c.beginPath();
+          c.ellipse(128, 0, 44, 30, 0, 0, Math.PI);
+          c.fill();
+        }
+        if (L.buttons) {
+          for (let i = 0; i < 4; i++) {
+            const y = 80 + i * 70;
+            c.fillStyle = "#d9c9a0";
+            c.strokeStyle = "rgba(0,0,0,0.6)";
+            c.lineWidth = 2;
+            c.beginPath();
+            c.arc(128, y, 8, 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+          }
+          c.strokeStyle = "rgba(0,0,0,0.35)";
+          c.lineWidth = 3;
+          c.strokeRect(150, 70, 56, 46);
+          c.strokeRect(50, 70, 56, 46);
+        }
+        if (L.patch) {
+          c.save();
+          c.translate(70, 300);
+          c.rotate(-0.12);
+          c.fillStyle = L.patch;
+          c.fillRect(0, 0, 54, 46);
+          c.setLineDash([5, 4]);
+          c.strokeStyle = "#efe3c4";
+          c.lineWidth = 2.5;
+          c.strokeRect(4, 4, 46, 38);
+          c.setLineDash([]);
+          c.restore();
+        }
+        // hem band with stitches
+        c.fillStyle = L.hem ?? "rgba(0,0,0,0.22)";
+        c.fillRect(0, 478, 512, 34);
+        c.setLineDash([7, 5]);
+        c.strokeStyle = "rgba(255,240,210,0.45)";
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(0, 484);
+        c.lineTo(512, 484);
+        c.stroke();
+        c.setLineDash([]);
+        // side seams
+        c.strokeStyle = "rgba(0,0,0,0.2)";
+        c.lineWidth = 2;
+        for (const x of [0, 256]) {
+          c.beginPath();
+          c.moveTo(x + 1, 0);
+          c.lineTo(x + 1, 512);
           c.stroke();
         }
-        c.setLineDash([]);
-        if (apron) {
-          c.fillStyle = apron;
-          c.fillRect(64, 200, 128, 312);
-        }
-        if (belt) {
-          c.fillStyle = belt;
-          c.fillRect(0, 330, 512, 36);
-          c.fillStyle = "#c9a24a";
-          c.fillRect(110, 334, 30, 28);
-        }
-        // neckline (front of the lathe is u ~ 0.25 after our rotation)
-        c.fillStyle = "rgba(0,0,0,0.35)";
-        c.beginPath();
-        c.ellipse(128, 0, 50, 46, 0, 0, Math.PI);
-        c.fill();
       }),
     );
+  }
   return clothCache.get(k)!;
 };
 
@@ -310,13 +440,14 @@ const bodyGeo = (() => {
     if (!g) {
       const pts = [
         [0.0, 0.0],
-        [0.17, 0.02],
-        [0.24, 0.1],
-        [0.255, 0.22],
-        [0.235, 0.36],
-        [0.19, 0.46],
-        [0.11, 0.52],
-        [0.0, 0.54],
+        [0.2, 0.004],
+        [0.24, 0.05],
+        [0.245, 0.18],
+        [0.225, 0.36],
+        [0.18, 0.5],
+        [0.12, 0.585],
+        [0.05, 0.615],
+        [0.0, 0.62],
       ].map(([r, y]) => new THREE.Vector2(r, y));
       g = new THREE.LatheGeometry(pts, 32);
     }
@@ -328,24 +459,25 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
   const skin = look.skin ?? "#f6ede0";
   const faceTex = useFace(skin, face, t);
   const headMat = useMemo(() => new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.65 }), [faceTex]);
-  const shirtMat = useMemo(() => new THREE.MeshStandardMaterial({ map: cloth(look.shirt, look.shirt2, look.apron), roughness: 0.9 }), [look.shirt, look.shirt2, look.apron]);
+  const shirtMat = useMemo(() => new THREE.MeshStandardMaterial({ map: cloth(look), roughness: 0.92 }), [JSON.stringify(look)]);
   const limb = std(INK, 0.6);
   const hairMat = std(look.hair ?? "#5b3a22", 0.85);
   const hatMat = std(look.hatColor ?? "#8a6a3a", 0.95);
   const pants = std(look.pants ?? "#4a3c2e", 0.9);
 
   const sq = rig.squash ?? 1;
-  const hipY = 0.6 + (rig.bob ?? 0);
-  const R = 0.36; // head radius
-  const bodyTop = hipY + 0.5 * sq;
-  const headY = bodyTop + R * 0.92;
+  const hipY = 0.86 + (rig.bob ?? 0);
+  const R = 0.27; // head radius (head is a slightly tall oval)
+  const HY = 1.12;
+  const bodyTop = hipY + 0.6 * sq;
+  const headY = bodyTop + R * HY * 0.86;
   const lean = rad(rig.lean ?? 0);
 
   // legs (world-ish, in character space)
   const leg = (side: number, [sw, knee]: [number, number]) => {
-    const hip = new THREE.Vector3(side * 0.1, hipY + 0.04, 0);
-    const k = hip.clone().add(limbDir(sw, 4, side).multiplyScalar(0.3));
-    const foot = k.clone().add(limbDir(sw - knee, 2, side).multiplyScalar(0.3));
+    const hip = new THREE.Vector3(side * 0.07, hipY + 0.05, 0);
+    const k = hip.clone().add(limbDir(sw, 3, side).multiplyScalar(0.44));
+    const foot = k.clone().add(limbDir(sw - knee, 1, side).multiplyScalar(0.44));
     return { hip, k, foot };
   };
   const L = leg(-1, rig.legL ?? [0, 0]);
@@ -353,9 +485,9 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
 
   // arms in body space (they lean with the body)
   const arm = (side: number, [sw, raise, elbow]: [number, number, number]) => {
-    const sh = new THREE.Vector3(side * 0.2, 0.4 * sq, 0);
-    const e = sh.clone().add(limbDir(sw, raise, side).multiplyScalar(0.27));
-    const h = e.clone().add(limbDir(sw + elbow, raise * 0.7, side).multiplyScalar(0.25));
+    const sh = new THREE.Vector3(side * 0.17, 0.44 * sq, 0);
+    const e = sh.clone().add(limbDir(sw, raise, side).multiplyScalar(0.3));
+    const h = e.clone().add(limbDir(sw + elbow, raise * 0.7, side).multiplyScalar(0.28));
     return { sh, e, h };
   };
   const AL = arm(-1, rig.armL ?? [0, 12, 10]);
@@ -366,9 +498,9 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
       {/* legs + shoes */}
       {[L, Rl].map((g, i) => (
         <React.Fragment key={i}>
-          <Bone a={g.hip} b={g.k} r={0.05} mat={pants} />
-          <Bone a={g.k} b={g.foot} r={0.045} mat={limb} />
-          <mesh position={[g.foot.x, g.foot.y, g.foot.z + 0.05]} scale={[0.08, 0.055, 0.13]} material={std("#3a2a1c", 0.8)} castShadow>
+          <Bone a={g.hip} b={g.k} r={0.038} mat={limb} outline={false} />
+          <Bone a={g.k} b={g.foot} r={0.038} mat={limb} outline={false} />
+          <mesh position={[g.foot.x, g.foot.y + 0.02, g.foot.z + 0.04]} scale={[0.055, 0.035, 0.1]} material={limb} castShadow>
             <sphereGeometry args={[1, 16, 10]} />
           </mesh>
         </React.Fragment>
@@ -377,38 +509,58 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
       <group position={[0, hipY, 0]} rotation={[lean, rad(rig.twist ?? 0), 0]}>
         <group scale={[1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq)]}>
           <mesh geometry={bodyGeo()} material={shirtMat} rotation={[0, -Math.PI / 2, 0]} castShadow />
-          <mesh geometry={bodyGeo()} material={OUTLINE} scale={[1.06, 1.03, 1.06]} position={[0, -0.01, 0]} />
+          <mesh geometry={bodyGeo()} material={OUTLINE} scale={[1.07, 1.02, 1.07]} position={[0, -0.006, 0]} />
+          {look.shirt2 && (
+            <group position={[0, 0.17, 0]}>
+              <mesh rotation={[Math.PI / 2, 0, 0]} material={std(look.shirt2, look.rope ? 1 : 0.55)} castShadow>
+                <torusGeometry args={[0.247, look.rope ? 0.016 : 0.02, 10, 48]} />
+              </mesh>
+              {look.rope ? (
+                <>
+                  <mesh position={[0.06, -0.05, 0.24]} rotation={[0, 0, 0.2]} material={std(look.shirt2, 1)}>
+                    <capsuleGeometry args={[0.012, 0.1, 4, 8]} />
+                  </mesh>
+                  <mesh position={[0.09, -0.04, 0.235]} rotation={[0, 0, -0.3]} material={std(look.shirt2, 1)}>
+                    <capsuleGeometry args={[0.012, 0.08, 4, 8]} />
+                  </mesh>
+                </>
+              ) : (
+                <mesh position={[0, 0, 0.252]} material={std("#c9a24a", 0.35)}>
+                  <boxGeometry args={[0.06, 0.05, 0.015]} />
+                </mesh>
+              )}
+            </group>
+          )}
+          {look.collar && (
+            <mesh position={[0, 0.575, 0]} rotation={[Math.PI / 2, 0, 0]} material={std(look.collar, 0.9)} castShadow>
+              <torusGeometry args={[0.085, 0.03, 10, 32]} />
+            </mesh>
+          )}
         </group>
         {[AL, AR].map((g, i) => (
           <React.Fragment key={i}>
-            <Bone a={g.sh} b={g.e} r={0.05} mat={shirtMat} />
-            <Bone a={g.e} b={g.h} r={0.042} mat={limb} />
+            <Bone a={g.sh} b={g.e} r={0.04} mat={limb} outline={false} />
+            <Bone a={g.e} b={g.h} r={0.04} mat={limb} outline={false} />
             <mesh position={g.h} material={limb} castShadow>
-              <sphereGeometry args={[0.06, 16, 12]} />
+              <sphereGeometry args={[0.045, 16, 12]} />
             </mesh>
           </React.Fragment>
         ))}
         {/* head */}
-        <group position={[0, headY - hipY, 0]} rotation={[rad(rig.headNod ?? 0), rad(rig.headTurn ?? 0), rad(rig.headTilt ?? 0)]}>
+        <group position={[0, headY - hipY, 0]} rotation={[rad(rig.headNod ?? 0), rad(rig.headTurn ?? 0), rad(rig.headTilt ?? 0)]} scale={[1, HY, 0.96]}>
           <mesh material={headMat} castShadow>
             <sphereGeometry args={[R, 48, 32]} />
           </mesh>
           <mesh material={OUTLINE}>
-            <sphereGeometry args={[R + 0.022, 48, 32]} />
+            <sphereGeometry args={[R + 0.012, 48, 32]} />
           </mesh>
-          {/* ears */}
-          {[-1, 1].map((sd) => (
-            <mesh key={sd} position={[sd * R * 0.98, -0.02, 0]} scale={[0.4, 1, 0.7]} material={std(skin, 0.7)}>
-              <sphereGeometry args={[0.07, 12, 10]} />
-            </mesh>
-          ))}
           {look.hairStyle !== "bald" && look.hat !== "hood" && (
             <group rotation={[-0.2, 0, 0]}>
               <mesh material={hairMat} castShadow>
                 <sphereGeometry args={[R * 1.035, 40, 20, 0, Math.PI * 2, 0, look.hairStyle === "long" ? 1.55 : 1.05]} />
               </mesh>
               {/* tufts */}
-              {(look.hairStyle === "messy" ? [-0.18, -0.06, 0.06, 0.18] : []).map((x, i) => (
+              {([] as number[]).map((x, i) => (
                 <mesh key={i} position={[x, R * 1.0, 0.1 - Math.abs(x) * 0.3]} rotation={[0.3, 0, x * 2]} material={hairMat}>
                   <coneGeometry args={[0.06, 0.16, 8]} />
                 </mesh>
@@ -449,7 +601,7 @@ export const Toon: React.FC<{ look: Look; face: Face; rig?: Rig; t: number; p: V
       </group>
       {/* contact shadow */}
       <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.32, 24]} />
+        <circleGeometry args={[0.26, 24]} />
         <meshBasicMaterial color="#000" transparent opacity={0.22} depthWrite={false} />
       </mesh>
     </group>

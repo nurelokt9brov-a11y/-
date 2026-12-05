@@ -8,8 +8,8 @@ import { Far } from "../mystery/sea";
 import { Toon, run, laugh, type Look } from "./toon";
 import { usePbrMat, Slab } from "../prison/sets";
 
-export const TOM: Look = { shirt: "#8a6a44", shirt2: "#4a3220", pants: "#5a4a36", hair: "#6b4426", hairStyle: "messy" };
-const MOM: Look = { shirt: "#7a8a5a", apron: "#e8dcc0", hat: "coif", hatColor: "#efe6d2", hair: "#5a3a22", pants: "#4a3c2e" };
+export const TOM: Look = { shirt: "#d9c9a4", vest: "#6b4a2c", lace: true, shirt2: "#b89a62", rope: true, patch: "#8a6a3a", collar: "#d9c9a4", pants: "#5a4a36", hair: "#6b4426", hairStyle: "messy" };
+const MOM: Look = { shirt: "#6f7f52", apron: "#e8dcc0", hat: "coif", hatColor: "#efe6d2", hair: "#5a3a22", pants: "#4a3c2e", shirt2: "#4a3220", collar: "#efe6d2" };
 
 const Fence: React.FC<{ z: number; x0: number; x1: number }> = ({ z, x0, x1 }) => {
   const wood = usePbrMat("rough_wood", [1, 1], "#a08060");
@@ -39,7 +39,7 @@ const Scene: React.FC = () => {
       <Sky id="qwantani_sunrise_puresky" intensity={0.7} bg={0.6} rotation={1.2} />
       <directionalLight position={[-14, 9, 10]} intensity={2.6} color="#ffc890" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} shadow-bias={-0.0004} />
       <ambientLight intensity={0.25} color="#ffe0c0" />
-      <CameraRig frame={f} keys={[{ f: 0, pos: [1.6, 1.3, z + 3.6], look: [0, 1.0, z - 1], fov: 42 }, { f: stop, pos: [1.2, 1.25, 3.2], look: [0, 1.15, 0], fov: 40 }, { f: 180, pos: [0.6, 1.25, 2.9], look: [0, 1.15, 0], fov: 40 }]} />
+      <CameraRig frame={f} keys={[{ f: 0, pos: [1.6, 1.3, z + 3.6], look: [0, 1.2, z - 1], fov: 44 }, { f: stop, pos: [1.3, 1.5, 3.6], look: [0, 1.3, 0], fov: 42 }, { f: 180, pos: [0.7, 1.55, 3.1], look: [0, 1.4, 0], fov: 42 }]} />
       <Ground id="muddy_tracks" color="#b8a488" repeat={80} amp={0.25} flat={12} />
       <Cottage p={[-5, 0, -6]} r={0.4} s={0.9} />
       <Cottage p={[5.5, 0, -10]} r={-0.5} s={1} />
