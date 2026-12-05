@@ -439,7 +439,7 @@ export const S11: React.FC<ShotProps> = ({ f, dur }) => {
           </mesh>
         </group>
       )}
-      <P spec={LEO} pose={f > 210 ? { eyes: "happy", mouth: "grin", armR: [120, 20], armL: [30, 20] } : { eyes: "sly", mouth: "smirk", armR: [70, 40], armL: [20, 20] }} t={t} p={[-0.3, 0, 0.35]} face={0.5} />
+      <P spec={LEO} pose={f > 210 ? { eyes: "happy", mouth: "grin", armR: [120, 20], armL: [30, 20] } : { eyes: "sly", mouth: "smirk", armR: [70, 40], armL: [20, 20] }} t={t} p={[-0.25, 0, -1.5]} face={0.6} />
     </CellStage>
   );
 };
@@ -605,7 +605,7 @@ export const S16: React.FC<ShotProps> = ({ f, dur }) => {
 // swimmer: Leo up to the chest in the water, alternating crawl strokes
 const Swimmer: React.FC<{ t: number; p: V3; face?: number; pose?: Pose; h?: number; flip?: boolean }> = ({ t, p, face = 0, pose, h = 1.8, flip }) => {
   const s = Math.sin(t * 5);
-  return <Char spec={LEO} pose={pose ?? { eyes: "fierce", mouth: "teeth", armL: [90 + s * 80, 20], armR: [90 - s * 80, 20], headTilt: s * 5 }} t={t} p={[p[0], p[1] - 1.12 + Math.sin(t * 2.2) * 0.06, p[2]]} height={h} face={face} light={0.08} flip={flip} />;
+  return <Char spec={LEO} pose={pose ?? { eyes: "fierce", mouth: "teeth", armL: [90 + s * 80, 20], armR: [90 - s * 80, 20], headTilt: s * 5 }} t={t} p={[p[0], p[1] - 0.95 + Math.sin(t * 2.2) * 0.06, p[2]]} height={h} face={face} light={0.08} flip={flip} />;
 };
 
 // 17 "Two kilometers of black water." — swimming in the dark, map inset with the route
@@ -634,7 +634,7 @@ const Sunrise: React.FC<{ t: number; children?: React.ReactNode }> = ({ t, child
   return (
     <>
       <Far far={4000} />
-      <Sky id="qwantani_sunrise_puresky" intensity={0.9} bg={1} rotation={2.2} />
+      <Sky id="qwantani_sunrise_puresky" intensity={0.9} bg={0.45} rotation={2.2} />
       <directionalLight position={[-40, 12, -80]} intensity={2.6} color="#ffb877" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-20} shadow-camera-right={20} shadow-camera-top={20} shadow-camera-bottom={-20} shadow-camera-far={200} />
       <ambientLight intensity={0.2} color="#ffd8b8" />
       <directionalLight position={[10, 8, 30]} intensity={1.1} color="#ffd6b0" />
@@ -692,7 +692,7 @@ export const S19: React.FC<ShotProps> = ({ f, dur }) => {
       <Far far={3000} />
       <Sky id="kloofendal_48d_partly_cloudy_puresky" intensity={0.8} bg={1} />
       <directionalLight position={[16, 22, 10]} intensity={2.4} color="#fff0d6" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-10} shadow-camera-right={10} shadow-camera-top={10} shadow-camera-bottom={-10} />
-      <CameraRig frame={f} keys={[{ f: 0, pos: [1.6, 2.5, 3.4], look: [0, 1.75, -0.4], fov: 42 }, { f: dur, pos: [0.9, 2.35, 2.5], look: [0, 1.8, -0.4], fov: 40 }]} />
+      <CameraRig frame={f} keys={[{ f: 0, pos: [1.5, 2.15, 3.4], look: [0, 1.85, -0.6], fov: 44 }, { f: dur, pos: [0.8, 2.1, 2.6], look: [0, 1.9, -0.6], fov: 42 }]} />
       <Ocean t={t} look={SEA.day} amp={0.3} />
       <group position={[0, 0.8, 0]}>
         <TexBox p={[0, -0.05, -2]} s={[14, 0.1, 10]} id="brick_pavement_02" per={2} color="#d8c8b0" />
@@ -710,7 +710,7 @@ export const S19: React.FC<ShotProps> = ({ f, dur }) => {
           <meshStandardMaterial map={umb} side={THREE.DoubleSide} roughness={0.9} />
         </mesh>
         <Box p={[0.1, 0.92, 0.1]} s={[0.12, 0.08, 0.12]} color="#f4f2ec" />
-        <P spec={LEO} pose={open ? { eyes: "happy", mouth: "smile", armL: [80, 40], armR: [80, 40], propR: "paper" } : { eyes: "happy", mouth: "grin", armR: [60, 40], propR: "paper" }} t={t} p={[0, -0.5, -0.7]} shadow={false} />
+        <P spec={LEO} pose={open ? { eyes: "happy", mouth: "smile", armL: [80, 40], armR: [80, 40], propR: "paper" } : { eyes: "happy", mouth: "grin", armR: [60, 40], propR: "paper" }} t={t} p={[0, -0.15, -0.9]} shadow={false} />
         <P spec={PCAST.Waiter} pose={{ eyes: "dot", mouth: "smile", armR: [95, 70], propR: "cup", legSwing: f < 70 ? walk(t) * 0.6 : 0 }} t={t} p={[lerp(2.6, 1.1, ramp(f, 0, 70)), 0, -1.6]} face={-0.3} />
       </group>
     </Stage>
@@ -734,7 +734,7 @@ export const S20: React.FC<ShotProps> = ({ f, dur }) => {
       </Stage>
       <AbsoluteFill style={{ pointerEvents: "none" }}>
         <svg width="1080" height="1920" viewBox="0 0 1080 1920">
-          <ellipse cx="540" cy="960" rx="330" ry="120" fill="none" stroke="#e3262b" strokeWidth="18" strokeLinecap="round" pathLength={100} strokeDasharray="100" strokeDashoffset={100 - ring * 100} transform="rotate(-4 540 960)" />
+          <ellipse cx="540" cy="850" rx="340" ry="110" fill="none" stroke="#e3262b" strokeWidth="18" strokeLinecap="round" pathLength={100} strokeDasharray="100" strokeDashoffset={100 - ring * 100} transform="rotate(-4 540 960)" />
         </svg>
       </AbsoluteFill>
     </>
@@ -771,7 +771,7 @@ export const S22: React.FC<ShotProps> = ({ f, dur }) => {
         <Stage bg="#1a120c" exposure={1.1} bloom={0.8} bloomThreshold={0.85}>
           <CameraRig frame={f} keys={[{ f: 0, pos: [0.8, 1.6, 5.2], look: [0, 1.7, -1], fov: 46 }, { f: dur, pos: [0.2, 1.5, 4.0], look: [0, 1.6, -1], fov: 44 }]} />
           <ambientLight intensity={0.3} color="#ffd8b0" />
-          <SpotAt p={[0, 4.4, -1]} at={[0, 2, -3.7]} angle={0.5} intensity={60} distance={10} color="#ffe2b8" />
+          <SpotAt p={[0, 4.4, -1]} at={[0, 2, -3.7]} angle={0.5} intensity={22} distance={10} color="#ffe2b8" />
           <group position={[0, 0, -1]}>
             <Room size={[9, 5, 8]} wall="rough_wood" floor="dark_wooden_planks" wallColor="#8a5a3a" floorColor="#6a4a32" open={["front"]} />
           </group>
