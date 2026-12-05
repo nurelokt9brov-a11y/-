@@ -312,7 +312,7 @@ const S11: React.FC<SP> = ({ f }) => {
   const swimRig: Rig = { armL: [((t * 420) % 360) - 180, 20, 10], armR: [((t * 420 + 180) % 360) - 180, 20, 10], legL: [Math.sin(t * 16) * 20, 5], legR: [-Math.sin(t * 16) * 20, 5], headNod: -55, twist: Math.sin(t * 7) * 10 };
   return (
     <AbsoluteFill>
-      <Out time="day" f={f} cam={[{ f: 0, pos: [0, 2.2, 5], look: [-1.8, 0.4, 0], fov: 44 }, { f: 60, pos: [0, 1.8, 4.2], look: [-1.0, 0.2, 0], fov: 44 }, { f: 150, pos: [1.2, 1.5, 3.4], look: [1.4, 0.1, 0], fov: 42 }]} sun={[-6, 12, 10]}>
+      <Out time="day" f={f} cam={[{ f: 0, pos: [-2.3, 1.5, 4.4], look: [-3.3, 0.9, 0], fov: 44 }, { f: 60, pos: [-0.6, 1.8, 4.4], look: [-1.4, 0.3, 0], fov: 44 }, { f: 150, pos: [1.2, 1.5, 3.4], look: [1.4, 0.1, 0], fov: 42 }]} sun={[-6, 12, 10]}>
         <RiverBG t={t} />
         {!inWater ? (
           <group position={[sx, sy, 0]} rotation={[0, Math.PI / 2, f < 30 ? 0 : -jump * 1.2]}>
