@@ -37,6 +37,13 @@ def make_person(gender=1.0, age=0.5, muscle=0.5, weight=0.5, height=0.5, skin="y
         parts.append(HumanService.add_mhclo_asset(f("hair", hair, "mhclo"), body, asset_type="Hair", subdiv_levels=0))
     for c in clothes:
         parts.append(HumanService.add_mhclo_asset(f("clothes", c, "mhclo"), body, asset_type="Clothes", subdiv_levels=subdiv))
+    if eye_mat != "brown":
+        for o in bpy.data.objects:
+            if "high-poly" in o.name and o.type == "MESH" and o.parent and o.parent == body.parent:
+                for sl in o.material_slots:
+                    for n in sl.material.node_tree.nodes:
+                        if n.type == "TEX_IMAGE" and n.image and "_eye" in n.image.filepath:
+                            n.image = bpy.data.images.load(os.path.join(LIB, "eyes", "materials", eye_mat + "_eye.png"), check_existing=True)
     if subdiv:
         m = body.modifiers.new("subd", "SUBSURF")
         m.levels = subdiv
@@ -44,7 +51,7 @@ def make_person(gender=1.0, age=0.5, muscle=0.5, weight=0.5, height=0.5, skin="y
     return body
 
 
-def face(body, **vals):
+def face(body, **vals):  # noqa
     """ARKit face units on the body (needs FaceService.load_targets(..., load_arkit_faceunits=True))"""
     kb = body.data.shape_keys.key_blocks
     for k in kb:
@@ -74,3 +81,64 @@ def arms_down(extra=None):
     if extra:
         d.update(extra)
     return d
+
+
+def skin_detail(body, strength=0.35, scale=900.0):
+    """add pores / fine bumps to the skin (the CC0 skins ship only a diffuse map)"""
+    for slot in body.material_slots:
+        m = slot.material
+        if not m or not m.use_nodes:
+            continue
+        nt = m.node_tree
+        targets = [n for n in nt.nodes if "Normal" in n.inputs and not n.inputs["Normal"].is_linked
+                   and n.type in ("BSDF_PRINCIPLED", "GROUP", "SUBSURFACE_SCATTERING", "BSDF_DIFFUSE", "BSDF_GLOSSY")]
+        if not targets:
+            continue
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        n1 = nt.nodes.new("ShaderNodeTexNoise"); n1.inputs["Scale"].default_value = scale; n1.inputs["Detail"].default_value = 4
+        n2 = nt.nodes.new("ShaderNodeTexVoronoi"); n2.inputs["Scale"].default_value = scale * 0.6
+        mx = nt.nodes.new("ShaderNodeMath"); mx.operation = "ADD"
+        nt.links.new(tc.outputs["UV"], n1.inputs["Vector"]); nt.links.new(tc.outputs["UV"], n2.inputs["Vector"])
+        nt.links.new(n1.outputs["Fac"], mx.inputs[0]); nt.links.new(n2.outputs["Distance"], mx.inputs[1])
+        bn = nt.nodes.new("ShaderNodeBump"); bn.inputs["Strength"].default_value = strength; bn.inputs["Distance"].default_value = 0.02
+        nt.links.new(mx.outputs[0], bn.inputs["Height"])
+        for n in targets:
+            nt.links.new(bn.outputs["Normal"], n.inputs["Normal"])
+        for n in nt.nodes:
+            if n.type == "BSDF_PRINCIPLED":
+                n.inputs["Roughness"].default_value = 0.48
+
+
+def tint(obj_name_part, rgb, amount=1.0):
+    """multiply the base color of every material on objects whose name contains obj_name_part"""
+    for o in bpy.data.objects:
+        if obj_name_part in o.name and o.type == "MESH":
+            for s in o.material_slots:
+                m = s.material
+                if not m or not m.use_nodes:
+                    continue
+                nt = m.node_tree
+                for n in [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]:
+                    inp = n.inputs["Base Color"]
+                    mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"
+                    mul.inputs["Factor"].default_value = amount
+                    mul.inputs[7].default_value = tuple(rgb) + (1,)
+                    if inp.is_linked:
+                        src = inp.links[0].from_socket
+                        nt.links.new(src, mul.inputs[6])
+                    else:
+                        mul.inputs[6].default_value = inp.default_value
+                    nt.links.new(mul.outputs[2], inp)
+
+
+def face_all(body, **vals):
+    """set face units on the body and on every proxy (eyebrows, lashes...) that carries the same shape keys"""
+    face(body, **vals)
+    kb = body.data.shape_keys.key_blocks
+    for o in bpy.data.objects:
+        if o is body or o.type != "MESH" or not o.data.shape_keys or o.parent is not body.parent:
+            continue
+        okb = o.data.shape_keys.key_blocks
+        for k in okb:
+            if k.name in kb and k.name != "Basis" and k.name[0] != "$":
+                k.value = kb[k.name].value
