@@ -142,3 +142,37 @@ def face_all(body, **vals):
         for k in okb:
             if k.name in kb and k.name != "Basis" and k.name[0] != "$":
                 k.value = kb[k.name].value
+
+
+def gray_hair(name_part, value=1.6, sat=0.05, mix=0.45):
+    """desaturate + lighten hair (and eyebrows) for older characters"""
+    for o in bpy.data.objects:
+        if name_part.lower() in o.name.lower() and o.type == "MESH":
+            for s in o.material_slots:
+                m = s.material
+                if not m or not m.use_nodes:
+                    continue
+                nt = m.node_tree
+                for n in [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]:
+                    inp = n.inputs["Base Color"]
+                    hs = nt.nodes.new("ShaderNodeHueSaturation")
+                    hs.inputs["Saturation"].default_value = sat
+                    hs.inputs["Value"].default_value = value
+                    if inp.is_linked:
+                        nt.links.new(inp.links[0].from_socket, hs.inputs["Color"])
+                    else:
+                        hs.inputs["Color"].default_value = inp.default_value
+                    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"
+                    mx.inputs["Factor"].default_value = mix
+                    mx.inputs[7].default_value = (0.62, 0.62, 0.62, 1)
+                    nt.links.new(hs.outputs["Color"], mx.inputs[6])
+                    nt.links.new(mx.outputs[2], inp)
+
+
+def puff(name_part, amount=0.012):
+    """push a garment outward along its normals so the body doesn't poke through"""
+    for o in bpy.data.objects:
+        if name_part.lower() in o.name.lower() and o.type == "MESH":
+            m = o.modifiers.new("puff", "DISPLACE")
+            m.mid_level = 0.0
+            m.strength = amount
