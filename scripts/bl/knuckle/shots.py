@@ -109,12 +109,25 @@ def fingers(side, curl, which=(2, 3, 4, 5), thumb=None):
     return d
 
 
-def crack_pose(u, curl):
-    """fists together at the chest (u=0) -> pushed forward (u=1)"""
-    p = {"upperarm01__L": (lerp(45, 60, u), 0, lerp(0, 20, u)), "upperarm01__R": (lerp(45, 60, u), 0, lerp(0, -20, u)),
-         "lowerarm01__L": (lerp(90, 60, u), 0, lerp(25, 15, u)), "lowerarm01__R": (lerp(90, 60, u), 0, lerp(-25, -15, u))}
-    p.update(fingers("L", curl, thumb=curl * 0.5))
-    p.update(fingers("R", curl, thumb=curl * 0.5))
+def fist(side, c):
+    """c=0 open hand ... c=90 tight fist"""
+    p = {}
+    for i in (2, 3, 4, 5):
+        p[f"finger{i}-1__{side}"] = (c, 0, 0)
+        p[f"finger{i}-2__{side}"] = (c * 1.1, 0, 0)
+        p[f"finger{i}-3__{side}"] = (c * 0.8, 0, 0)
+    p[f"finger1-1__{side}"] = (0, 0, (-30 if side == "L" else 30) * c / 92)
+    p[f"finger1-2__{side}"] = (c * 0.35, 0, 0)
+    p[f"finger1-3__{side}"] = (c * 0.45, 0, 0)
+    return p
+
+
+def crack_pose(u, c, twist=12):
+    """two separate fists in front of the chest; u=1 squeezes them and pushes slightly forward (hands never touch)"""
+    p = {"upperarm01__L": (lerp(22, 30, u), twist - 3 * u, -25), "upperarm01__R": (lerp(22, 30, u), -(twist - 3 * u), 25),
+         "lowerarm01__L": (lerp(90, 80, u), 0, 0), "lowerarm01__R": (lerp(90, 80, u), 0, 0)}
+    p.update(fist("L", c))
+    p.update(fist("R", c))
     return p
 
 
@@ -155,7 +168,7 @@ class Family(Shot):
         if t < 2.3:  # kid cracks his knuckles, smug
             squeeze = 0.5 + 0.5 * math.sin(t * 9) if t < 0.9 else 1.0
             push = eout(span(t, 0.95, 1.22))
-            curl = lerp(45, 70, squeeze) + 20 * push
+            curl = lerp(45, 65, squeeze) * (1 - push) + 92 * push
             h.pose(k, **dict(crack_pose(push, curl), head=(4 - 6 * push, 0, -6 * push), neck01=(4, 0, 0)))
             h.face_all(kid, mouthSmile_=0.35 + 0.35 * push, mouthSmileLeft=0.6 * push, cheekSquint_=0.3 * push,
                        eyeSquint_=0.25 + 0.2 * push, browDownLeft=0.3, browOuterUpRight=0.4 * push, eyeLookDown_=0.5 * (1 - push),
@@ -216,7 +229,7 @@ class Family(Shot):
         h.face_all(gran, eyeWide_=1.0 * shock, browInnerUp=1.0 * shock, browOuterUp_=0.9 * shock, jawOpen=0.5 * shock,
                    mouthFunnel=0.3 * shock, eyeBlink_=gb * (1 - shock))
         push = eout(span(t, 31.05, 31.3))
-        h.pose(k, **dict(crack_pose(push, 70 + 20 * push), head=(-4, 0, 6 * push)))
+        h.pose(k, **dict(crack_pose(push, lerp(45, 92, push)), head=(-4, 0, 6 * push)))
         h.face_all(kid, mouthSmile_=0.5 + 0.3 * push, cheekSquint_=0.4 * push, eyeSquint_=0.35 * push,
                    browDownLeft=0.4, browOuterUpRight=0.5 * push, eyeBlink_=kb)
         cam.set(keys(t, [(30.0, (-0.05, -2.8, 1.15)), (END, (-0.03, -2.35, 1.12))]), (-0.04, 0, 1.0), lens=42, fstop=4.5, t=t)
@@ -236,12 +249,9 @@ class Doctor(Shot):
             up = eout(span(t, 25.1, 25.4))
             cyc = (t - 25.4) * 1.6
             ph = cyc - math.floor(cyc) if t > 25.4 else 0.0
-            curl = 30 + 60 * ease(span(ph, 0.0, 0.5)) * (1 - ease(span(ph, 0.6, 1.0)))
+            curl = 45 + 47 * ease(span(ph, 0.0, 0.5)) * (1 - ease(span(ph, 0.6, 1.0)))
             pump = ease(span(ph, 0.35, 0.55)) * (1 - ease(span(ph, 0.7, 1.0)))
-            cp = {"upperarm01__L": (lerp(18, 24, pump), lerp(35, 30, pump), -25), "upperarm01__R": (lerp(18, 24, pump), -lerp(35, 30, pump), 25),
-                  "lowerarm01__L": (lerp(88, 80, pump), 0, 0), "lowerarm01__R": (lerp(88, 80, pump), 0, 0)}
-            cp.update(fingers("L", curl, thumb=curl * 0.5))
-            cp.update(fingers("R", curl, thumb=curl * 0.5))
+            cp = crack_pose(0.6 * pump, curl, twist=15)
             p = h.arms_down({"head": (10, 0, 6), "neck01": (4, 0, 0)})
             for kk, v in cp.items():
                 d = p.get(kk, (0, 0, 0))
