@@ -672,7 +672,8 @@ class Types(Shot):
             tx.data.align_x = "CENTER"
             tx.data.size = 0.21
             tx.data.extrude = 0.01
-            assign(tx, mat("label", C("#ffffff"), 0.3, emit=0.8))
+            tx.data.font = bpy.data.fonts.load("/usr/share/fonts/opentype/inter/Inter-Bold.otf", check_existing=True)
+            assign(tx, mat("label", C("#ffffff"), 0.3, emit=4.0))
             self.labels.append((tx, tt))
         # Earth
         self.earth = sphere("earth", 1.0, seg=128, rings=64)
