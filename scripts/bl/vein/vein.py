@@ -35,9 +35,26 @@ def idle(t, amt=1.0):
     """small living motion: breathing, weight shift, head drift"""
     b = math.sin(t * 2 * math.pi / 3.6)
     s = math.sin(t * 2 * math.pi / 5.3)
-    return {"spine03": (1.2 * b * amt, 0, 1.5 * s * amt), "spine01": (0.8 * b * amt, 0, 0),
+    sw = 1.5 * math.sin(t * 2 * math.pi / 3.6 + 0.5) * amt
+    d = {"upperarm01__L": (sw, 0, 0), "upperarm01__R": (-sw * 0.8, 0, 0)}
+    d.update({"spine03": (1.2 * b * amt, 0, 1.5 * s * amt), "spine01": (0.8 * b * amt, 0, 0),
             "spine05": (0, 1.2 * s * amt, 0), "neck01": (1.5 * math.sin(t * 1.1) * amt, 0, 2.0 * math.sin(t * 0.7 + 1) * amt),
-            "head": (1.5 * math.sin(t * 0.9 + 2) * amt, 1.2 * math.sin(t * 0.6) * amt, 2.5 * math.sin(t * 0.5 + 0.4) * amt)}
+            "head": (1.5 * math.sin(t * 0.9 + 2) * amt, 1.2 * math.sin(t * 0.6) * amt, 2.5 * math.sin(t * 0.5 + 0.4) * amt)})
+    return d
+
+
+def rest_arms(extra=None):
+    """arms hanging relaxed at the sides (the rest pose has the forearms pointing forward)"""
+    d = {"upperarm01__L": (2, 0, -41), "upperarm01__R": (2, 0, 41), "lowerarm01__L": (-35, 0, -4), "lowerarm01__R": (-35, 0, 4)}
+    for side in ("L", "R"):
+        for i in (2, 3, 4, 5):
+            d[f"finger{i}-1__{side}"] = (18 * (0.6 + 0.12 * i), 0, 0)
+            d[f"finger{i}-2__{side}"] = (18 * (0.9 + 0.12 * i), 0, 0)
+            d[f"finger{i}-3__{side}"] = (18 * 0.6, 0, 0)
+        d[f"finger1-2__{side}"] = (7, 0, 0)
+    if extra:
+        d.update(extra)
+    return d
 
 
 def merge(*ds):
@@ -74,8 +91,8 @@ def ground(scale=30000.0):
     ln.operation = "LENGTH"
     nt.links.new(tc.outputs["Object"], ln.inputs[0])
     mr = nt.nodes.new("ShaderNodeMapRange")
-    mr.inputs["From Min"].default_value = 40
-    mr.inputs["From Max"].default_value = 900
+    mr.inputs["From Min"].default_value = 14
+    mr.inputs["From Max"].default_value = 260
     nt.links.new(ln.outputs["Value"], mr.inputs["Value"])
     mx = nt.nodes.new("ShaderNodeMix")
     mx.data_type = "RGBA"
@@ -97,7 +114,7 @@ def ground(scale=30000.0):
 def people_scene(scale, samples):
     K.base_setup(scale, samples)
     sun((-2.5, -2.5, 4), 4.5, (1, 0.95, 0.88), 3)
-    area((2.5, -2.5, 1.8), (0, 0, 1.1), 110, 2.5)
+    area((2.5, -2.5, 1.8), (0, 0, 1.3), 80, 2.5)
     area((0.5, 3, 2.2), (0, 0, 1.2), 300, 2, (0.85, 0.92, 1))
     ground()
 
@@ -345,7 +362,7 @@ def build_man(self):
     ref.location = HEART
     self.h, self.body, self.rig = _man()
     self.rig.rotation_euler = (0, 0, R(-8))
-    self.h.pose(self.rig, **self.h.arms_down())
+    self.h.pose(self.rig, **rest_arms())
     bpy.context.view_layer.update()
     ref.parent = self.rig
     ref.parent_type = "BONE"
@@ -441,7 +458,7 @@ class Man(Shot):
             set_vessels(self.vm, reveal=0.02 + 1.4 * ease(span(t, 0.8, 2.4)), pulse_t=t * 8, pulse_amt=0.6)
             self.heart.hide_render = xr < 0.2
             self.line.hide_render = True
-            h.pose(r, **merge(h.arms_down(), idle(t), {"head": (8 * ease(span(t, 1.6, 2.2)), 0, 0)}))
+            h.pose(r, **merge(rest_arms(), idle(t), {"head": (8 * ease(span(t, 1.6, 2.2)), 0, 0)}))
             look = ease(span(t, 1.6, 2.2))
             h.face_all(b, eyeWide_=0.5 * look, browInnerUp=0.5 * look, eyeLookDown_=0.6 * look, jawOpen=0.08 * look,
                        mouthFunnel=0.2 * look, eyeBlink_=bl * (1 - look))
@@ -451,16 +468,16 @@ class Man(Shot):
                 p.hide_render = tx.hide_render = True
             return
         if t < 9.9:  # the vessel shoots out of his chest and runs off across the land
-            fade = ease(span(t, 3.4, 4.2))
+            fade = ease(span(t, 5.6, 6.4))  # body stays x-ray while the vessels are pulled out
             self.xr(0.72 * (1 - fade), 0.9 * (1 - fade))
-            set_vessels(self.vm, reveal=1.4 * (1 - fade) + 0.001, pulse_t=t * 8, pulse_amt=0.6)
+            set_vessels(self.vm, reveal=1.4 * (1 - ease(span(t, 3.5, 5.8))) + 0.001, pulse_t=t * 8, pulse_amt=0.6)
             self.heart.hide_render = fade > 0.8
             self.line.hide_render = False
             # metres of line already out (grows faster and faster)
             u = span(t, 3.5, 9.9)
             dist = 0.5 + (10 ** (u * 4.3)) * 0.9
             self.line.data.bevel_factor_end = self.line_frac(dist)
-            h.pose(r, **merge(h.arms_down({"head": (12, 0, -18 * ease(span(t, 4.0, 4.8)))}), idle(t)))
+            h.pose(r, **merge(rest_arms({"head": (12, 0, -18 * ease(span(t, 4.0, 4.8)))}), idle(t)))
             h.face_all(b, eyeWide_=0.7, browInnerUp=0.6, browOuterUp_=0.4, jawOpen=0.12, eyeLookDown_=0.4,
                        eyeLookOutRight=0.3, eyeLookInLeft=0.3, eyeBlink_=bl)
             for p, tx, dd in self.signs:
@@ -490,11 +507,9 @@ class Man(Shot):
         self.heart_m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 1.2 + 3 * pump
         set_vessels(self.vm, reveal=5, pulse_t=(t - 24.4) * 1.25 * 2 * math.pi * 1.0 + 0.0, pulse_amt=1.5)
         up = eout(span(t, 26.9, 27.5))
-        p = h.arms_down({"upperarm01__L": (15 * up, 0, -32 - 4 * up), "upperarm01__R": (15 * up, 0, 32 + 4 * up),
-                         "lowerarm01__L": (62 * up, 0, -8), "lowerarm01__R": (62 * up, 0, 8),
+        p = rest_arms({"upperarm01__L": (lerp(2, 15, up), 0, lerp(-41, -36, up)), "upperarm01__R": (lerp(2, 15, up), 0, lerp(41, 36, up)),
+                         "lowerarm01__L": (lerp(-35, 62, up), 0, lerp(-4, -8, up)), "lowerarm01__R": (lerp(-35, 62, up), 0, lerp(4, 8, up)),
                          "head": (16 * up, 0, 0), "neck01": (6 * up, 0, 0)})
-        p.update(K.fingers("L", 10, thumb=5))
-        p.update(K.fingers("R", 10, thumb=5))
         h.pose(r, **merge(p, idle(t)))
         h.face_all(b, eyeWide_=0.3 + 0.6 * up, browInnerUp=0.4 + 0.5 * up, browOuterUp_=0.5 * up, jawOpen=0.08 + 0.22 * up,
                    mouthFunnel=0.25 * up, eyeLookDown_=0.6 * up, eyeBlink_=bl * (1 - up))
