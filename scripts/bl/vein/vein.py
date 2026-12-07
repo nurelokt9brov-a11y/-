@@ -45,7 +45,7 @@ def idle(t, amt=1.0):
 
 def rest_arms(extra=None):
     """arms hanging relaxed at the sides (the rest pose has the forearms pointing forward)"""
-    d = {"upperarm01__L": (2, 0, -41), "upperarm01__R": (2, 0, 41), "lowerarm01__L": (-35, 0, -4), "lowerarm01__R": (-35, 0, 4)}
+    d = {"upperarm01__L": (2, 0, -33), "upperarm01__R": (2, 0, 33), "lowerarm01__L": (-32, 0, -6), "lowerarm01__R": (-32, 0, 6)}
     for side in ("L", "R"):
         for i in (2, 3, 4, 5):
             d[f"finger{i}-1__{side}"] = (18 * (0.6 + 0.12 * i), 0, 0)
@@ -507,8 +507,8 @@ class Man(Shot):
         self.heart_m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 1.2 + 3 * pump
         set_vessels(self.vm, reveal=5, pulse_t=(t - 24.4) * 1.25 * 2 * math.pi * 1.0 + 0.0, pulse_amt=1.5)
         up = eout(span(t, 26.9, 27.5))
-        p = rest_arms({"upperarm01__L": (lerp(2, 15, up), 0, lerp(-41, -36, up)), "upperarm01__R": (lerp(2, 15, up), 0, lerp(41, 36, up)),
-                         "lowerarm01__L": (lerp(-35, 62, up), 0, lerp(-4, -8, up)), "lowerarm01__R": (lerp(-35, 62, up), 0, lerp(4, 8, up)),
+        p = rest_arms({"upperarm01__L": (lerp(2, 15, up), 0, lerp(-33, -36, up)), "upperarm01__R": (lerp(2, 15, up), 0, lerp(33, 36, up)),
+                         "lowerarm01__L": (lerp(-32, 62, up), 0, lerp(-6, -8, up)), "lowerarm01__R": (lerp(-32, 62, up), 0, lerp(6, 8, up)),
                          "head": (16 * up, 0, 0), "neck01": (6 * up, 0, 0)})
         h.pose(r, **merge(p, idle(t)))
         h.face_all(b, eyeWide_=0.3 + 0.6 * up, browInnerUp=0.4 + 0.5 * up, browOuterUp_=0.5 * up, jawOpen=0.08 + 0.22 * up,
@@ -855,7 +855,7 @@ def main():
         frames = range(int(sys.argv[2]), int(sys.argv[3]))
         rest = sys.argv[4:]
     scale = float(rest[0]) if len(rest) > 0 else 1.0
-    samples = int(rest[1]) if len(rest) > 1 else 24
+    samples = int(rest[1]) if len(rest) > 1 else 48
     os.makedirs(out, exist_ok=True)
     cur = None
     cam = None
