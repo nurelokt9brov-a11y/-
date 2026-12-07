@@ -238,9 +238,10 @@ class Doctor(Shot):
             ph = cyc - math.floor(cyc) if t > 25.4 else 0.0
             curl = 30 + 60 * ease(span(ph, 0.0, 0.5)) * (1 - ease(span(ph, 0.6, 1.0)))
             pump = ease(span(ph, 0.35, 0.55)) * (1 - ease(span(ph, 0.7, 1.0)))
-            cp = crack_pose(0.6 * pump, curl)
-            cp["upperarm01__L"] = (lerp(30, 42, pump), 0, cp["upperarm01__L"][2])
-            cp["upperarm01__R"] = (lerp(30, 42, pump), 0, cp["upperarm01__R"][2])
+            cp = {"upperarm01__L": (lerp(18, 24, pump), lerp(35, 30, pump), -25), "upperarm01__R": (lerp(18, 24, pump), -lerp(35, 30, pump), 25),
+                  "lowerarm01__L": (lerp(88, 80, pump), 0, 0), "lowerarm01__R": (lerp(88, 80, pump), 0, 0)}
+            cp.update(fingers("L", curl, thumb=curl * 0.5))
+            cp.update(fingers("R", curl, thumb=curl * 0.5))
             p = h.arms_down({"head": (10, 0, 6), "neck01": (4, 0, 0)})
             for kk, v in cp.items():
                 d = p.get(kk, (0, 0, 0))
