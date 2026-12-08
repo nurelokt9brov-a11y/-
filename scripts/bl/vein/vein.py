@@ -492,10 +492,18 @@ class Man(Shot):
             else:
                 pos = keys(t, [(8.5, (-20, 40, 180)), (9.9, (-60, 120, 520))])
                 cam.set(pos, d * 900, lens=30, fstop=22, t=t, shake=0)
+            # keep the land and the line readable when the camera climbs high
+            hz = max(0.0, cam.obj.location.z)
+            mr = [n for n in bpy.data.materials["grass"].node_tree.nodes if n.type == "MAP_RANGE"][0]
+            mr.inputs["From Min"].default_value = max(14.0, hz * 0.8)
+            mr.inputs["From Max"].default_value = max(260.0, hz * 7.0)
+            self.line.data.bevel_depth = 0.02 * max(1.0, hz / 40.0)
             for p, tx, _ in self.signs:
                 tx.rotation_euler = (Vector(cam.obj.location) - tx.location).to_track_quat("Z", "Y").to_euler()
             return
         # 24.4 -> END: heart beats, pulse runs through the network; he looks at his hands, amazed
+        mr = [n for n in bpy.data.materials["grass"].node_tree.nodes if n.type == "MAP_RANGE"][0]
+        mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 14.0, 260.0
         self.line.hide_render = True
         for p, tx, _ in self.signs:
             p.hide_render = tx.hide_render = True
@@ -717,7 +725,7 @@ class Types(Shot):
             for o in self.globe:
                 o.hide_render = True
             for i, (o, cells) in enumerate(self.rows):
-                appear = eout(span(t, 9.95 + i * 0.25, 10.4 + i * 0.25))
+                appear = eout(span(t, 9.86 + i * 0.25, 10.36 + i * 0.25))
                 o.hide_render = appear <= 0
                 o.scale = (1, max(appear, 0.01), max(appear, 0.01))
                 for c, x0, y0, z0, ph in cells:
