@@ -28,7 +28,8 @@ export type Expression =
   | "stern"
   | "kind"
   | "worried"
-  | "scared";
+  | "scared"
+  | "laugh";
 
 export type Top = "none" | "tank" | "tshirt" | "polo" | "raincoat" | "shirt" | "wetsuit" | "hoodie";
 export type Bottom = "jammers" | "shorts" | "pants" | "wetsuit";
@@ -57,6 +58,8 @@ export type PersonProps = {
   lanyard?: string;
   freckles?: boolean;
   bandage?: boolean;
+  tears?: boolean;
+  gogglesOnEyes?: boolean;
   leftHand?: React.ReactNode; // drawn at the left hand (viewer's left)
   rightHand?: React.ReactNode;
   armPose?: "down" | "crossed" | "hips";
@@ -74,7 +77,7 @@ const Face: React.FC<{ r: number; e: Expression; skin: string }> = ({ r, e }) =>
     // brow angle by expression (inner end raised/lowered)
     const tilt: Record<Expression, number> = {
       neutral: 0, calm: 0, smirk: side * -0.12, determined: -0.32, sad: 0.32, smile: 0.05,
-      stern: -0.38, kind: 0.12, worried: 0.38, scared: 0.45,
+      stern: -0.38, kind: 0.12, worried: 0.38, scared: 0.45, laugh: 0.1,
     };
     const t = tilt[e] * r;
     const inner = x - side * w;
@@ -86,6 +89,10 @@ const Face: React.FC<{ r: number; e: Expression; skin: string }> = ({ r, e }) =>
     if (e === "calm") {
       // closed, relaxed eyes
       return <path d={`M ${x - eyeR * 1.3} ${ey} Q ${x} ${ey + eyeR * 1.2} ${x + eyeR * 1.3} ${ey}`} stroke={INK} strokeWidth={r * 0.06} fill="none" strokeLinecap="round" />;
+    }
+    if (e === "laugh") {
+      // squeezed happy eyes
+      return <path d={`M ${x - eyeR * 1.3} ${ey + eyeR * 0.4} Q ${x} ${ey - eyeR * 1.4} ${x + eyeR * 1.3} ${ey + eyeR * 0.4}`} stroke={INK} strokeWidth={r * 0.065} fill="none" strokeLinecap="round" />;
     }
     const big = e === "scared" ? 1.35 : 1;
     return (
@@ -107,6 +114,7 @@ const Face: React.FC<{ r: number; e: Expression; skin: string }> = ({ r, e }) =>
     kind: `M ${-r * 0.18} ${my - r * 0.02} Q 0 ${my + r * 0.14} ${r * 0.18} ${my - r * 0.02}`,
     worried: `M ${-r * 0.16} ${my + r * 0.04} Q 0 ${my - r * 0.06} ${r * 0.16} ${my + r * 0.04}`,
     scared: `M ${-r * 0.1} ${my} Q 0 ${my - r * 0.14} ${r * 0.1} ${my} Q 0 ${my + r * 0.12} ${-r * 0.1} ${my}`,
+    laugh: `M ${-r * 0.3} ${my - r * 0.08} L ${r * 0.3} ${my - r * 0.08} Q ${r * 0.26} ${my + r * 0.32} 0 ${my + r * 0.34} Q ${-r * 0.26} ${my + r * 0.32} ${-r * 0.3} ${my - r * 0.08} Z`,
   };
   return (
     <g>
@@ -114,7 +122,7 @@ const Face: React.FC<{ r: number; e: Expression; skin: string }> = ({ r, e }) =>
       {brow(1)}
       {eye(-1)}
       {eye(1)}
-      <path d={mouths[e]} stroke={INK} strokeWidth={r * 0.065} fill={e === "scared" ? INK : "none"} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={mouths[e]} stroke={INK} strokeWidth={r * 0.065} fill={e === "scared" || e === "laugh" ? INK : "none"} strokeLinecap="round" strokeLinejoin="round" />
     </g>
   );
 };
@@ -217,7 +225,7 @@ export const Goggles: React.FC<{ r: number; kind: "taped" | "new"; onForehead?: 
       <line x1={-r * 1.0} y1={y} x2={r * 1.0} y2={y} stroke={kind === "taped" ? "#2b2b36" : "#ff4d6d"} strokeWidth={r * 0.1} />
       {[-1, 1].map((s) => (
         <g key={s}>
-          <ellipse cx={s * r * 0.36} cy={y} rx={r * 0.27} ry={r * 0.19} fill={lens} stroke={INK} strokeWidth={sw} />
+          <ellipse cx={s * r * 0.36} cy={y} rx={r * 0.27} ry={r * 0.19} fill={lens} fillOpacity={onForehead ? 1 : 0.45} stroke={INK} strokeWidth={sw} />
           <ellipse cx={s * r * 0.36 - r * 0.07} cy={y - r * 0.06} rx={r * 0.07} ry={r * 0.04} fill="#fff" opacity={0.8} />
         </g>
       ))}
@@ -386,13 +394,16 @@ export const Person: React.FC<PersonProps> = (p) => {
             <line x1={-R * 0.12} y1={-R * 0.08} x2={R * 0.12} y2={-R * 0.08} />
           </g>
         )}
+        {p.tears && [-1, 1].map((side) => (
+          <path key={`t${side}`} d={`M ${side * R * 0.36} ${R * 0.14} q ${-R * 0.07} ${R * 0.16} 0 ${R * 0.24} q ${R * 0.07} ${-R * 0.08} 0 ${-R * 0.24} Z`} fill="#7fd0ff" stroke={INK} strokeWidth={R * 0.03} />
+        ))}
         {p.bandage && (
           <g transform={`translate(${R * 0.5} ${-R * 0.45}) rotate(-25)`}>
             <rect x={-R * 0.22} y={-R * 0.08} width={R * 0.44} height={R * 0.16} rx={R * 0.05} fill="#f3d2a6" stroke={INK} strokeWidth={R * 0.04} />
           </g>
         )}
         <Hair r={R} style={p.hairStyle ?? "bald"} color={p.hair ?? "#222"} accent={p.hairAccent ?? "#333"} />
-        {p.goggles && <Goggles r={R} kind={p.goggles} />}
+        {p.goggles && <Goggles r={R} kind={p.goggles} onForehead={!p.gogglesOnEyes} />}
       </g>
       {p.leftHand && <g transform={`translate(${handL[0]} ${handL[1]})`}>{p.leftHand}</g>}
       {p.rightHand && <g transform={`translate(${handR[0]} ${handR[1]})`}>{p.rightHand}</g>}
