@@ -285,23 +285,23 @@ def street_sign(loc):
     root = bpy.data.objects.new("sign", None)
     bpy.context.scene.collection.objects.link(root)
     root.location = loc
-    pole = cyl("pole", 0.028, 2.22, (0, 0, 1.11), verts=24)
+    pole = cyl("pole", 0.028, 2.18, (0, 0, 1.09), verts=24)
     assign(pole, mat("metal", C("#9aa3ab"), 0.35))
     m = pole.data.materials[0]
     m.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 0.85
     base = cyl("base", 0.06, 0.05, (0, 0, 0.025), verts=24)
     assign(base, mat("metal", C("#9aa3ab"), 0.35))
-    plate = box("plate", (1.0, 0.025, 0.26), (0, 0, 2.08), bevel=0.014)
+    plate = box("plate", (1.0, 0.025, 0.26), (0, -0.045, 2.08), bevel=0.014)
     assign(plate, mat("signgreen", C("#1f7a46"), 0.35))
-    border = box("border", (0.95, 0.027, 0.22), (0, 0, 2.08), bevel=0.012)
+    border = box("border", (0.95, 0.027, 0.22), (0, -0.045, 2.08), bevel=0.012)
     assign(border, mat("signwhite", C("#f4f4f4"), 0.4, emit=0.3))
-    inner = box("inner", (0.92, 0.03, 0.19), (0, 0, 2.08), bevel=0.01)
+    inner = box("inner", (0.92, 0.03, 0.19), (0, -0.045, 2.08), bevel=0.01)
     assign(inner, mat("signgreen", C("#1f7a46"), 0.35))
-    tx = text3d("MAIN ST", (0, -0.018, 2.08), 0.13, "#ffffff", emit=1.5, extrude=0.004, name="signtxt")
+    tx = text3d("MAIN ST", (0, -0.063, 2.08), 0.13, "#ffffff", emit=1.5, extrude=0.004, name="signtxt")
     objs = [pole, base, plate, border, inner, tx]
     for o in objs:
         o.parent = root
-    tx.location = (0, -0.018, 2.08)
+    tx.location = (0, -0.063, 2.08)
     return root, objs
 
 
@@ -619,7 +619,7 @@ class Randy(Shot):
             o.rotation_euler = (R(90) + fall * rnd.uniform(-2, 2), fall * rnd.uniform(-3, 3), 0)
             o.hide_render = k <= 0.001 or fall >= 0.98
         pop(self.q, t, 14.5)
-        self.q.location = hp + Vector((0.3, -0.1, 0.34 + 0.02 * math.sin(t * 6)))
+        self.q.location = hp + Vector((0.15, -0.1, 0.2 + 0.02 * math.sin(t * 6)))
         tgt = hp + Vector((0, 0, -0.08))
         tgt = tgt + Vector((0, 0, 0.12))
         cam.set(tgt + Vector((0.12, -1.45, -0.08)) + Vector((0, 0.15, 0)) * span(t, 11.7, 15.3), tgt, lens=45, fstop=8, t=t)
