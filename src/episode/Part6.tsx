@@ -42,7 +42,7 @@ export const PierSide: React.FC<{ deckY?: number; waterY?: number; x0?: number }
 );
 
 // Underwater: a row of wooden pillars, numbered, 10 m apart.
-const Pillars: React.FC<{ offset: number; dark?: number; numbers?: boolean }> = ({ offset, dark = 0.25, numbers = true }) => (
+export const Pillars: React.FC<{ offset: number; dark?: number; numbers?: boolean }> = ({ offset, dark = 0.25, numbers = true }) => (
   <AbsoluteFill>
     <Underwater darkness={dark} />
     <Layer>
