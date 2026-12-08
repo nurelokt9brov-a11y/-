@@ -96,6 +96,15 @@ def text3d(body, loc, size, color="#ffffff", emit=3.0, extrude=0.012, rot=(R(90)
     return o
 
 
+def face_cam(o, cam_obj):
+    """keep a text upright and turned to the camera"""
+    if not any(c.type == "TRACK_TO" for c in o.constraints):
+        c = o.constraints.new("TRACK_TO")
+        c.target = cam_obj
+        c.track_axis = "TRACK_Z"
+        c.up_axis = "UP_Y"
+
+
 def pop(o, t, t_in, t_out=None, s=1.0):
     """scale-pop in at t_in (overshoot), shrink away at t_out"""
     a = span(t, t_in, t_in + 0.3)
@@ -318,13 +327,13 @@ def drape(blocker_objs, x0, x1, y0, y1, top_z, floor_z, res=0.025, gap=0.03, han
     trees = []
     for o in blocker_objs:
         ev = o.evaluated_get(dg)
-        me = ev.to_mesh()
+        me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=False, depsgraph=dg)
         bm = bmesh.new()
         bm.from_mesh(me)
         bm.transform(o.matrix_world)
         trees.append(BVHTree.FromBMesh(bm))
         bm.free()
-        ev.to_mesh_clear()
+        bpy.data.meshes.remove(me)
     nx = int((x1 - x0 + 2 * hang) / res) + 1
     ny = int((y1 - y0) / res) + 1
     H = [[top_z] * nx for _ in range(ny)]
@@ -743,8 +752,7 @@ class Brain(Shot):
         a = R(-68 + 14 * span(t, 24.5, 28.7))
         pos = tgt + Vector((math.sin(a) * 2.9, -math.cos(a) * 2.9, 0.9))
         for z, off, ti, wob in self.zs:
-            d = pos - Vector(z.location)
-            z.rotation_euler = (R(90), R(12 * wob), math.atan2(d.x, -d.y))
+            face_cam(z, cam.obj)
         cam.set(pos, tgt + Vector((0, 0, 0.12)), lens=45, fstop=11, t=t)
 
 
@@ -764,13 +772,13 @@ class Bed(Shot):
         bpy.context.view_layer.update()
         blockers = [o for o in kids_of(self.rig) if o.type == "MESH" and ("polo" in o.name.lower() or "cargo" in o.name.lower()
                                                                           or "shoe" in o.name.lower() or o is self.body)]
-        self.blanket = drape(blockers + [self.bed[3]], -0.53, 0.53, -1.02, 0.4, 0.56, 0.36, gap=0.04)
+        self.blanket = drape(blockers + [self.bed[3]], -0.53, 0.53, -1.02, 0.52, 0.56, 0.36, gap=0.065)
         assign(self.blanket, mat("blanket", C("#3f6fb0"), 0.85, sheen=0.6), smooth=True)
         self.clock, self.mh, self.hh = clock((-0.25, 0.85, 1.45), r=0.2)
         self.count = text3d("0 HOURS", (-0.25, 0.85, 1.14), 0.11, "#ffffff", emit=3.0, name="count")
         self.zs = []
         for i in range(4):
-            self.zs.append((text3d("z", (0, 0, 0), 0.09 + 0.02 * i, "#ffffff", emit=3.5, name="z"), 29.0 + i * 0.35))
+            self.zs.append((text3d("z", (0, 0, 0), 0.09 + 0.02 * i, "#ffffff", emit=3.5, name="z"), 28.85 + i * 0.3))
 
     def frame(self, t, cam):
         r, h = self.rig, self.h
@@ -784,14 +792,14 @@ class Bed(Shot):
             c.hide_render = k <= 0.001
         pop(self.count, t, 30.0)
         self.count.data.body = f"{int(hours + 0.5)} HOURS"
+        cam.set(keys(t, [(28.7, (1.25, -0.25, 1.55)), (32.6, (1.1, -0.05, 1.5))]), (0, 0.55, 0.95), lens=32, fstop=11, t=t)
         bpy.context.view_layer.update()
         hp = r.matrix_world @ r.pose.bones["head"].head
         for i, (z, ti) in enumerate(self.zs):
-            kk = pop(z, t, ti, ti + 1.6)
-            u = span(t, ti, ti + 1.9)
-            z.location = hp + Vector((0.12 + 0.12 * u + 0.03 * math.sin(t * 4 + i), -0.05, 0.25 + 0.4 * u))
-            z.rotation_euler = (R(70), 0, R(10 * math.sin(t * 2 + i)))
-        cam.set(keys(t, [(28.7, (1.25, -0.25, 1.55)), (32.6, (1.1, -0.05, 1.5))]), (0, 0.55, 0.95), lens=32, fstop=11, t=t)
+            kk = pop(z, t, ti, ti + 1.15)
+            u = span(t, ti, ti + 1.4)
+            z.location = hp + Vector((0.1 + 0.03 * math.sin(t * 4 + i), -0.12 - 0.22 * u, 0.22 + 0.28 * u))
+            face_cam(z, cam.obj)
         for o in (self.clock, self.count):  # face the camera
             d = Vector(cam.obj.location) - Vector(o.location)
             o.rotation_euler = (R(90) if o is self.count else 0, 0, math.atan2(d.x, -d.y))
