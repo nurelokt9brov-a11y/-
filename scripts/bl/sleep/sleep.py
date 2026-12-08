@@ -700,8 +700,9 @@ class Sign(Shot):
         self.circles(0.7)
         sw = ease(span(t, 18.35, 19.05))  # sign -> man
         wob = math.sin(span(t, 17.9, 19.3) * math.pi)
-        self.sign.scale = (1 + 0.06 * wob * math.sin(t * 23), 1, 1 - 0.04 * wob * math.sin(t * 17 + 1))
-        self.sign.rotation_euler = (0, R(3 * wob * math.sin(t * 11)), 0)
+        self.sign.scale = (1 + 0.02 * wob * math.sin(t * 23), 1, 1 - 0.04 * wob * math.sin(t * 17 + 1))
+        self.sign.rotation_euler = (0, R(0.8 * wob * math.sin(t * 11)), 0)
+        self.sign.location.x = 0.5 - 0.12 * ease(span(t, 18.13, 18.5))  # keep plate inside frame as camera closes in
         self.sign_fade(1 - sw)
         self.man_fade(sw)
         self.rig2.scale = (1 + 0.05 * wob * math.sin(t * 19), 1, 1 - 0.03 * wob * math.sin(t * 13))
