@@ -306,7 +306,7 @@ def make_bed():
     assign(foot, mat("wood", C("#8a5a36"), 0.55))
     mattress = box("mattress", (1.02, 2.05, 0.2), (0, 0, 0.45), bevel=0.06)
     assign(mattress, mat("sheet", C("#f2f0ea"), 0.8, sheen=0.4), sub=1)
-    pillow = sphere("pillow", 0.5, (0, 0.82, 0.6), scale=(0.62, 0.3, 0.09), seg=48, rings=24)
+    pillow = sphere("pillow", 0.5, (0, 0.8, 0.6), scale=(0.62, 0.34, 0.12), seg=48, rings=24)
     assign(pillow, mat("pillow", C("#ffffff"), 0.85, sheen=0.5), sub=1)
     objs += [frame, head, foot, mattress, pillow]
     return objs
@@ -756,7 +756,7 @@ class Bed(Shot):
         self.h, self.body, self.rig = make_randy()
         self.bed = make_bed()
         self.rig.rotation_euler = (R(-90), 0, 0)
-        self.rig.location = (0, -0.95, 0.68)
+        self.rig.location = (0, -0.8, 0.7)
         pose = merge(rest_arms({"upperarm01__L": (2, 0, -36), "upperarm01__R": (2, 0, 36), "lowerarm01__L": (-44, 0, -4), "lowerarm01__R": (-44, 0, 4)}),
                      {"head": (-10, 0, 10), "neck01": (-6, 0, 0)})
         self.base_pose = pose
