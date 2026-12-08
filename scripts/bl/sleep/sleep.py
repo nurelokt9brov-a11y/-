@@ -648,10 +648,10 @@ class Randy(Shot):
         # counting backward, the numbers drift up and get muddled
         times = (22.75, 23.15, 23.55, 23.95, 24.3)
         for i, (o, ti) in enumerate(zip(self.nums, times)):
-            k = pop(o, t, ti, ti + 0.55 if i < 4 else None)
+            k = pop(o, t, ti, ti + 0.17 if i < 4 else None)
             u = span(t, ti, ti + 0.8)
-            o.location = hp + Vector((-0.28 + 0.14 * i, -0.14, 0.24 + 0.1 * u))
-            o.rotation_euler = (R(90), R(8 * math.sin(t * 3 + i) * i), 0)
+            o.location = hp + Vector((-0.05 + 0.01 * i, -0.14, 0.24 + 0.1 * u))  # one at a time, centred above head
+            o.rotation_euler = (R(90), R(6 * math.sin(t * 3 + i)), 0)
         tgt = hp + Vector((0, 0, 0.04))
         cam.set(tgt + Vector((-0.1, -1.5, 0.0)) + Vector((0.05, 0.25, 0)) * ease(span(t, 20.3, 24.5)), tgt, lens=50, fstop=8, t=t)
 
