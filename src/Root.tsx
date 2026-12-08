@@ -2,6 +2,9 @@ import React from "react";
 import { Composition } from "remotion";
 import { StickWorldShort } from "./StickWorldShort";
 import { Part1, PART1_FRAMES } from "./episode/Part1";
+import { MotionTest } from "./test/MotionTest";
+import { Part2, PART2_FRAMES } from "./episode/Part2";
+import { Part3, PART3_FRAMES } from "./episode/Part3";
 import {
   AllCharactersLineup, ExtrasSheet, HeroExpressionsSheet, HeroOutfitsSheet, MainCastSheet, SupportingSheet,
 } from "./characters/CharacterSheets";
@@ -20,6 +23,9 @@ export const RemotionRoot: React.FC = () => (
   {sheets.map(([id, C]) => (
     <Composition key={id} id={id} component={C} durationInFrames={1} fps={30} width={1920} height={1080} />
   ))}
+  <Composition id="MotionTest" component={MotionTest} durationInFrames={60} fps={30} width={1920} height={1080} />
+  <Composition id="Part2" component={Part2} durationInFrames={PART2_FRAMES} fps={30} width={1920} height={1080} />
+  <Composition id="Part3" component={Part3} durationInFrames={PART3_FRAMES} fps={30} width={1920} height={1080} />
   <Composition id="Part1" component={Part1} durationInFrames={PART1_FRAMES} fps={30} width={1920} height={1080} />
   <Composition
     id="StickWorldShort"
