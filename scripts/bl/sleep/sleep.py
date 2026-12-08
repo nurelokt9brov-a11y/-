@@ -92,6 +92,7 @@ def text3d(body, loc, size, color="#ffffff", emit=3.0, extrude=0.012, rot=(R(90)
     o.location = loc
     o.rotation_euler = rot
     o.data.materials.append(mat("txt_" + color, C(color), 0.35, emit=emit))
+    o.visible_shadow = False
     return o
 
 
@@ -261,6 +262,8 @@ def clock(loc, r=0.26, face_col="#ffffff", rim_col="#e0433a"):
     parts.append(cap)
     for p in parts:
         p.parent = root
+    for p in root.children_recursive:
+        p.visible_shadow = False
     return root, hands[0], hands[1]
 
 
@@ -502,7 +505,7 @@ class Randy(Shot):
         self.hd = K.head_pt(self.rig)
         # intro props
         self.clock, self.mh, self.hh = clock((0.66, 0.25, 1.62))
-        self.year = text3d("1964", (0.3, 0.3, 2.2), 0.34, "#ffffff", emit=3.0, name="year")
+        self.year = text3d("1964", (0.3, 0.3, 2.05), 0.48, "#ffffff", emit=3.0, name="year")
         self.count = text3d("0 HOURS", (0.66, 0.25, 1.2), 0.14, "#ffffff", emit=3.0, name="count")
         self.days = text3d("11 DAYS", (0.66, 0.25, 1.0), 0.17, "#ffe04a", emit=2.5, name="days")
         # day 3: the word that falls apart
