@@ -126,7 +126,7 @@ const BusStop: React.FC = () => (
   </AbsoluteFill>
 );
 
-const HalfGoggles: React.FC<{ spread?: number }> = ({ spread = 0 }) => (
+export const HalfGoggles: React.FC<{ spread?: number }> = ({ spread = 0 }) => (
   <g>
     <g transform={`translate(${-spread} 0) rotate(${-spread / 6})`}>
       <path d="M -180 0 L -40 0" stroke="#2b2b36" strokeWidth={10} />
@@ -143,7 +143,7 @@ const HalfGoggles: React.FC<{ spread?: number }> = ({ spread = 0 }) => (
   </g>
 );
 
-const Hands: React.FC<{ y?: number }> = ({ y = 760 }) => (
+export const Hands: React.FC<{ y?: number }> = ({ y = 760 }) => (
   <>
     <circle cx={720} cy={y} r={90} fill="#f6e7d8" stroke={INK} strokeWidth={8} />
     <circle cx={1200} cy={y} r={90} fill="#f6e7d8" stroke={INK} strokeWidth={8} />

@@ -6,6 +6,8 @@ import { MotionTest } from "./test/MotionTest";
 import { Part2, PART2_FRAMES } from "./episode/Part2";
 import { Part3, PART3_FRAMES } from "./episode/Part3";
 import { Part4, PART4_FRAMES } from "./episode/Part4";
+import { Part5, PART5_FRAMES } from "./episode/Part5";
+import { Part6, PART6_FRAMES } from "./episode/Part6";
 import {
   AllCharactersLineup, ExtrasSheet, HeroExpressionsSheet, HeroOutfitsSheet, MainCastSheet, SupportingSheet,
 } from "./characters/CharacterSheets";
@@ -28,6 +30,8 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="Part2" component={Part2} durationInFrames={PART2_FRAMES} fps={30} width={1920} height={1080} />
   <Composition id="Part3" component={Part3} durationInFrames={PART3_FRAMES} fps={30} width={1920} height={1080} />
   <Composition id="Part4" component={Part4} durationInFrames={PART4_FRAMES} fps={30} width={1920} height={1080} />
+  <Composition id="Part5" component={Part5} durationInFrames={PART5_FRAMES} fps={30} width={1920} height={1080} />
+  <Composition id="Part6" component={Part6} durationInFrames={PART6_FRAMES} fps={30} width={1920} height={1080} />
   <Composition id="Part1" component={Part1} durationInFrames={PART1_FRAMES} fps={30} width={1920} height={1080} />
   <Composition
     id="StickWorldShort"

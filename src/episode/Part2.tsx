@@ -100,7 +100,7 @@ const Splash: React.FC<{ x: number; y: number; at: number; size?: number }> = ({
   );
 };
 
-const Poster: React.FC<{ at: number }> = ({ at }) => {
+export const Poster: React.FC<{ at: number }> = ({ at }) => {
   const f = useCurrentFrame();
   return (
     <div style={{ position: "absolute", left: 560, top: 110, width: 800, height: 860, background: "#0b3954", border: `8px solid ${INK}`, borderRadius: 10, overflow: "hidden", fontFamily: FONT, boxShadow: "18px 18px 0 rgba(0,0,0,0.25)" }}>
