@@ -833,7 +833,8 @@ class Doctor(Shot):
         h.pose(r, **merge(d, idle(t, 0.6), {"head": (0, 0, 13 * shake), "neck01": (0, 0, 5 * shake)}))
         h.face_all(self.body, browDown_=0.45 * u, mouthPress_=0.4 * u, mouthSmile_=0.12, eyeSquint_=0.2 * u, eyeBlink_=blink(t, 8),
                    mouthFrown_=0.15 * u)
-        cam.set(keys(t, [(34.0, (0.12, -2.0, 1.48)), (END, (0.1, -1.75, 1.5))]), (0.02, 0, 1.38), lens=40, fstop=8, t=t)
+        sx = Vector((-0.12 * ease(span(t, 34.96, 35.6)), 0, 0))  # pan so the wagging hand stays in frame
+        cam.set(keys(t, [(34.0, (0.12, -2.0, 1.48)), (END, (0.1, -1.75, 1.5))]) + sx, Vector((0.02, 0, 1.38)) + sx, lens=40, fstop=8, t=t)
 
 
 RANDY, SIGN, BRAIN, BED, DOC = Randy(), Sign(), Brain(), Bed(), Doctor()
