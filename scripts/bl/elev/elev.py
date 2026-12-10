@@ -557,6 +557,8 @@ class Lift:
         r2.rotation_euler = (0, 0, R(180 + 32 * u))
         push = ease(span(t, 26.3, 30.9))
         pos = Vector((0.46, 1.4, 1.7)) + Vector((-0.2, -0.45, -0.06)) * push
+        # late sidestep so Mark's own head never hides the other Mark reaching for the button
+        pos += Vector((OFFX, 0.0, 0.0)) * ease(span(t, 28.8, 30.3))
         tgt = Vector((-0.06, -0.6, 1.28)).lerp(Vector((-0.2, -3.3 - MARK_AT[1], 1.35)), push)
         cam.set(pos, tgt, lens=lerp(22, 48, push), fstop=11, t=t, shake=0.002)
 
@@ -590,6 +592,7 @@ class Lift:
 
 
 BASE, SETS, CLONE = Lift(), Lift(("sets",)), Lift(("clone",))
+OFFX = float(os.environ.get('ELEV_OFFX', '0.16'))
 SHOTS = [(0.0, 6.3, BASE), (6.3, 20.3, SETS), (20.3, 23.2, BASE), (23.2, 30.9, CLONE), (30.9, END + 0.1, BASE)]
 
 
