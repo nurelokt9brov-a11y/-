@@ -375,7 +375,7 @@ class Lift:
             self.cab2.set_doors(1.0)
             self.cab2.set_disp("-13")
             self.h2, self.body2, self.rig2 = P.person("mark")
-        self.txt = text3d("PART 2?", (0, -0.3, 2.95), 0.32, "#ffe04a", emit=2.5, name="part2")
+        self.txt = text3d("PART 2?", (0, -0.3, 2.95), 0.32, PCOL, emit=PEMIT, name="part2")
         self.txt.hide_render = True
 
     def show_set(self, which):
@@ -592,6 +592,8 @@ class Lift:
 
 
 BASE, SETS, CLONE = Lift(), Lift(("sets",)), Lift(("clone",))
+PCOL = os.environ.get('ELEV_PCOL', '#e8231a')
+PEMIT = float(os.environ.get('ELEV_PEMIT', '0.6'))
 OFFX = float(os.environ.get('ELEV_OFFX', '0.16'))
 SHOTS = [(0.0, 6.3, BASE), (6.3, 20.3, SETS), (20.3, 23.2, BASE), (23.2, 30.9, CLONE), (30.9, END + 0.1, BASE)]
 
