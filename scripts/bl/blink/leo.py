@@ -16,10 +16,10 @@ def make_leo():
     from bl_ext.user_default.mpfb.services.faceservice import FaceService
     before = set(o for o in bpy.data.objects if o.type == "ARMATURE")
     body = human.make_person(gender=1.0, age=0.4, muscle=0.5, weight=0.45, skin="young_caucasian_male",
-                             hair="short02", clothes=("toigo_basic_tucked_t-shirt", "cortu_cargo_pants", "shoes03"),
+                             hair="short02", clothes=("namuhekam_male_polo_shirt", "cortu_cargo_pants", "shoes03"),
                              eye_mat="green")
     rig = _rig_since(before)
-    human.tint("t-shirt", (0.25, 0.55, 0.95))
+    human.tint("polo", (0.3, 0.55, 0.95))
     human.tint("cargo", (0.32, 0.3, 0.28))
     human.tint("short02", (0.35, 0.25, 0.18))
     for o in bpy.data.objects:
