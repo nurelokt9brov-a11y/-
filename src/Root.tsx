@@ -16,6 +16,7 @@ import { Thumbnail2 } from "./Thumbnail2";
 import { Thumbnail3 } from "./Thumbnail3";
 import { Thumbnail4 } from "./Thumbnail4";
 import { Thumbnail5 } from "./Thumbnail5";
+import { Ep2Part1, EP2_PART1_FRAMES } from "./ep2/Part1";
 import {
   AllCharactersLineup, ExtrasSheet, HeroExpressionsSheet, HeroOutfitsSheet, MainCastSheet, SupportingSheet,
 } from "./characters/CharacterSheets";
@@ -42,6 +43,7 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="Part6" component={Part6} durationInFrames={PART6_FRAMES} fps={30} width={1920} height={1080} />
   <Composition id="Part7" component={Part7} durationInFrames={PART7_FRAMES} fps={30} width={1920} height={1080} />
   <Composition id="Part8" component={Part8} durationInFrames={PART8_FRAMES} fps={30} width={1920} height={1080} />
+  <Composition id="Ep2Part1" component={Ep2Part1} durationInFrames={EP2_PART1_FRAMES} fps={30} width={1920} height={1080} />
   <Composition id="Thumbnail5" component={Thumbnail5} durationInFrames={1} fps={30} width={1920} height={1080} />
   <Composition id="Thumbnail4" component={Thumbnail4} durationInFrames={1} fps={30} width={1920} height={1080} />
   <Composition id="Thumbnail3" component={Thumbnail3} durationInFrames={1} fps={30} width={1920} height={1080} />
