@@ -19,6 +19,7 @@ export type Shot = {
   overlay?: React.ReactNode; // drawn inside the moving layer (1920x1080 coords)
   top?: React.ReactNode; // drawn on top, static
   grade?: string; // css filter
+  node?: React.ReactNode; // custom content instead of the image
 };
 export type Word = { w: string; s: number; e: number };
 
@@ -79,7 +80,7 @@ const ShotView: React.FC<{ shot: Shot; dur: number }> = ({ shot, dur }) => {
   return (
     <AbsoluteFill style={{ opacity: fade, overflow: "hidden" }}>
       <AbsoluteFill style={{ transform: `translate(${x + shake.sx}px, ${y + shake.sy}px) scale(${s})`, transformOrigin: "50% 50%" }}>
-        <Img src={staticFile(`ep2/shots/${shot.src}`)} style={{ width: W, height: H, objectFit: "cover", filter: shot.grade ?? "saturate(1.1) contrast(1.05)" }} />
+        {shot.node ?? <Img src={staticFile(`ep2/shots/${shot.src}`)} style={{ width: W, height: H, objectFit: "cover", filter: shot.grade ?? "saturate(1.1) contrast(1.05)" }} />}
         {shot.overlay}
       </AbsoluteFill>
       {fx.includes("stars") && <Twinkle />}
@@ -129,13 +130,14 @@ export const Captions: React.FC<{ words: Word[]; offset?: number }> = ({ words, 
   );
 };
 
-export const BigText: React.FC<{ text: string; at: number; color?: string; size?: number; y?: number; rot?: number }> = ({ text, at, color = "#ffe02e", size = 200, y = 0, rot = -4 }) => {
+export const BigText: React.FC<{ text: string; at: number; color?: string; size?: number; y?: number; rot?: number; dur?: number }> = ({ text, at, color = "#ffe02e", size = 200, y = 0, rot = -4, dur = 2.6 }) => {
   const f = useCurrentFrame();
   const local = f - at * FPS;
-  if (local < 0) return null;
+  if (local < 0 || local > dur * FPS) return null;
+  const out = interpolate(local, [dur * FPS - 6, dur * FPS], [1, 0], { extrapolateLeft: "clamp" });
   const s = interpolate(local, [0, 6, 10], [1.6, 0.95, 1], { extrapolateRight: "clamp" });
   return (
-    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", transform: `translateY(${y}px)` }}>
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", transform: `translateY(${y}px)`, opacity: out }}>
       <div style={{ fontFamily: BIG, fontSize: size, color, letterSpacing: 4, transform: `scale(${s}) rotate(${rot}deg)`, WebkitTextStroke: "18px #0b0d14", paintOrder: "stroke fill", filter: "drop-shadow(0 12px 0 rgba(0,0,0,0.6))" }}>{text}</div>
     </AbsoluteFill>
   );
