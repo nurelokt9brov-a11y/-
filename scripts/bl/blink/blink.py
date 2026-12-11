@@ -211,6 +211,8 @@ class Eye(Shot):
         for o in bpy.data.objects:
             if o.type == "LIGHT":
                 o.visible_camera = False
+                if o.data.type == "AREA":
+                    o.data.shape = "DISK"  # round catchlights instead of square ones
         self.e = EB.Eyeball((0, 0, 1.25))
 
     def frame(self, t, cam):

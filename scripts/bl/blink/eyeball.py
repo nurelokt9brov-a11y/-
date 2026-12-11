@@ -333,24 +333,31 @@ class Eyeball:
 
         def mesh(bm):
             # half shell covering the front (y<0) of the eye; its free edge lies on z=0 plane... rotated so edge sweeps
-            bmesh.ops.create_uvsphere(bm, u_segments=96, v_segments=48, radius=rr)
-            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.001], context="VERTS")
-            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > rr * 0.35], context="VERTS")
+            bmesh.ops.create_uvsphere(bm, u_segments=192, v_segments=96, radius=rr)
+            # clean planar cuts (deleting verts leaves a staircase edge)
+            g = bm.verts[:] + bm.edges[:] + bm.faces[:]
+            bmesh.ops.bisect_plane(bm, geom=g, plane_co=(0, 0, 0), plane_no=(0, 0, -1), clear_outer=True)
+            g = bm.verts[:] + bm.edges[:] + bm.faces[:]
+            bmesh.ops.bisect_plane(bm, geom=g, plane_co=(0, rr * 0.35, 0), plane_no=(0, 1, 0), clear_outer=True)
         self.lid = self._obj("lid", mesh, m)
         sol = self.lid.modifiers.new("sol", "SOLIDIFY")
         sol.thickness = 0.07
+        sol.offset = 1.0  # grow outward so the inner face never cuts the cornea (jagged edges)
         bev = self.lid.modifiers.new("bev", "BEVEL")
         bev.width = 0.02
         bev.segments = 3
         bev.limit_method = "ANGLE"
         # lower lid: fixed, covers the bottom
         def mesh2(bm):
-            bmesh.ops.create_uvsphere(bm, u_segments=96, v_segments=48, radius=rr)
-            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > -r * 0.62], context="VERTS")
-            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > rr * 0.35], context="VERTS")
+            bmesh.ops.create_uvsphere(bm, u_segments=192, v_segments=96, radius=rr)
+            g = bm.verts[:] + bm.edges[:] + bm.faces[:]
+            bmesh.ops.bisect_plane(bm, geom=g, plane_co=(0, 0, -r * 0.62), plane_no=(0, 0, 1), clear_outer=True)
+            g = bm.verts[:] + bm.edges[:] + bm.faces[:]
+            bmesh.ops.bisect_plane(bm, geom=g, plane_co=(0, rr * 0.35, 0), plane_no=(0, 1, 0), clear_outer=True)
         self.lid2 = self._obj("lid2", mesh2, m)
         sol = self.lid2.modifiers.new("sol", "SOLIDIFY")
         sol.thickness = 0.07
+        sol.offset = 1.0
         self.set_lid(0.0)
 
     def set_lid(self, closed):
