@@ -39,3 +39,12 @@ Character refs: HERO (Turtle), DAX, DRIVER, COACH. File names: 1-1.png … 7-11.
 7-5 passing runners on trail (HERO) · 7-6 favorite struggling on hill (no ref) · 7-7 hero climbs, memory of night road in sky (HERO)
 7-8 breaks finish tape (HERO) · 7-9 Dax on crutches cheering (DAX) · 7-10 bus driver thumbs up in rain → "HONK HONK" (DRIVER)
 7-11 Dax and hero walk together, smiling, sunset, rainbow (HERO)
+
+## REDUCED LIST (33 shots, to fit free Leonardo tokens; dropped shots = zoom/crop reuse)
+P1: 1-1, 1-3, 1-4, 1-5  (1-2 → zoom of 1-1)
+P2: 2-1, 2-2, 2-4, 2-6, 2-7  (2-3 → crop of 2-2; 2-5 → crop of 2-6)
+P3: 3-2, 3-3, 3-4, 3-6  (3-1 → crop of 3-2; 3-5 → overlay on 3-6)
+P4: 4-1, 4-2, 4-4, 4-5  (4-3, 4-6, 4-7 → reuse 4-1/4-2 with effects)
+P5: 5-1, 5-3, 5-4, 5-6, 5-7  (5-2 → crop of 5-3; 5-5 → reuse 3-4)
+P6: 6-1, 6-3, 6-5, 6-7  (6-2, 6-4, 6-6, 6-8 → crops/reuse)
+P7: 7-1, 7-3, 7-5, 7-7, 7-8, 7-9, 7-10  (7-2 → 6-1 crop; 7-4 → 1-1; 7-6 → 1-3; 7-11 → 7-9)
