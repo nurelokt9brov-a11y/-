@@ -54,6 +54,9 @@ class Leo(Shot):
             sc.cycles.caustics_reflective = False
             sc.cycles.caustics_refractive = False
             sc.cycles.blur_glossy = 1.0
+        # the scene sun is nearly a point (3 deg): in face close-ups it draws hard hair/collar shadow bands
+        # across the face, so every shot after the full-body intro uses a soft 25 deg sun
+        self.suns = [o for o in bpy.data.objects if o.type == "LIGHT" and o.data.type == "SUN"]
         self.h, self.body, self.rig, self.eye = L.make_leo()
         self.look = L.EyeLook(self.eye)
         self.tears = L.Tears(self.body, self.eye)
@@ -69,6 +72,8 @@ class Leo(Shot):
 
     def frame(self, t, cam):
         self.hide_props()
+        for o in self.suns:
+            o.data.angle = math.radians(3 if t < 3.1 else 25)
         self.tears.update(t, 0, 99)
         if t < 3.1:
             return self.intro(t, cam)
