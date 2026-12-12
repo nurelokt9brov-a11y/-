@@ -37,7 +37,7 @@ type Shot = { a: number; b: number; s: Scene; cam: (u: number, t: number) => { p
 const LD = L("dax/race"), LM = L("mira/marathon"), LH = L("hero/sleep"), LS = L("mira/slow");
 const SHOTS: Shot[] = [
   { a: -1, b: A(6.2), s: "out", cam: (u, t) => ({ pos: V(-6 + t * 0.9 + 0.5, 1.4, 4.2), tgt: V(-6 + t * 0.9 + 1.5, 1.0, -0.2), fov: 42 }) },
-  { a: A(6.2), b: A(9.6), s: "door", cam: (u) => ({ pos: V(1.9 - u * 0.3, 1.35, 0.5 - u * 0.2), tgt: V(-0.1, 1.15, -1.2), fov: 46 }) },
+  { a: A(6.2), b: A(9.6), s: "door", cam: (u) => ({ pos: V(1.9 - u * 0.3, 1.35, 0.5 - u * 0.2), tgt: V(-0.1, 1.0, -0.8), fov: 46 }) },
   { a: A(9.6), b: A(11.9), s: "pencil", cam: (u) => ({ pos: V(0.25, 0.55 - u * 0.1, 0.9 - u * 0.15), tgt: V(0, 0.08, 0), fov: 34 }) },
   { a: A(11.9), b: A(14.1), s: "juice", cam: (u) => ({ pos: V(1.9, 0.7, 1.9), tgt: V(0.4, 1.6, -0.2), fov: 52, roll: -0.05 }) },
   { a: A(14.1), b: A(18.1), s: "slow", cam: (u) => ({ pos: V(3.6 - u * 0.4, 1.45, 0.7), tgt: V(0, 1.25, 0.3), fov: 42 }) },
@@ -80,7 +80,7 @@ const World: React.FC<{ s: Scene; t: number; f: number }> = ({ s, t, f }) => {
     const pull = ip(t, [A(7.85), A(8.3)], [0, 1], Easing.out(Easing.back(2)));
     return (<><Lights bg="#efe6d2" /><Hallway door />
       <DoorSlab p={[0.55 * (1 - pull) + 0.35 * pull, 1.2 + pull * 0.05, -1.86 + pull * 1.1]} r={[0, -pull * 0.5, pull * 0.12]} />
-      <Char3 pose={{ rSh: [-1.0 - pull * 0.3, 0, -0.1], rEl: 0.6, lSh: [-1.2, 0, 0.1], lEl: 0.4, blink: pull > 0.5 ? -0.45 : 0, mouth: pull > 0.5 ? 1.8 : 0, headX: -0.05 }} look={KIDS} position={[-0.25, 0, -0.35 + pull * 0.35]} rotationY={Math.PI - 0.3 + pull * 0.6} scale={0.62} t={f} />
+      <Char3 pose={{ rSh: [-1.0 - pull * 0.3, 0, -0.1], rEl: 0.6, lSh: [-1.2, 0, 0.1], lEl: 0.4, blink: pull > 0.5 ? -0.45 : 0, mouth: pull > 0.5 ? 1.8 : 0, headX: -0.05 }} look={KIDS} position={[-0.25, 0, -0.35 + pull * 0.35]} rotationY={Math.PI - 0.9 - pull * 0.8} scale={0.62} t={f} />
     </>);
   }
   if (s === "pencil") return (<><Lights bg="#efe6d2" /><DeskPencil snap={t < A(10.3) ? -1 : ip(t, [A(10.3), A(11.6)], [0.001, 1])} /></>);
@@ -144,7 +144,7 @@ const World: React.FC<{ s: Scene; t: number; f: number }> = ({ s, t, f }) => {
     <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[30, 30]} /><meshStandardMaterial color="#14161c" /></mesh>
     <Machine spin={f * 0.05} red={0} />
     {[-2.2, 2.2, 0].map((x, i) => <Char3 key={i} pose={{ lSh: [0, 0, 0.1], rSh: [0, 0, -0.1], headX: -0.1 }} look={SUIT3} position={[x, 0, i === 2 ? 2.4 : 1.4]} rotationY={i === 2 ? Math.PI : x > 0 ? -2.3 : 2.3} scale={1} t={f} />)}</>);
-  if (s === "draw") return (<><Lights bg="#5a3c28" sun={0.9} /><pointLight position={[0.5, 1.5, 0.5]} intensity={0.8} /><Sketchbook reveal={ip(t, [A(46.2), A(50.4)], [0, 1])} /></>);
+  if (s === "draw") return (<><Lights bg="#5a3c28" sun={0.9} /><pointLight position={[0.5, 1.5, 0.5]} intensity={0.8} /><Sketchbook reveal={ip(t, [A(46.1), A(48.4)], [0, 1], Easing.inOut(Easing.sin))} /></>);
   if (s === "pillow" || s === "flat") {
     const slide = ip(t, [A(51.2), A(52.6)], [0, 1], Easing.inOut(Easing.sin));
     const turn = ip(t, [A(53.5), A(54.6)], [0, 1], Easing.out(Easing.back(1.4)));

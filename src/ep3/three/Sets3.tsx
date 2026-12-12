@@ -4,13 +4,13 @@ import { std, B, RB, rng } from "./Scene2";
 import { Char3, Look3 } from "./Char3";
 import { Pose } from "./Char2";
 
-const mk = (w: number, h: number, draw: (x: CanvasRenderingContext2D) => void, rep?: [number, number]) => {
+export const mk = (w: number, h: number, draw: (x: CanvasRenderingContext2D) => void, rep?: [number, number]) => {
   const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")!);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); }
   return t;
 };
-const tiles = (a: string, b: string, n = 8) => (x: CanvasRenderingContext2D) => { const s = 512 / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? a : b; x.fillRect(i * s, j * s, s, s); } };
+export const tiles = (a: string, b: string, n = 8) => (x: CanvasRenderingContext2D) => { const s = 512 / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? a : b; x.fillRect(i * s, j * s, s, s); } };
 
 export const EXTRAS: Look3[] = [
   { skin: "#e8bf9a", pants: "#2f4f7a", shirt: "#e63946", sleeves: true, hair: "spiky", hairColor: "#3b2416", shoes: "#eee" },
@@ -194,7 +194,7 @@ export const slothDrawing = () => mk(1024, 1024, (x) => {
 });
 
 export const Sketchbook: React.FC<{ reveal: number; pen?: boolean }> = ({ reveal, pen = true }) => {
-  const m = useMemo(() => ({ desk: std({ color: "#7a5236", roughness: 0.6 }), page: std({ color: "#fbfaf4", roughness: 0.9 }), draw: new THREE.MeshStandardMaterial({ map: slothDrawing(), roughness: 0.9 }), cover: std({ color: "#1b1830" }), penM: std({ color: "#15121c", roughness: 0.3 }), ink: std({ color: "#2a2a3a" }) }), []);
+  const m = useMemo(() => ({ desk: std({ color: "#7a5236", roughness: 0.6 }), page: std({ color: "#ece6d6", roughness: 0.9 }), draw: new THREE.MeshStandardMaterial({ map: slothDrawing(), roughness: 0.9 }), cover: std({ color: "#1b1830" }), penM: std({ color: "#15121c", roughness: 0.3 }), ink: std({ color: "#2a2a3a" }) }), []);
   const W = 1.0, x0 = 0.55 - W / 2;
   return (
     <group>
