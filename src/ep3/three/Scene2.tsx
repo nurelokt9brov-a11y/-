@@ -190,13 +190,19 @@ const clip = (poly: THREE.Vector2[], px: number, pz: number, nx: number, nz: num
   }
   return out;
 };
+let OUTLINE: THREE.Vector2[] = [];
 const buildSlabs = (R: number) => {
   const r = rng(31); const seeds: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
   [[6, 0.38], [10, 0.8], [14, 1.25], [18, 1.7]].forEach(([n, rad]) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + r() * 0.5; const rr = rad * (0.85 + r() * 0.3); seeds.push(new THREE.Vector2(Math.cos(a) * rr, Math.sin(a) * rr)); } });
-  const circle = Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * Math.PI * 2; const rr = R * (0.92 + r() * 0.12); return new THREE.Vector2(Math.cos(a) * rr, Math.sin(a) * rr); });
+  const ph = [r() * 6, r() * 6, r() * 6];
+  const circle = Array.from({ length: 64 }, (_, i) => { const a = (i / 64) * Math.PI * 2;
+    const rr = R * (0.78 + 0.22 * Math.sin(a * 2 + ph[0]) * 0.8 + 0.12 * Math.sin(a * 5 + ph[1]) + 0.07 * Math.sin(a * 9 + ph[2]) + (r() - 0.5) * 0.12) * (1 + 0.25 * Math.cos(a));
+    return new THREE.Vector2(Math.cos(a) * rr, Math.sin(a) * rr); });
+  OUTLINE = circle;
   return seeds.map((s, i) => {
     let poly = circle.slice();
     seeds.forEach((o, j) => { if (i === j) return; const mx = (s.x + o.x) / 2, mz = (s.y + o.y) / 2; poly = clip(poly, mx, mz, o.x - s.x, o.y - s.y); });
+    if (poly.length < 3) return null;
     // shrink toward centroid for gaps
     const c = poly.reduce((acc, v) => acc.add(v), new THREE.Vector2()).multiplyScalar(1 / Math.max(1, poly.length));
     const shrunk = poly.map((v) => c.clone().add(v.clone().sub(c).multiplyScalar(0.93)));
@@ -204,12 +210,13 @@ const buildSlabs = (R: number) => {
     const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.09, bevelEnabled: false });
     geo.rotateX(-Math.PI / 2); geo.translate(0, -0.09, 0);
     return { geo, edges: new THREE.EdgesGeometry(geo, 30), c, d: c.length(), rnd: r() };
-  }).filter((s) => s.d < R * 1.05);
+  }).filter((s): s is NonNullable<typeof s> => !!s && s.d < R * 1.3);
 };
 
 const Cracks: React.FC<{ p: number; age: number }> = ({ p, age }) => {
   const R = 1.9;
   const slabs = useMemo(() => buildSlabs(R), []);
+  const pitGeo = useMemo(() => { const g = new THREE.ShapeGeometry(new THREE.Shape(OUTLINE.map((v) => new THREE.Vector2(v.x * 1.03, -v.y * 1.03)))); g.rotateX(-Math.PI / 2); return g; }, [slabs]);
   const segs = useMemo(buildCracks, []);
   const growDist = p * 3.4;
   const crackG = useMemo(() => stripGeo(segs, growDist, 0), [segs, Math.round(growDist * 40)]);
@@ -232,8 +239,8 @@ const Cracks: React.FC<{ p: number; age: number }> = ({ p, age }) => {
     <group position={[0.3, 0, 0.35]}>
       {p > 0 && <>
         {/* dark pit + purple glow seen through the gaps */}
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} material={mats.pit}><circleGeometry args={[R * 1.02, 48]} /></mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]} material={mats.glow}><circleGeometry args={[0.7, 32]} /></mesh>
+        <mesh geometry={pitGeo} position={[0, 0.002, 0]} material={mats.pit} />
+        <mesh geometry={pitGeo} position={[0, 0.003, 0]} scale={[0.4, 1, 0.4]} material={mats.glow} />
         {slabs.map((s, i) => {
           const dn = s.d / R; // 0 center .. 1 rim
           const sink = dn < 0.3 ? -0.14 : 0;
