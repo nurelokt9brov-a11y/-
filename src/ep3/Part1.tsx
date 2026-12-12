@@ -83,7 +83,7 @@ const SHOTS: Shot[] = [
   { a: 46.0, b: 60, scene: "gym", cam: (u) => ({ pos: V(0.4, 2.2 + u * 3.0, 4.0 + u * 9), tgt: V(0.3, 2.2 + u * 2, -3), fov: 50 }) },
 ];
 
-const GymWorld: React.FC<{ t: number; f: number }> = ({ t, f }) => {
+const GymWorld: React.FC<{ t: number; f: number; thumb?: boolean }> = ({ t, f, thumb }) => {
   const ty = trussY(t), tz = trussZ(t);
   const lookUp = ip(t, [9.2, 10.2], [0, 1]) * ip(t, [46, 47.5], [1, 0.6]);
   const panic = ip(t, [13.4, 14.2, CATCH, CATCH + 2], [0, 1, 1, 0.2]);
@@ -105,12 +105,12 @@ const GymWorld: React.FC<{ t: number; f: number }> = ({ t, f }) => {
       <spotLight position={[2, 6, 5]} angle={0.5} penumbra={0.9} intensity={30} distance={18} color="#ffffff" target-position={[0.4, 1.4, -1.8]} />
       {[-14, -5, 5, 14].map((x) => <pointLight key={x} position={[x, 17, -4]} intensity={14} distance={34} color="#ffe9c4" />)}
       <group scale={WS}><GymRoom /></group>
-      <group position={[TX, 0, tz]}><Truss y={ty} tilt={tilt} lightsOn={flick} dent={t > CATCH ? 0.6 : 0} top={19.6} /></group>
+      <group position={[TX, 0, tz]}><Truss y={ty + (thumb ? 0.3 : 0)} tilt={tilt} lightsOn={flick} dent={t > CATCH ? 0.6 : 0} top={19.6} /></group>
       <Sparks age={t - 2.0} at={[TX - 3.3, 17.3, TZ]} n={70} />
       <Sparks age={t - 2.35} at={[TX + 3.3, 17.3, TZ]} n={70} />
       {[-3, -2, -1.1, 1.1, 2, 3].map((x, i) => <Sparks key={i} age={t - (5.7 + i * 0.37)} at={[TX + x, ty - 0.1, tz + 0.46]} n={24} />)}
       <group scale={WS}><Crowd lookUp={lookUp} panic={panic} phones={phones} t={t} skipNear={skipNear} /></group>
-      <Char3 pose={heroPose(t)} look={HERO3_SCHOOL} t={f} position={HERO_P} rotationY={0} />
+      <Char3 pose={thumb ? { ...HOLD, headX: -0.05, lookY: 0.1, strain: 1, mouth: 1, blink: 0.15 } : heroPose(t)} look={HERO3_SCHOOL} t={f} position={HERO_P} rotationY={0} />
       <Char3 pose={mira} look={MIRA3} t={f} position={MIRA_P} rotationY={0.45} scale={0.86} />
       <Char3 pose={dax} look={DAX3} t={f} position={DAX_P} rotationY={-0.9} />
       {t > CATCH - 0.05 && (
@@ -242,6 +242,26 @@ const ColdText: React.FC<{ f: number }> = ({ f }) => {
     <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", flexDirection: "column", gap: 0 }}>
       <div style={{ ...st, fontSize: 230, color: "#ffe02e", transform: `scale(${a}) rotate(-4deg)` }}>2 TONS.</div>
       {f >= 6 && <div style={{ ...st, fontSize: 200, color: "#ffffff", transform: `scale(${b}) rotate(3deg)` }}>ONE HAND.</div>}
+    </AbsoluteFill>
+  );
+};
+
+// clean hero shot for the episode thumbnail (no captions / effects)
+export const Ep3Thumb: React.FC = () => {
+  const { width, height } = useVideoConfig();
+  const t = CATCH + 1.6;
+  return (
+    <AbsoluteFill style={{ background: "#000" }}>
+      <ThreeCanvas width={width} height={height} shadows gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }} camera={{ fov: 45, near: 0.03, far: 120 }}>
+        <Env />
+        <Cam pos={V(1.0, 1.05, 1.5)} tgt={V(0.0, 2.1, -1.6)} fov={44} roll={-0.05} />
+        <GymWorld t={t} f={600} thumb />
+        <EffectComposer multisampling={4}>
+          <N8AO aoRadius={0.5} intensity={1.6} distanceFalloff={0.6} />
+          <Bloom intensity={0.8} luminanceThreshold={0.8} luminanceSmoothing={0.2} mipmapBlur />
+          <Vignette eskil={false} offset={0.25} darkness={0.6} />
+        </EffectComposer>
+      </ThreeCanvas>
     </AbsoluteFill>
   );
 };

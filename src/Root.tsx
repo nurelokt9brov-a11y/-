@@ -27,7 +27,7 @@ import { Ep3Teaser } from "./ep3/Teaser";
 import { Ep3Test3D } from "./ep3/three/TestScene";
 import { Ep3Scene2 } from "./ep3/three/Scene2";
 import { Ep3Turn } from "./ep3/three/Turn";
-import { Ep3Part1, P1_FRAMES } from "./ep3/Part1";
+import { Ep3Part1, P1_FRAMES, Ep3Thumb } from "./ep3/Part1";
 import { Ep3Cast, Ep3Mira } from "./ep3/three/Cast";
 import { Ep3Part2, P2_FRAMES } from "./ep3/Part2";
 import { Ep3Part3, P3_FRAMES } from "./ep3/Part3";
@@ -73,6 +73,7 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="Ep3Scene2" component={Ep3Scene2} durationInFrames={150} fps={30} width={1920} height={1080} />
   <Composition id="Ep3Turn" component={Ep3Turn} durationInFrames={10} fps={30} width={1080} height={1080} />
   <Composition id="Ep3Part1" component={Ep3Part1} durationInFrames={P1_FRAMES} fps={30} width={1920} height={1080} />
+  <Composition id="Ep3Thumb" component={Ep3Thumb} durationInFrames={1} fps={30} width={1920} height={1080} />
   <Composition id="Ep3Part2" component={Ep3Part2} durationInFrames={P2_FRAMES} fps={30} width={1920} height={1080} />
   <Composition id="Ep3Part3" component={Ep3Part3} durationInFrames={P3_FRAMES} fps={30} width={1920} height={1080} />
   <Composition id="Ep3Part4" component={Ep3Part4} durationInFrames={P4_FRAMES} fps={30} width={1920} height={1080} />
