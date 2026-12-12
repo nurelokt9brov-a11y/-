@@ -33,13 +33,19 @@ const O: React.FC<{ g: THREE.BufferGeometry; m: THREE.Material; p?: [number, num
   );
 };
 
-export type Look3 = { skin: string; pants: string; band?: string; shoes?: string; shirt?: string; shirtless?: boolean; hair?: "bob" | "buzz" | "spiky" | "none"; hairColor?: string; sleeves?: boolean };
+export type Look3 = { skin: string; pants: string; band?: string; shoes?: string; shirt?: string; shirtless?: boolean; hair?: "bob" | "buzz" | "spiky" | "none" | "grandpa"; hairColor?: string; sleeves?: boolean; glasses?: boolean; mustache?: string; browColor?: string; helmet?: "space" | "pilot"; coat?: string };
 export const HERO3: Look3 = { skin: "#eceaf4", pants: "#6f7282", band: "#c8323c", shirtless: true };
 export const HERO3_SCHOOL: Look3 = { skin: "#eceaf4", pants: "#3b3f52", band: "#c8323c", shirt: "#8e96a8" };
 export const MIRA3: Look3 = { skin: "#f3e6dc", pants: "#1f2030", shirt: "#2f6b4f", sleeves: true, hair: "bob", hairColor: "#16121c", shoes: "#e8e8ee" };
+export const KID3: Look3 = { skin: "#eceaf4", pants: "#3d5a99", shirt: "#7d9be0", sleeves: true, shoes: "#eceaf4" };
+export const GRANDPA3: Look3 = { skin: "#f0dccb", pants: "#6f7480", shirt: "#8a5a3a", sleeves: true, hair: "grandpa", hairColor: "#f4f4f4", glasses: true, mustache: "#f4f4f4", browColor: "#f4f4f4", shoes: "#5a3a2a" };
+export const DOCTOR3: Look3 = { skin: "#c99a74", pants: "#3a4a6a", shirt: "#f4f6fa", sleeves: true, hair: "buzz", hairColor: "#222", glasses: true, shoes: "#222" };
+export const MAN3: Look3 = { skin: "#e8bf9a", pants: "#2f4f7a", shirt: "#d98a2b", sleeves: true, hair: "buzz", hairColor: "#5a3a22", mustache: "#5a3a22", shoes: "#3a2a1a" };
+export const ASTRO3: Look3 = { skin: "#eceaf4", pants: "#f2f2f4", shirt: "#f2f2f4", sleeves: true, shoes: "#d0d0d8", helmet: "space" };
+export const PILOT3: Look3 = { skin: "#e8bf9a", pants: "#5b6b3a", shirt: "#5b6b3a", sleeves: true, shoes: "#2a2a2a", helmet: "pilot" };
 export const DAX3: Look3 = { skin: "#c99a74", pants: "#b3202c", shirt: "#d62d3a", sleeves: true, hair: "buzz", hairColor: "#141014", shoes: "#f2f2f2" };
 
-export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, number, number]; rotationY?: number; scale?: number; t?: number; prop?: "phone" }> = ({ pose, look, position = [0, 0, 0], rotationY = 0, scale = 1, t = 0, prop }) => {
+export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, number, number]; rotationY?: number; scale?: number; t?: number; prop?: "phone" | "brush" }> = ({ pose, look, position = [0, 0, 0], rotationY = 0, scale = 1, t = 0, prop }) => {
   const G = useMemo(() => ({
     head: new THREE.SphereGeometry(0.42, 48, 40),
     neck: new THREE.CylinderGeometry(0.055, 0.065, 0.16, 16),
@@ -68,12 +74,24 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
     fringe: new THREE.SphereGeometry(0.462, 32, 16, Math.PI * 0.14, Math.PI * 0.72, Math.PI * 0.08, Math.PI * 0.22),
     spike: new THREE.ConeGeometry(0.11, 0.3, 8),
     phone: new THREE.BoxGeometry(0.11, 0.2, 0.015),
+    tuft: new THREE.SphereGeometry(0.16, 16, 12),
+    lens: new THREE.TorusGeometry(0.085, 0.012, 8, 28),
+    bridge: new THREE.BoxGeometry(0.07, 0.012, 0.012),
+    stache: new THREE.CapsuleGeometry(0.035, 0.14, 4, 10),
+    bubble: new THREE.SphereGeometry(0.56, 40, 30),
+    ring: new THREE.TorusGeometry(0.3, 0.05, 10, 32),
+    pilot: new THREE.SphereGeometry(0.47, 40, 30, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    visor: new THREE.SphereGeometry(0.49, 32, 16, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.3, Math.PI * 0.18),
+    mask: new THREE.CapsuleGeometry(0.09, 0.06, 6, 12),
     screen: new THREE.PlaneGeometry(0.095, 0.17),
   }), []);
   const M = useMemo(() => ({
     skin: toon(look.skin), pants: toon(look.pants), band: toon(look.band ?? "#c8323c", { side: THREE.DoubleSide }), shirt: toon(look.shirt ?? "#9aa0ad"),
     torso: toon(look.skin, absTex ? { map: absTex } : {}), shoes: toon(look.shoes ?? look.skin),
     hair: toon(look.hairColor ?? "#1d1820", { side: THREE.DoubleSide }), phone: toon("#22222a"), screen: new THREE.MeshBasicMaterial({ color: "#9fd0ff" }),
+    stache: toon(look.mustache ?? "#eee"), brow: new THREE.MeshBasicMaterial({ color: look.browColor ?? "#15121c", side: THREE.DoubleSide }),
+    glass: new THREE.MeshPhysicalMaterial({ color: "#ddeeff", transparent: true, opacity: 0.18, roughness: 0, metalness: 0, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }),
+    helm: toon(look.helmet === "pilot" ? "#5b6b3a" : "#f2f2f4"), visor: new THREE.MeshStandardMaterial({ color: "#1a2a3a", metalness: 0.9, roughness: 0.15 }),
   }), [look]);
   const P = { ...DEF, ...pose } as Required<Pose>;
   const s = P.strain;
@@ -88,6 +106,7 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
           <group position={[0, -0.36, 0]}>
             <O g={G.hand} m={M.skin} s={[0.85, 1.1, 0.7]} />
             <O g={G.thumb} m={M.skin} p={[-0.055 * side, 0.01, 0.03]} r={[0, 0, 0.6 * side]} />
+            {prop === "brush" && side === -1 && <group position={[0, -0.02, 0.05]} rotation={[1.3, 0, 0]}><mesh geometry={G.phone} material={M.screen} scale={[0.25, 1.1, 1]} /><mesh geometry={G.phone} material={TEETH} position={[0, 0.12, 0.012]} scale={[0.3, 0.18, 2]} /></group>}
             {prop === "phone" && side === -1 && <group position={[0, -0.05, 0.07]} rotation={[-0.3, 0, 0]}><mesh geometry={G.phone} material={M.phone} /><mesh geometry={G.screen} material={M.screen} position={[0, 0, -0.009]} rotation={[0, Math.PI, 0]} /></group>}
           </group>
         </group>
@@ -124,7 +143,8 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
               <group key={sd} position={[0.13 * sd, 0.02, 0.398]} rotation={[0, 0.32 * sd, 0]}>
                 <mesh geometry={G.eye} material={INKF} scale={[0.75 + P.lookX * 0.05, 1.25 * (1 - lid * 0.55), 1]} position={[P.lookX * 0.015, P.lookY * 0.01 - lid * 0.02, 0]} />
                 <mesh geometry={G.lid} material={INKF} position={[0, 0.06 - lid * 0.05, 0.002]} rotation={[0, 0, -sd * (0.05 + s * 0.3)]} />
-                <mesh geometry={G.brow} material={INKF} position={[0, 0.14 - s * 0.03, 0.0]} rotation={[0, 0, sd * (0.15 + s * 0.45)]} />
+                <mesh geometry={G.brow} material={look.browColor ? M.brow : INKF} position={[0, 0.14 - s * 0.03, look.browColor ? 0.004 : 0.0]} scale={look.browColor ? [1.25, 2.2, 1] : [1, 1, 1]} rotation={[0, 0, sd * (0.15 + s * 0.45)]} />
+                {look.glasses && <mesh geometry={G.lens} material={INKF} position={[0, 0.0, 0.03]} />}
               </group>
             ))}
             <group position={[0, -0.425 * Math.sin(0.4), 0.425 * Math.cos(0.4)]} rotation={[0.4, 0, 0]}>
@@ -140,6 +160,19 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
                 </group>
               )}
             </group>
+            {look.glasses && <mesh geometry={G.bridge} material={INKF} position={[0, 0.03, 0.44]} />}
+            {look.mustache && <group position={[0, -0.12, 0.395]} rotation={[0.3, 0, 0]}>{[1, -1].map((sd) => <O key={sd} g={G.stache} m={M.stache} p={[0.065 * sd, 0, 0]} r={[0, 0, sd * 1.25]} w={0.008} />)}</group>}
+            {look.hair === "grandpa" && [1, -1].map((sd) => <O key={sd} g={G.tuft} m={M.hair} p={[0.36 * sd, 0.02, -0.12]} s={[0.7, 1.1, 1.3]} w={0.01} />)}
+            {look.hair === "grandpa" && <O g={G.tuft} m={M.hair} p={[0, -0.02, -0.36]} s={[1.6, 0.9, 0.7]} w={0.01} />}
+            {look.helmet === "space" && <>
+              <mesh geometry={G.bubble} material={M.glass} />
+              <O g={G.ring} m={M.helm} p={[0, -0.42, 0]} r={[Math.PI / 2, 0, 0]} />
+            </>}
+            {look.helmet === "pilot" && <>
+              <O g={G.pilot} m={M.helm} r={[-0.25, 0, 0]} w={0.012} />
+              <mesh geometry={G.visor} material={M.visor} rotation={[-0.25, 0, 0]} />
+              <O g={G.mask} m={M.helm} p={[0, -0.2, 0.38]} r={[0, 0, Math.PI / 2]} w={0.01} />
+            </>}
             {look.hair === "buzz" && <O g={G.hairCap} m={M.hair} r={[-0.5, 0, 0]} w={0.012} />}
             {look.hair === "bob" && <>
               <O g={G.bobCap} m={M.hair} w={0.012} />
