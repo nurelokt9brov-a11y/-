@@ -6,7 +6,7 @@ FPS = 24
 IN, OUT = sys.argv[1:3]
 os.makedirs(OUT, exist_ok=True)
 font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-Bold.otf", 70)
-BADGES = [(9.18, 12.7, "DAY 1"), (12.78, 19.1, "DAY 2"), (19.16, 25.9, "DAY 3"), (26.02, 29.75, "DAY 5"), (29.8, 33.0, "DAY 7")]
+BADGES = [(9.18, 12.7, "DAY 1"), (12.78, 16.45, "DAY 2"), (19.16, 22.0, "DAY 3"), (23.7, 25.9, "DAY 3"), (26.02, 29.75, "DAY 5"), (29.8, 33.0, "DAY 7")]
 BG = (154, 215, 248, 255)
 _c = {}
 
