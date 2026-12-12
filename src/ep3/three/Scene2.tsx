@@ -11,12 +11,12 @@ import { Char3, HERO3 } from "./Char3";
 import * as T from "./tex";
 import { Billboard } from "@react-three/drei";
 
-const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.7, ...o });
-const B: React.FC<{ s: [number, number, number]; p: [number, number, number]; r?: [number, number, number]; m: THREE.Material }> = ({ s, p, r, m }) => {
+export const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.7, ...o });
+export const B: React.FC<{ s: [number, number, number]; p: [number, number, number]; r?: [number, number, number]; m: THREE.Material }> = ({ s, p, r, m }) => {
   const g = useMemo(() => new THREE.BoxGeometry(...s), [s.join()]);
   return <mesh geometry={g} material={m} position={p} rotation={r} castShadow receiveShadow />;
 };
-const RB: React.FC<{ s: [number, number, number]; p: [number, number, number]; r?: [number, number, number]; m: THREE.Material; rad?: number }> = ({ s, p, r, m, rad = 0.05 }) => {
+export const RB: React.FC<{ s: [number, number, number]; p: [number, number, number]; r?: [number, number, number]; m: THREE.Material; rad?: number }> = ({ s, p, r, m, rad = 0.05 }) => {
   // rounded box via capsule-ish extrude
   const g = useMemo(() => {
     const [w, h, d] = s; const sh = new THREE.Shape(); const x = -w / 2, y = -h / 2, rr = Math.min(rad, w / 2, h / 2);
@@ -27,7 +27,7 @@ const RB: React.FC<{ s: [number, number, number]; p: [number, number, number]; r
   return <mesh geometry={g} material={m} position={p} rotation={r} castShadow receiveShadow />;
 };
 
-const Env: React.FC = () => {
+export const Env: React.FC = () => {
   const { gl, scene } = useThree();
   useMemo(() => {
     const pm = new THREE.PMREMGenerator(gl);
@@ -36,14 +36,14 @@ const Env: React.FC = () => {
   }, [gl, scene]);
   return null;
 };
-const Cam: React.FC<{ pos: THREE.Vector3; tgt: THREE.Vector3; fov: number; roll?: number }> = ({ pos, tgt, fov, roll = 0 }) => {
+export const Cam: React.FC<{ pos: THREE.Vector3; tgt: THREE.Vector3; fov: number; roll?: number }> = ({ pos, tgt, fov, roll = 0 }) => {
   const { camera } = useThree();
   const c = camera as THREE.PerspectiveCamera;
   c.position.copy(pos); c.fov = fov; c.updateProjectionMatrix(); c.up.set(Math.sin(roll), Math.cos(roll), 0); c.lookAt(tgt);
   return null;
 };
 
-const Room: React.FC<{ v: number; hit: number }> = ({ v, hit }) => {
+export const Room: React.FC<{ v: number; hit: number }> = ({ v, hit }) => {
   const mats = useMemo(() => ({
     floor: std({ map: T.woodFloor(), roughness: 0.55 }),
     wall: std({ map: T.wallpaper("#3d3a66", "#45427a"), roughness: 0.9 }),
@@ -127,7 +127,7 @@ const Room: React.FC<{ v: number; hit: number }> = ({ v, hit }) => {
   );
 };
 
-const Gauge: React.FC<{ v: number }> = ({ v }) => {
+export const Gauge: React.FC<{ v: number }> = ({ v }) => {
   const face = useMemo(() => T.gaugeFace(), []);
   const ang = ((-130 + 260 * v) * Math.PI) / 180;
   const brass = useMemo(() => std({ color: "#c79a4a", metalness: 0.85, roughness: 0.25 }), []);
@@ -146,7 +146,7 @@ const Gauge: React.FC<{ v: number }> = ({ v }) => {
 };
 
 // --- realistic impact: branching cracks, sunken crater, splintered planks, debris, dust cloud ---
-const rng = (s: number) => () => (s = (s * 9301 + 49297) % 233280) / 233280;
+export const rng = (s: number) => () => (s = (s * 9301 + 49297) % 233280) / 233280;
 const buildCracks = () => {
   const r = rng(7); const segs: { a: THREE.Vector2; b: THREE.Vector2; w: number; d: number }[] = [];
   const grow = (x: number, z: number, ang: number, len: number, w: number, depth: number, dist: number) => {
@@ -174,7 +174,7 @@ const stripGeo = (segs: ReturnType<typeof buildCracks>, grow: number, extra: num
   });
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); return g;
 };
-const smokeTex = (() => { if (typeof document === "undefined") return null; const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d")!;
+export const smokeTex = (() => { if (typeof document === "undefined") return null; const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d")!;
   const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(0.5, "rgba(255,255,255,0.35)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c); })();
 
@@ -213,7 +213,7 @@ const buildSlabs = (R: number) => {
   }).filter((s): s is NonNullable<typeof s> => !!s && s.d < R * 1.3);
 };
 
-const Cracks: React.FC<{ p: number; age: number }> = ({ p, age }) => {
+export const Cracks: React.FC<{ p: number; age: number }> = ({ p, age }) => {
   const R = 1.9;
   const slabs = useMemo(() => buildSlabs(R), []);
   const pitGeo = useMemo(() => { const g = new THREE.ShapeGeometry(new THREE.Shape(OUTLINE.map((v) => new THREE.Vector2(v.x * 1.03, -v.y * 1.03)))); g.rotateX(-Math.PI / 2); return g; }, [slabs]);
@@ -273,7 +273,7 @@ const Cracks: React.FC<{ p: number; age: number }> = ({ p, age }) => {
   );
 };
 
-const Dust: React.FC<{ f: number; on: number }> = ({ f, on }) => {
+export const Dust: React.FC<{ f: number; on: number }> = ({ f, on }) => {
   const pts = useMemo(() => Array.from({ length: 90 }, (_, i) => [((i * 37) % 60) / 10 - 3, ((i * 53) % 35) / 10, ((i * 29) % 40) / 10 - 1.6, 0.5 + (i % 5) * 0.2]), []);
   return (
     <group>

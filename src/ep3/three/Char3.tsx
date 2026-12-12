@@ -33,10 +33,13 @@ const O: React.FC<{ g: THREE.BufferGeometry; m: THREE.Material; p?: [number, num
   );
 };
 
-export type Look3 = { skin: string; pants: string; band: string; shoes?: string; shirt?: string; shirtless?: boolean };
+export type Look3 = { skin: string; pants: string; band?: string; shoes?: string; shirt?: string; shirtless?: boolean; hair?: "bob" | "buzz" | "spiky" | "none"; hairColor?: string; sleeves?: boolean };
 export const HERO3: Look3 = { skin: "#eceaf4", pants: "#6f7282", band: "#c8323c", shirtless: true };
+export const HERO3_SCHOOL: Look3 = { skin: "#eceaf4", pants: "#3b3f52", band: "#c8323c", shirt: "#8e96a8" };
+export const MIRA3: Look3 = { skin: "#f3e6dc", pants: "#1f2030", shirt: "#2f6b4f", sleeves: true, hair: "bob", hairColor: "#16121c", shoes: "#e8e8ee" };
+export const DAX3: Look3 = { skin: "#c99a74", pants: "#b3202c", shirt: "#d62d3a", sleeves: true, hair: "buzz", hairColor: "#141014", shoes: "#f2f2f2" };
 
-export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, number, number]; rotationY?: number; scale?: number; t?: number }> = ({ pose, look, position = [0, 0, 0], rotationY = 0, scale = 1, t = 0 }) => {
+export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, number, number]; rotationY?: number; scale?: number; t?: number; prop?: "phone" }> = ({ pose, look, position = [0, 0, 0], rotationY = 0, scale = 1, t = 0, prop }) => {
   const G = useMemo(() => ({
     head: new THREE.SphereGeometry(0.42, 48, 40),
     neck: new THREE.CylinderGeometry(0.055, 0.065, 0.16, 16),
@@ -60,10 +63,17 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
     tail: new THREE.PlaneGeometry(0.07, 0.3, 1, 6),
     knot: new THREE.SphereGeometry(0.045, 12, 10),
     wrist: new THREE.CylinderGeometry(0.062, 0.062, 0.07, 16),
+    hairCap: new THREE.SphereGeometry(0.445, 40, 30, 0, Math.PI * 2, 0, Math.PI * 0.5),
+    bobCap: new THREE.SphereGeometry(0.46, 40, 30, Math.PI * 0.15, Math.PI * 1.7, 0, Math.PI * 0.72),
+    fringe: new THREE.SphereGeometry(0.455, 32, 16, -Math.PI * 0.36, Math.PI * 0.72, Math.PI * 0.18, Math.PI * 0.2),
+    spike: new THREE.ConeGeometry(0.11, 0.3, 8),
+    phone: new THREE.BoxGeometry(0.11, 0.2, 0.015),
+    screen: new THREE.PlaneGeometry(0.095, 0.17),
   }), []);
   const M = useMemo(() => ({
-    skin: toon(look.skin), pants: toon(look.pants), band: toon(look.band, { side: THREE.DoubleSide }), shirt: toon(look.shirt ?? "#9aa0ad"),
+    skin: toon(look.skin), pants: toon(look.pants), band: toon(look.band ?? "#c8323c", { side: THREE.DoubleSide }), shirt: toon(look.shirt ?? "#9aa0ad"),
     torso: toon(look.skin, absTex ? { map: absTex } : {}), shoes: toon(look.shoes ?? look.skin),
+    hair: toon(look.hairColor ?? "#1d1820", { side: THREE.DoubleSide }), phone: toon("#22222a"), screen: new THREE.MeshBasicMaterial({ color: "#9fd0ff" }),
   }), [look]);
   const P = { ...DEF, ...pose } as Required<Pose>;
   const s = P.strain;
@@ -73,11 +83,12 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
       <group position={[0.23 * side, 0.44, 0]} rotation={sh}>
         <O g={G.limb} m={look.shirtless ? M.skin : M.shirt} p={[0, -0.18, 0]} s={[1.15, 1, 1.15]} />
         <group position={[0, -0.36, 0]} rotation={[-el, 0, 0]}>
-          <O g={G.limb} m={M.skin} p={[0, -0.16, 0]} />
-          {side === 1 && <O g={G.wrist} m={M.band} p={[0, -0.27, 0]} />}
+          <O g={G.limb} m={look.sleeves ? M.shirt : M.skin} p={[0, -0.16, 0]} />
+          {side === 1 && look.band && <O g={G.wrist} m={M.band} p={[0, -0.27, 0]} />}
           <group position={[0, -0.36, 0]}>
             <O g={G.hand} m={M.skin} s={[0.85, 1.1, 0.7]} />
             <O g={G.thumb} m={M.skin} p={[-0.055 * side, 0.01, 0.03]} r={[0, 0, 0.6 * side]} />
+            {prop === "phone" && side === -1 && <group position={[0, -0.05, 0.07]} rotation={[-0.3, 0, 0]}><mesh geometry={G.phone} material={M.phone} /><mesh geometry={G.screen} material={M.screen} position={[0, 0, -0.009]} rotation={[0, Math.PI, 0]} /></group>}
           </group>
         </group>
       </group>
@@ -95,7 +106,7 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
       </group>
     );
   };
-  const lid = Math.min(1, 0.32 + P.blink * 0.7 + s * 0.15); // default half-lidded calm look
+  const lid = Math.max(0, Math.min(1, 0.32 + P.blink * 0.7 + s * 0.15)); // default half-lidded calm look
   const wave = (i: number) => Math.sin(t * 0.25 + i) * 0.25;
   return (
     <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
@@ -117,7 +128,9 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
               </group>
             ))}
             <group position={[0, -0.425 * Math.sin(0.4), 0.425 * Math.cos(0.4)]} rotation={[0.4, 0, 0]}>
-              {P.mouth < 0.5 ? (
+              {P.mouth >= 1.5 ? (
+                <mesh geometry={G.mouthO} material={INKF} scale={[0.9, 0.75 + (P.mouth - 1.5) * 0.4, 1]} position={[0, 0, 0.002]} />
+              ) : P.mouth < 0.5 ? (
                 <mesh geometry={G.mouthLine} material={INKF} position={[0.015, 0, 0.002]} rotation={[0, 0, 0.06]} />
               ) : (
                 <group>
@@ -127,15 +140,25 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
                 </group>
               )}
             </group>
-            {/* headband + tails (own signature) */}
-            <mesh geometry={G.band} material={M.band} position={[0, 0.13, 0]} rotation={[-0.12, 0, 0]} />
-            <mesh geometry={G.band} material={INK} position={[0, 0.13, 0]} rotation={[-0.12, 0, 0]} scale={[1.02, 1.25, 1.02]} />
-            <O g={G.knot} m={M.band} p={[0, 0.16, -0.425]} />
-            {[0.18, -0.18].map((rz, i) => (
-              <group key={i} position={[0.02 * (i ? -1 : 1), 0.12, -0.44]} rotation={[0.55 + wave(i) * 0.3, 0, rz + wave(i + 2) * 0.3]}>
-                <mesh geometry={G.tail} material={M.band} position={[0, -0.15, 0]} />
-              </group>
-            ))}
+            {look.hair === "buzz" && <O g={G.hairCap} m={M.hair} r={[-0.5, 0, 0]} w={0.012} />}
+            {look.hair === "bob" && <>
+              <O g={G.bobCap} m={M.hair} r={[0, Math.PI, 0]} w={0.012} />
+              <O g={G.fringe} m={M.hair} w={0.008} />
+            </>}
+            {look.hair === "spiky" && <>
+              <O g={G.hairCap} m={M.hair} r={[-0.45, 0, 0]} w={0.012} />
+              {[[0, 0.42, 0.05, -0.1, 0], [-0.18, 0.37, 0.05, 0, 0.5], [0.18, 0.37, 0.05, 0, -0.5], [-0.1, 0.38, -0.15, -0.5, 0.3], [0.1, 0.38, -0.15, -0.5, -0.3], [0, 0.3, -0.3, -1.1, 0]].map(([x, y, z, rx, rz], i) => <O key={i} g={G.spike} m={M.hair} p={[x, y, z]} r={[rx, 0, rz]} w={0.01} />)}
+            </>}
+            {look.band && <>
+              <mesh geometry={G.band} material={M.band} position={[0, 0.13, 0]} rotation={[-0.12, 0, 0]} />
+              <mesh geometry={G.band} material={INK} position={[0, 0.13, 0]} rotation={[-0.12, 0, 0]} scale={[1.02, 1.25, 1.02]} />
+              <O g={G.knot} m={M.band} p={[0, 0.16, -0.425]} />
+              {[0.18, -0.18].map((rz, i) => (
+                <group key={i} position={[0.02 * (i ? -1 : 1), 0.12, -0.44]} rotation={[0.55 + wave(i) * 0.3, 0, rz + wave(i + 2) * 0.3]}>
+                  <mesh geometry={G.tail} material={M.band} position={[0, -0.15, 0]} />
+                </group>
+              ))}
+            </>}
           </group>
         </group>
       </group>
