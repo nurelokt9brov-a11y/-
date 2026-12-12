@@ -72,7 +72,7 @@ const Room: React.FC<{ v: number; hit: number }> = ({ v, hit }) => {
       <B s={[8, 0.16, 0.06]} p={[0, 0.08, -2.39]} m={mats.trim} />
       <B s={[0.06, 0.16, 7]} p={[-3.24, 0.08, 0.6]} m={mats.trim} />
       {/* rug */}
-      <B s={[2.4, 0.02, 1.8]} p={[0.3, 0.01, 0.4]} m={mats.rug} />
+      <B s={[1.6, 0.02, 1.1]} p={[-1.5, 0.01, -0.3]} m={mats.rug} />
       {/* window w/ city + curtains */}
       <mesh position={[1.3, 2.25, -2.395]}><planeGeometry args={[1.6, 1.25]} /><primitive object={mats.city} attach="material" /></mesh>
       <B s={[1.72, 0.08, 0.1]} p={[1.3, 2.9, -2.38]} m={mats.frame} />
@@ -144,17 +144,37 @@ const Gauge: React.FC<{ v: number }> = ({ v }) => {
   );
 };
 
-const Cracks: React.FC<{ p: number }> = ({ p }) => {
+const Cracks: React.FC<{ p: number; age: number }> = ({ p, age }) => {
   const segs = useMemo(() => {
     const out: [number, number, number, number, number][] = [];
     let seed = 5; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-    for (let k = 0; k < 9; k++) { let x = 0, z = 0, a = (k / 9) * Math.PI * 2 + r() * 0.4; for (let j = 0; j < 5; j++) { const l = 0.18 + r() * 0.28; out.push([x + Math.cos(a) * l / 2, z + Math.sin(a) * l / 2, l, a, j]); x += Math.cos(a) * l; z += Math.sin(a) * l; a += (r() - 0.5) * 1.1; } }
+    for (let k = 0; k < 12; k++) { let x = 0, z = 0, a = (k / 12) * Math.PI * 2 + r() * 0.4; for (let j = 0; j < 6; j++) { const l = 0.16 + r() * 0.26; out.push([x + Math.cos(a) * l / 2, z + Math.sin(a) * l / 2, l, a, j]); x += Math.cos(a) * l; z += Math.sin(a) * l; a += (r() - 0.5) * 1.0; } }
     return out;
   }, []);
+  const chunks = useMemo(() => { let seed = 9; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    return Array.from({ length: 26 }, () => { const a = r() * Math.PI * 2, sp = 1.2 + r() * 2.2; return { vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2 + r() * 3, s: 0.03 + r() * 0.06, rot: r() * 10, c: r() > 0.5 ? "#6b4a35" : "#7d2f3a" }; }); }, []);
+  const mats = useMemo(() => ({ crack: new THREE.MeshBasicMaterial({ color: "#0a0610" }), glow: new THREE.MeshBasicMaterial({ color: "#b35cff", transparent: true, opacity: 0.6 }),
+    crater: new THREE.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.45 }), dust: new THREE.MeshBasicMaterial({ color: "#d8cbe8", transparent: true, opacity: 0.5, depthWrite: false }) }), []);
+  const g = 9.8 * 0.6;
+  const dustR = 0.2 + age * 3.2, dustO = Math.max(0, 0.55 - age * 0.6);
   return (
-    <group position={[0.3, 0.012, 0.35]}>
-      {segs.map(([x, z, l, a, j], i) => (j / 5 <= p ? <mesh key={i} position={[x, 0, z]} rotation={[-Math.PI / 2, 0, -a]}><planeGeometry args={[l, 0.03 * (1 - j * 0.15)]} /><meshBasicMaterial color="#0e0812" /></mesh> : null))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]}><circleGeometry args={[0.55 * p, 32]} /><meshBasicMaterial color="#000" transparent opacity={0.25} /></mesh>
+    <group position={[0.3, 0.028, 0.35]}>
+      {segs.map(([x, z, l, a, j], i) => (j / 6 <= p ? (
+        <group key={i} position={[x, 0, z]} rotation={[-Math.PI / 2, 0, -a]}>
+          <mesh material={mats.glow} position={[0, 0, -0.001]}><planeGeometry args={[l + 0.02, 0.085 * (1 - j * 0.13)]} /></mesh>
+          <mesh material={mats.crack}><planeGeometry args={[l + 0.01, 0.055 * (1 - j * 0.13)]} /></mesh>
+        </group>) : null))}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} material={mats.crater}><circleGeometry args={[0.75 * p, 40]} /></mesh>
+      {/* broken floor plates tilted up around the crater */}
+      {p > 0 && [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = i * 0.9 + 0.3; return (
+        <mesh key={i} position={[Math.cos(a) * 0.55, 0.03 * p, Math.sin(a) * 0.55]} rotation={[0.25 * p * Math.sin(a), a, 0.25 * p * Math.cos(a)]} castShadow>
+          <boxGeometry args={[0.32, 0.04, 0.14]} /><meshStandardMaterial color={i % 2 ? "#7d2f3a" : "#6b4a35"} roughness={0.8} /></mesh>); })}
+      {/* flying debris */}
+      {age > 0 && chunks.map((c, i) => { const tt = Math.min(age, 1.6); const y = c.vy * tt - g * tt * tt * 0.5; const land = y < 0; return (
+        <mesh key={"c" + i} position={[c.vx * tt * 0.5, land ? 0.02 : y, c.vz * tt * 0.5]} rotation={[c.rot * tt, c.rot * tt * 0.7, 0]} castShadow>
+          <boxGeometry args={[c.s, c.s * 0.7, c.s * 1.2]} /><meshStandardMaterial color={c.c} roughness={0.9} /></mesh>); })}
+      {/* dust shock ring */}
+      {age > 0 && dustO > 0 && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} material={mats.dust} scale={[dustR, dustR, 1]}><ringGeometry args={[0.7, 1, 48]} /><primitive object={mats.dust} attach="material" /></mesh>}
     </group>
   );
 };
@@ -220,7 +240,7 @@ export const Ep3Scene2: React.FC = () => {
         <spotLight position={[3, 4, 4]} angle={0.5} penumbra={0.8} intensity={14} color="#ffffff" distance={14} castShadow target-position={[0.3, 0.8, 0.3]} />
         <pointLight position={[0.3, 0.25, 1.2]} intensity={0.15 + v * 1.4} color="#a03cff" distance={5} />
         <Room v={v} hit={hitT} />
-        <Cracks p={interpolate(f, [HIT, HIT + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.quad) })} />
+        <Cracks p={interpolate(f, [HIT, HIT + 10], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.quad) })} age={Math.max(0, (f - HIT) / 30)} />
         <Dust f={f} on={f > HIT ? 1 : v} />
         <Char3 pose={pose} look={HERO3} t={f} position={[0.3, 0, 0.35]} rotationY={0.35} />
         <EffectComposer multisampling={4}>
