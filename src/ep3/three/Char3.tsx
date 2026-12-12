@@ -169,7 +169,7 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
               )}
             </group>
             {look.glasses && <mesh geometry={G.bridge} material={INKF} position={[0, 0.03, 0.44]} />}
-            {look.mustache && <group position={[0, -0.12, 0.395]} rotation={[0.3, 0, 0]}>{[1, -1].map((sd) => <O key={sd} g={G.stache} m={M.stache} p={[0.065 * sd, 0, 0]} r={[0, 0, sd * 1.25]} w={0.008} />)}</group>}
+            {look.mustache && <group position={[0, -0.075, 0.405]} rotation={[0.2, 0, 0]}>{[1, -1].map((sd) => <O key={sd} g={G.stache} m={M.stache} p={[0.065 * sd, 0, 0]} r={[0, 0, sd * 1.25]} w={0.008} />)}</group>}
             {look.hair === "grandpa" && [1, -1].map((sd) => <O key={sd} g={G.tuft} m={M.hair} p={[0.36 * sd, 0.02, -0.12]} s={[0.7, 1.1, 1.3]} w={0.01} />)}
             {look.hair === "grandpa" && <O g={G.tuft} m={M.hair} p={[0, -0.02, -0.36]} s={[1.6, 0.9, 0.7]} w={0.01} />}
             {look.helmet === "space" && <>
