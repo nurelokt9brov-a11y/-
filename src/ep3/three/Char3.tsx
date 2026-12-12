@@ -6,7 +6,8 @@ import { Pose, DEF } from "./Char2";
 const grad = (() => { const d = new Uint8Array([90, 170, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 const toon = (c: string, extra: Partial<THREE.MeshToonMaterialParameters> = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: grad, ...extra });
 const INK = new THREE.MeshBasicMaterial({ color: "#15121c", side: THREE.BackSide });
-const INKF = new THREE.MeshBasicMaterial({ color: "#15121c" });
+const INKF = new THREE.MeshBasicMaterial({ color: "#15121c", side: THREE.DoubleSide });
+const TEETH = new THREE.MeshBasicMaterial({ color: "#ffffff", side: THREE.DoubleSide });
 
 const absTex = (() => {
   if (typeof document === "undefined") return null;
@@ -52,7 +53,9 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
     lid: new THREE.PlaneGeometry(0.15, 0.022),
     brow: new THREE.PlaneGeometry(0.12, 0.024),
     mouth: new THREE.RingGeometry(0.04, 0.055, 24, 1, Math.PI * 1.15, Math.PI * 0.7),
-    mouthLine: new THREE.PlaneGeometry(0.07, 0.014),
+    mouthLine: new THREE.PlaneGeometry(0.12, 0.02),
+    mouthO: new THREE.CircleGeometry(0.07, 32),
+    teeth: new THREE.PlaneGeometry(0.1, 0.032),
     band: new THREE.CylinderGeometry(0.43, 0.43, 0.075, 48, 1, true),
     tail: new THREE.PlaneGeometry(0.07, 0.3, 1, 6),
     knot: new THREE.SphereGeometry(0.045, 12, 10),
@@ -113,11 +116,17 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
                 <mesh geometry={G.brow} material={INKF} position={[0, 0.14 - s * 0.03, 0.0]} rotation={[0, 0, sd * (0.15 + s * 0.45)]} />
               </group>
             ))}
-            {P.mouth < 0.5 ? (
-              <mesh geometry={G.mouthLine} material={INKF} position={[0.02, -0.17, 0.39]} rotation={[-0.4, 0, 0.08]} />
-            ) : (
-              <mesh geometry={G.mouth} material={INKF} position={[0, -0.13, 0.4]} rotation={[-0.35, 0, Math.PI]} />
-            )}
+            <group position={[0, -0.425 * Math.sin(0.4), 0.425 * Math.cos(0.4)]} rotation={[0.4, 0, 0]}>
+              {P.mouth < 0.5 ? (
+                <mesh geometry={G.mouthLine} material={INKF} position={[0.015, 0, 0.002]} rotation={[0, 0, 0.06]} />
+              ) : (
+                <group>
+                  <mesh geometry={G.mouthO} material={INKF} scale={[1.05, 0.48 + s * 0.12, 1]} position={[0, 0, 0.002]} />
+                  <mesh geometry={G.teeth} material={TEETH} position={[0, 0.0, 0.004]} />
+                  <mesh geometry={G.mouthLine} material={INKF} scale={[0.85, 0.5, 1]} position={[0, 0, 0.006]} />
+                </group>
+              )}
+            </group>
             {/* headband + tails (own signature) */}
             <mesh geometry={G.band} material={M.band} position={[0, 0.13, 0]} rotation={[-0.12, 0, 0]} />
             <mesh geometry={G.band} material={INK} position={[0, 0.13, 0]} rotation={[-0.12, 0, 0]} scale={[1.02, 1.25, 1.02]} />

@@ -6,7 +6,8 @@ import { EffectComposer, Bloom, Vignette, N8AO, DepthOfField, ChromaticAberratio
 import { BlendFunction } from "postprocessing";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { Char2, HERO2, Pose, mixPose } from "./Char2";
+import { Pose, mixPose } from "./Char2";
+import { Char3, HERO3 } from "./Char3";
 import * as T from "./tex";
 
 const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.7, ...o });
@@ -201,7 +202,7 @@ export const Ep3Scene2: React.FC = () => {
   else if (f < HIT) { // close on gauge then whip to hero
     const t = (f - 30) / (HIT - 30); pos = new THREE.Vector3(-0.9 + t * 0.2, 2.45, -0.6 + t * 0.3); tgt = new THREE.Vector3(-1.6, 2.7, -2.36); fov = 38 - t * 8;
   } else if (f < 78) { const t = (f - HIT) / 26; pos = new THREE.Vector3(1.6 - t * 0.2, 0.7, 2.6 - t * 0.2); tgt = new THREE.Vector3(0.3, 0.85, 0.3); fov = 44; roll = 0.04; }
-  else { const t = (f - 78) / 72; const a = 0.55 - t * 0.45; pos = new THREE.Vector3(0.3 + Math.sin(a) * 2.1, 0.45 + t * 0.15, 0.35 + Math.cos(a) * 2.1); tgt = new THREE.Vector3(0.3, 1.05 + t * 0.1, 0.35); fov = 36; roll = -0.03; }
+  else { const t = (f - 78) / 72; const a = 0.55 - t * 0.45; pos = new THREE.Vector3(0.3 + Math.sin(a) * 2.6, 0.7 + t * 0.15, 0.35 + Math.cos(a) * 2.6); tgt = new THREE.Vector3(0.3, 1.3 + t * 0.1, 0.35); fov = 38; roll = -0.03; }
   pos = pos.clone().add(new THREE.Vector3(sx, sy, 0));
   const flash = interpolate(f, [HIT - 1, HIT, HIT + 2, HIT + 12], [0, 0.85, 0.5, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const ca = f >= HIT ? interpolate(f, [HIT, HIT + 14], [0.005, 0.001], { extrapolateRight: "clamp" }) : 0.0008 + v * 0.002;
@@ -215,17 +216,17 @@ export const Ep3Scene2: React.FC = () => {
         <fog attach="fog" args={["#140f26", 6, 14]} />
         <ambientLight intensity={0.25} color="#a9a0ff" />
         <hemisphereLight args={["#8a7dff", "#2a1a10", 0.45]} />
-        <directionalLight position={[2.5, 3.5, -3]} intensity={1.1} color="#9fb4ff" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={5} shadow-camera-bottom={-5} />
+        <directionalLight position={[2.5, 3.5, -3]} intensity={1.1} color="#9fb4ff" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.002} shadow-normalBias={0.03} shadow-camera-left={-5} shadow-camera-right={5} shadow-camera-top={5} shadow-camera-bottom={-5} />
         <spotLight position={[3, 4, 4]} angle={0.5} penumbra={0.8} intensity={14} color="#ffffff" distance={14} castShadow target-position={[0.3, 0.8, 0.3]} />
-        <pointLight position={[0.3, 0.25, 1.2]} intensity={0.2 + v * 3.5} color="#a03cff" distance={5} />
+        <pointLight position={[0.3, 0.25, 1.2]} intensity={0.15 + v * 1.4} color="#a03cff" distance={5} />
         <Room v={v} hit={hitT} />
         <Cracks p={interpolate(f, [HIT, HIT + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.quad) })} />
         <Dust f={f} on={f > HIT ? 1 : v} />
-        <Char2 pose={pose} look={{ ...HERO2, shirtless: true, muscle: 1.15, pants: "#2d3550" }} position={[0.3, 0, 0.35]} rotationY={0.35} />
+        <Char3 pose={pose} look={HERO3} t={f} position={[0.3, 0, 0.35]} rotationY={0.35} />
         <EffectComposer multisampling={4}>
           <N8AO aoRadius={0.5} intensity={2.2} distanceFalloff={0.6} />
           <DepthOfField focusDistance={closeUp ? 0.012 : 0.02} focalLength={closeUp ? 0.05 : 0.03} bokehScale={closeUp ? 4 : 2} />
-          <Bloom intensity={0.9} luminanceThreshold={0.7} luminanceSmoothing={0.2} mipmapBlur />
+          <Bloom intensity={0.9} luminanceThreshold={0.88} luminanceSmoothing={0.2} mipmapBlur />
           <ChromaticAberration offset={new THREE.Vector2(ca, ca * 0.6)} blendFunction={BlendFunction.NORMAL} />
           <Noise opacity={0.035} />
           <Vignette eskil={false} offset={0.25} darkness={0.75} />
