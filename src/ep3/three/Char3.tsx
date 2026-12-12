@@ -64,8 +64,8 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
     knot: new THREE.SphereGeometry(0.045, 12, 10),
     wrist: new THREE.CylinderGeometry(0.062, 0.062, 0.07, 16),
     hairCap: new THREE.SphereGeometry(0.445, 40, 30, 0, Math.PI * 2, 0, Math.PI * 0.5),
-    bobCap: new THREE.SphereGeometry(0.46, 40, 30, Math.PI * 0.15, Math.PI * 1.7, 0, Math.PI * 0.72),
-    fringe: new THREE.SphereGeometry(0.455, 32, 16, -Math.PI * 0.36, Math.PI * 0.72, Math.PI * 0.18, Math.PI * 0.2),
+    bobCap: new THREE.SphereGeometry(0.46, 40, 30, Math.PI * 0.68, Math.PI * 1.64, 0, Math.PI * 0.7),
+    fringe: new THREE.SphereGeometry(0.462, 32, 16, Math.PI * 0.14, Math.PI * 0.72, Math.PI * 0.08, Math.PI * 0.22),
     spike: new THREE.ConeGeometry(0.11, 0.3, 8),
     phone: new THREE.BoxGeometry(0.11, 0.2, 0.015),
     screen: new THREE.PlaneGeometry(0.095, 0.17),
@@ -142,7 +142,7 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
             </group>
             {look.hair === "buzz" && <O g={G.hairCap} m={M.hair} r={[-0.5, 0, 0]} w={0.012} />}
             {look.hair === "bob" && <>
-              <O g={G.bobCap} m={M.hair} r={[0, Math.PI, 0]} w={0.012} />
+              <O g={G.bobCap} m={M.hair} w={0.012} />
               <O g={G.fringe} m={M.hair} w={0.008} />
             </>}
             {look.hair === "spiky" && <>

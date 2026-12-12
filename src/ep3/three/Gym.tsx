@@ -94,8 +94,8 @@ export const Truss: React.FC<{ y: number; tilt?: number; dent?: number; lightsOn
         </group>
       ))}
       {/* lights hanging under */}
-      {[-3, -1.8, -0.6, 0.6, 1.8, 3].map((x, i) => (
-        <group key={i} position={[x, -0.45, 0]} rotation={[0.5, 0, 0]}>
+      {[-3, -2, -1.1, 1.1, 2, 3].map((x, i) => (
+        <group key={i} position={[x, -0.12, 0.46]} rotation={[0.55, 0, 0]}>
           <mesh material={m.can} castShadow><cylinderGeometry args={[0.16, 0.2, 0.42, 16]} /></mesh>
           <mesh material={m.lens} position={[0, -0.215, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[0.17, 20]} /></mesh>
         </group>
