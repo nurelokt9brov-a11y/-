@@ -105,12 +105,12 @@ export const BoneLab: React.FC<{ thick: number; weightY: number; glow: number }>
 };
 
 // ---------------- gravity machine ----------------
-export const Machine: React.FC<{ spin: number; red: number; arm?: boolean }> = ({ spin, red, arm = true }) => {
+export const Machine: React.FC<{ spin: number; red: number; arm?: boolean; off?: number }> = ({ spin, red, arm = true, off = 0 }) => {
   const m = useMemo(() => ({
     metal: std({ color: "#5d6474", metalness: 0.8, roughness: 0.3 }), dark: std({ color: "#272b35", metalness: 0.6, roughness: 0.4 }),
     coil: new THREE.MeshStandardMaterial({ color: "#7fe3ff", emissive: "#34c6ff", emissiveIntensity: 2 }), pod: std({ color: "#e9edf2", metalness: 0.3, roughness: 0.3 }),
   }), []);
-  m.coil.emissive.set(red > 0.5 ? "#ff2a3a" : "#34c6ff"); m.coil.color.set(red > 0.5 ? "#ff8080" : "#7fe3ff"); m.coil.emissiveIntensity = red > 0.5 ? 1.4 : 2;
+  m.coil.emissive.set(red > 0.5 ? "#ff2a3a" : "#34c6ff"); m.coil.color.set(red > 0.5 ? "#ff8080" : "#7fe3ff"); m.coil.emissiveIntensity = (red > 0.5 ? 1.4 : 2) * (1 - off);
   return (
     <group>
       <mesh position={[0, 0.18, 0]} material={m.dark} castShadow receiveShadow><cylinderGeometry args={[1.15, 1.25, 0.36, 40]} /></mesh>
@@ -121,7 +121,7 @@ export const Machine: React.FC<{ spin: number; red: number; arm?: boolean }> = (
         <mesh material={m.metal} castShadow><boxGeometry args={[3.6, 0.16, 0.26]} /></mesh>
         {[-1, 1].map((sd) => <mesh key={sd} position={[1.85 * sd, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={m.pod} castShadow><capsuleGeometry args={[0.28, 0.5, 8, 16]} /></mesh>)}
       </group>}
-      <pointLight position={[0, 1.4, 0.9]} color={red > 0.5 ? "#ff2a3a" : "#34c6ff"} intensity={6} distance={7} />
+      <pointLight position={[0, 1.4, 0.9]} color={red > 0.5 ? "#ff2a3a" : "#34c6ff"} intensity={6 * (1 - off)} distance={7} />
     </group>
   );
 };
@@ -141,7 +141,7 @@ export const Lab: React.FC<{ spin: number; red: number; f: number }> = ({ spin, 
 };
 
 // ---------------- night exterior ----------------
-export const HouseNight: React.FC<{ cartX: number; f: number }> = ({ cartX, f }) => {
+export const HouseNight: React.FC<{ cartX: number; f: number; sink?: number; squash?: number; purple?: number }> = ({ cartX, f, sink = 0, squash = 0, purple = 0 }) => {
   const m = useMemo(() => {
     const roof = new THREE.Shape(); roof.moveTo(-2.3, 0); roof.lineTo(2.3, 0); roof.lineTo(0, 1.5); roof.lineTo(-2.3, 0);
     return {
@@ -158,7 +158,8 @@ export const HouseNight: React.FC<{ cartX: number; f: number }> = ({ cartX, f })
       <mesh position={[9, 9, -25]} material={m.moon}><sphereGeometry args={[1.6, 24, 16]} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={m.ground}><planeGeometry args={[60, 60]} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 3.2]} receiveShadow material={m.road}><planeGeometry args={[60, 2.4]} /></mesh>
-      <group position={[-1.2, 0, -1.2]}>
+      <group position={[-1.2, -sink, -1.2]} scale={[1 + squash * 0.06, 1 - squash * 0.12, 1 + squash * 0.06]} rotation={[0, 0, squash * 0.04]}>
+        {purple > 0 && <pointLight position={[0, 0.3, 2.2]} color="#a03cff" intensity={purple * 8} distance={8} />}
         <B s={[4.4, 2.6, 3.4]} p={[0, 1.3, 0]} m={m.wall} />
         <mesh geometry={m.roofG} material={m.roofM} position={[0, 2.6, -1.7]} castShadow />
         <mesh position={[1.2, 1.0, 1.71]} material={m.door}><planeGeometry args={[0.9, 2.0]} /></mesh>
