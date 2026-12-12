@@ -69,6 +69,9 @@ N: The only person who sits next to you is Mira. She hasn't slept properly since
 MIRA: You always look like you ran a marathon. What do you even do all night?
 N: You can't tell her. Grandpa made you swear. People would do anything for a machine like that.
 HERO: I sleep. Heavily.
+N: One day she draws you. A sloth in a cape, hanging from a branch by one hand.
+MIRA: That's you. Slow. But you never let go.
+N: You keep it under your pillow. After one night in your room, it's the flattest drawing in the world.
 
 ### Part 4 — The climb
 N: Year six. Twenty G. Your heart grows thick and hard as a fist. Your resting pulse drops to thirty-eight.
@@ -76,6 +79,8 @@ N: Year eight. Forty-six G. That's the number Doctor John Stapp hit on a rocket 
 N: You eat eight thousand calories a day. Grandpa cooks in a pot made for an army.
 N: Year ten. A hundred G. Here, your head weighs as much as a polar bear. A drop of water from the ceiling cracks the floor tile.
 N: You don't sleep anymore. You hold still. And every night, you win.
+N: And every night, Grandpa sits outside your door with a stopwatch and a thermos of tea. If your heart goes over one eighty, he pulls the plug.
+N: In ten years, he never misses a single night.
 N: On your sixteenth birthday, you sit up in bed.
 GRANDPA: Happy birthday. Now promise me. Never show anyone.
 N: You kept that promise for six months. Until the ceiling of the gym came down.
@@ -85,6 +90,12 @@ N: By morning, the video has four million views.
 N: Some people call you a hero. Most people call it fake.
 DAX: It's wires! It's a prank! He can't even carry his own tray!
 N: Dax has never lost anything in his life. Now he's losing the whole school, and he hates you for it.
+N: At lunch, he slams his elbow on your table in front of everyone.
+DAX: Arm wrestle. Right now. Prove it, Sloth.
+N: Four hundred people go quiet. If you squeeze even a little, his hand is gone.
+N: So you lose. Slowly, so it looks real.
+N: Under your knuckles, the table cracks all the way through. Nobody notices. Nobody but Mira.
+MIRA: You let him win.
 N: That night, a black van parks across the street. It doesn't leave.
 N: At two in the morning, Mira texts you. She's awake, as always.
 MIRA: There are men in your garden. Like... five of them.
@@ -102,8 +113,11 @@ N: You take the stairs down. One hundred and twenty G. Your knees scream.
 N: One fifty. Every step puts the weight of an elephant on each leg.
 N: Two hundred. Further than you've ever gone. Your eyes go grey at the edges.
 HERO: I got you.
+GRANDPA: You promised... never show anyone.
+HERO: Nobody's watching.
 N: You lift him like a sleeping baby. Gentle. Even now.
 N: Then you climb.
+N: The stairs are gone. You climb the broken frame, one hand at a time, carrying eighty-one years of stubborn.
 N: Outside, Mira finds the power box by the street. She pulls every switch she can reach.
 N: The machine dies with a sound like a whale sighing.
 N: And the house sits down, very gently, on its own basement.
@@ -121,6 +135,7 @@ N: At lunch, Mira slides into the seat next to you.
 MIRA: So. What do you do all night now?
 HERO: Sleep. Like a normal person.
 MIRA: Lucky. Teach me.
+N: She pushes a new drawing across the table. The sloth in the cape is sitting on a bus. First.
 N: That night, in the hospital, Grandpa can't sleep either. He opens a notebook and starts drawing.
 N: Machine number two. The dial on this one goes to a thousand.
 N: Subscribe. I promise to press the button gently.
@@ -199,6 +214,9 @@ Part 7
 - 7-4 [HERO] boy sitting calmly at a school bus window, outside a muscular teen frozen mid-step with leaves blowing past him
 - 7-5 [MIRA] girl sliding into a cafeteria seat next to a boy, both smiling, sunlight
 - 7-6 [GRANDPA] old man in a hospital bed at night secretly drawing in a notebook, small lamp, mischievous smile
+- 5-6 [DAX] muscular teen slamming his elbow on a cafeteria table challenging a boy to arm wrestle, crowd of students around
+- 4-7 [GRANDPA] old man sitting on a chair in a dark hallway outside a bedroom door at night, stopwatch and a thermos of tea, watching the door
+- 3-8 pencil drawing on paper of a cute sloth wearing a superhero cape hanging from a branch by one hand, sketchbook style
 - 7-7 close-up of an old notebook page with a pencil sketch of a huge machine with a big dial
 
 Reused from Ep2: 2-4_alt (Dax close-up), 6-7 (Dax race), 2-2 (team).
