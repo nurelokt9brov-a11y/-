@@ -9,6 +9,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { Pose, mixPose } from "./Char2";
 import { Char3, HERO3 } from "./Char3";
 import * as T from "./tex";
+import { Billboard } from "@react-three/drei";
 
 const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.7, ...o });
 const B: React.FC<{ s: [number, number, number]; p: [number, number, number]; r?: [number, number, number]; m: THREE.Material }> = ({ s, p, r, m }) => {
@@ -144,37 +145,123 @@ const Gauge: React.FC<{ v: number }> = ({ v }) => {
   );
 };
 
+// --- realistic impact: branching cracks, sunken crater, splintered planks, debris, dust cloud ---
+const rng = (s: number) => () => (s = (s * 9301 + 49297) % 233280) / 233280;
+const buildCracks = () => {
+  const r = rng(7); const segs: { a: THREE.Vector2; b: THREE.Vector2; w: number; d: number }[] = [];
+  const grow = (x: number, z: number, ang: number, len: number, w: number, depth: number, dist: number) => {
+    let px = x, pz = z;
+    const n = Math.floor(len / 0.07);
+    for (let i = 0; i < n; i++) {
+      ang += (r() - 0.5) * 0.7; const l = 0.05 + r() * 0.05;
+      const nx = px + Math.cos(ang) * l, nz = pz + Math.sin(ang) * l;
+      const ww = w * (1 - i / n * 0.85);
+      segs.push({ a: new THREE.Vector2(px, pz), b: new THREE.Vector2(nx, nz), w: ww, d: dist + i * l });
+      if (depth < 3 && r() < 0.09) grow(nx, nz, ang + (r() > 0.5 ? 1 : -1) * (0.5 + r() * 0.6), len * (0.35 + r() * 0.3), ww * 0.7, depth + 1, dist + i * l);
+      px = nx; pz = nz;
+    }
+  };
+  for (let k = 0; k < 14; k++) grow(Math.cos(k) * 0.05, Math.sin(k) * 0.05, (k / 14) * Math.PI * 2 + r() * 0.3, 1.2 + r() * 1.6, 0.05 + r() * 0.03, 0, 0);
+  return segs;
+};
+const stripGeo = (segs: ReturnType<typeof buildCracks>, grow: number, extra: number) => {
+  const pos: number[] = [];
+  segs.forEach(({ a, b, w, d }) => {
+    if (d > grow) return;
+    const dir = b.clone().sub(a).normalize(); const nrm = new THREE.Vector2(-dir.y, dir.x).multiplyScalar((w + extra) / 2);
+    const p1 = a.clone().add(nrm), p2 = a.clone().sub(nrm), p3 = b.clone().add(nrm), p4 = b.clone().sub(nrm);
+    pos.push(p1.x, 0, p1.y, p2.x, 0, p2.y, p3.x, 0, p3.y, p2.x, 0, p2.y, p4.x, 0, p4.y, p3.x, 0, p3.y);
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); return g;
+};
+const smokeTex = (() => { if (typeof document === "undefined") return null; const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d")!;
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, "rgba(255,255,255,0.9)"); g.addColorStop(0.5, "rgba(255,255,255,0.35)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c); })();
+
+// Voronoi fracture of the floor into slabs
+const clip = (poly: THREE.Vector2[], px: number, pz: number, nx: number, nz: number) => {
+  // keep points where (pt - p)·n <= 0
+  const out: THREE.Vector2[] = [];
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    const da = (a.x - px) * nx + (a.y - pz) * nz, db = (b.x - px) * nx + (b.y - pz) * nz;
+    if (da <= 0) out.push(a);
+    if ((da <= 0) !== (db <= 0)) { const k = da / (da - db); out.push(new THREE.Vector2(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k)); }
+  }
+  return out;
+};
+const buildSlabs = (R: number) => {
+  const r = rng(31); const seeds: THREE.Vector2[] = [new THREE.Vector2(0, 0)];
+  [[6, 0.38], [10, 0.8], [14, 1.25], [18, 1.7]].forEach(([n, rad]) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + r() * 0.5; const rr = rad * (0.85 + r() * 0.3); seeds.push(new THREE.Vector2(Math.cos(a) * rr, Math.sin(a) * rr)); } });
+  const circle = Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * Math.PI * 2; const rr = R * (0.92 + r() * 0.12); return new THREE.Vector2(Math.cos(a) * rr, Math.sin(a) * rr); });
+  return seeds.map((s, i) => {
+    let poly = circle.slice();
+    seeds.forEach((o, j) => { if (i === j) return; const mx = (s.x + o.x) / 2, mz = (s.y + o.y) / 2; poly = clip(poly, mx, mz, o.x - s.x, o.y - s.y); });
+    // shrink toward centroid for gaps
+    const c = poly.reduce((acc, v) => acc.add(v), new THREE.Vector2()).multiplyScalar(1 / Math.max(1, poly.length));
+    const shrunk = poly.map((v) => c.clone().add(v.clone().sub(c).multiplyScalar(0.93)));
+    const shape = new THREE.Shape(shrunk.map((v) => new THREE.Vector2(v.x - c.x, -(v.y - c.y))));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.09, bevelEnabled: false });
+    geo.rotateX(-Math.PI / 2); geo.translate(0, -0.09, 0);
+    return { geo, edges: new THREE.EdgesGeometry(geo, 30), c, d: c.length(), rnd: r() };
+  }).filter((s) => s.d < R * 1.05);
+};
+
 const Cracks: React.FC<{ p: number; age: number }> = ({ p, age }) => {
-  const segs = useMemo(() => {
-    const out: [number, number, number, number, number][] = [];
-    let seed = 5; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-    for (let k = 0; k < 12; k++) { let x = 0, z = 0, a = (k / 12) * Math.PI * 2 + r() * 0.4; for (let j = 0; j < 6; j++) { const l = 0.16 + r() * 0.26; out.push([x + Math.cos(a) * l / 2, z + Math.sin(a) * l / 2, l, a, j]); x += Math.cos(a) * l; z += Math.sin(a) * l; a += (r() - 0.5) * 1.0; } }
-    return out;
-  }, []);
-  const chunks = useMemo(() => { let seed = 9; const r = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
-    return Array.from({ length: 26 }, () => { const a = r() * Math.PI * 2, sp = 1.2 + r() * 2.2; return { vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2 + r() * 3, s: 0.03 + r() * 0.06, rot: r() * 10, c: r() > 0.5 ? "#6b4a35" : "#7d2f3a" }; }); }, []);
-  const mats = useMemo(() => ({ crack: new THREE.MeshBasicMaterial({ color: "#0a0610" }), glow: new THREE.MeshBasicMaterial({ color: "#b35cff", transparent: true, opacity: 0.6 }),
-    crater: new THREE.MeshBasicMaterial({ color: "#000000", transparent: true, opacity: 0.45 }), dust: new THREE.MeshBasicMaterial({ color: "#d8cbe8", transparent: true, opacity: 0.5, depthWrite: false }) }), []);
-  const g = 9.8 * 0.6;
-  const dustR = 0.2 + age * 3.2, dustO = Math.max(0, 0.55 - age * 0.6);
+  const R = 1.9;
+  const slabs = useMemo(() => buildSlabs(R), []);
+  const segs = useMemo(buildCracks, []);
+  const growDist = p * 3.4;
+  const crackG = useMemo(() => stripGeo(segs, growDist, 0), [segs, Math.round(growDist * 40)]);
+  const top = useMemo(() => { const tx = T.woodFloor(); tx.repeat.set(3 / 8, 3 / 8); return tx; }, []);
+  const debris = useMemo(() => { const r = rng(19); return Array.from({ length: 60 }, () => { const a = r() * Math.PI * 2, sp = 0.8 + r() * 3.2; return { vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 1.5 + r() * 4.5, s: 0.03 + r() * 0.08, rot: 4 + r() * 12 }; }); }, []);
+  const puffs = useMemo(() => { const r = rng(23); return Array.from({ length: 40 }, () => ({ a: r() * Math.PI * 2, sp: 0.6 + r() * 1.6, up: 0.1 + r() * 0.8, s: 0.35 + r() * 0.6, ph: r() })); }, []);
+  const mats = useMemo(() => ({
+    crack: new THREE.MeshBasicMaterial({ color: "#07040a" }),
+    slab: [new THREE.MeshStandardMaterial({ map: top, roughness: 0.65 }), new THREE.MeshStandardMaterial({ color: "#4a3122", roughness: 0.9 })],
+    ink: new THREE.LineBasicMaterial({ color: "#120c10" }),
+    pit: new THREE.MeshBasicMaterial({ color: "#120a1c" }),
+    glow: new THREE.MeshBasicMaterial({ color: "#a855ff", transparent: true, opacity: 0.55 }),
+    ring: new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false }),
+    chip: new THREE.MeshStandardMaterial({ color: "#5e3f2b", roughness: 0.9 }),
+  }), [top]);
+  const gy = 9.8 * 0.55; const tt = Math.min(age, 2.2);
+  const e = Math.min(1, p);
+  const over = e < 1 ? e * 1.15 : 1 + Math.exp(-age * 6) * Math.sin(age * 25) * 0.05; // pop with overshoot
   return (
-    <group position={[0.3, 0.028, 0.35]}>
-      {segs.map(([x, z, l, a, j], i) => (j / 6 <= p ? (
-        <group key={i} position={[x, 0, z]} rotation={[-Math.PI / 2, 0, -a]}>
-          <mesh material={mats.glow} position={[0, 0, -0.001]}><planeGeometry args={[l + 0.02, 0.085 * (1 - j * 0.13)]} /></mesh>
-          <mesh material={mats.crack}><planeGeometry args={[l + 0.01, 0.055 * (1 - j * 0.13)]} /></mesh>
-        </group>) : null))}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} material={mats.crater}><circleGeometry args={[0.75 * p, 40]} /></mesh>
-      {/* broken floor plates tilted up around the crater */}
-      {p > 0 && [0, 1, 2, 3, 4, 5, 6].map((i) => { const a = i * 0.9 + 0.3; return (
-        <mesh key={i} position={[Math.cos(a) * 0.55, 0.03 * p, Math.sin(a) * 0.55]} rotation={[0.25 * p * Math.sin(a), a, 0.25 * p * Math.cos(a)]} castShadow>
-          <boxGeometry args={[0.32, 0.04, 0.14]} /><meshStandardMaterial color={i % 2 ? "#7d2f3a" : "#6b4a35"} roughness={0.8} /></mesh>); })}
-      {/* flying debris */}
-      {age > 0 && chunks.map((c, i) => { const tt = Math.min(age, 1.6); const y = c.vy * tt - g * tt * tt * 0.5; const land = y < 0; return (
-        <mesh key={"c" + i} position={[c.vx * tt * 0.5, land ? 0.02 : y, c.vz * tt * 0.5]} rotation={[c.rot * tt, c.rot * tt * 0.7, 0]} castShadow>
-          <boxGeometry args={[c.s, c.s * 0.7, c.s * 1.2]} /><meshStandardMaterial color={c.c} roughness={0.9} /></mesh>); })}
-      {/* dust shock ring */}
-      {age > 0 && dustO > 0 && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} material={mats.dust} scale={[dustR, dustR, 1]}><ringGeometry args={[0.7, 1, 48]} /><primitive object={mats.dust} attach="material" /></mesh>}
+    <group position={[0.3, 0, 0.35]}>
+      {p > 0 && <>
+        {/* dark pit + purple glow seen through the gaps */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} material={mats.pit}><circleGeometry args={[R * 1.02, 48]} /></mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]} material={mats.glow}><circleGeometry args={[0.7, 32]} /></mesh>
+        {slabs.map((s, i) => {
+          const dn = s.d / R; // 0 center .. 1 rim
+          const sink = dn < 0.3 ? -0.14 : 0;
+          const lift = dn >= 0.3 ? (1 - dn) * 0.28 + 0.04 : 0;
+          const tilt = (dn < 0.3 ? -0.25 : 0.55 * (1 - dn) + 0.12) * (0.7 + s.rnd * 0.6);
+          const ax = new THREE.Vector3(-s.c.y, 0, s.c.x).normalize();
+          const q = new THREE.Quaternion().setFromAxisAngle(ax.lengthSq() ? ax : new THREE.Vector3(1, 0, 0), -tilt * over);
+          const eu = new THREE.Euler().setFromQuaternion(q);
+          return (
+            <group key={i} position={[s.c.x, 0.09 + (sink + lift) * over, s.c.y]} rotation={eu}>
+              <mesh geometry={s.geo} material={mats.slab} castShadow receiveShadow />
+              <lineSegments geometry={s.edges} material={mats.ink} />
+            </group>
+          );
+        })}
+      </>}
+      {/* long cracks running beyond the crater */}
+      <mesh geometry={crackG} material={mats.crack} position={[0, 0.006, 0]} />
+      {/* shockwave rings */}
+      {age > 0 && [0, 0.12, 0.26].map((d, i) => { const a = age - d; if (a <= 0) return null; const rr = 0.3 + a * 6; const op = Math.max(0, 0.85 - a * 1.6);
+        return op > 0 ? <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03 + i * 0.002, 0]} scale={[rr, rr, 1]}><ringGeometry args={[0.97, 1, 96]} /><meshBasicMaterial color="#ffffff" transparent opacity={op} depthWrite={false} /></mesh> : null; })}
+      {/* flying chips */}
+      {age > 0 && debris.map((d, i) => { const y = d.vy * tt - gy * tt * tt; const landed = y <= 0; const k = landed ? d.vy / gy : tt;
+        return (<mesh key={i} material={mats.chip} position={[d.vx * k * 0.55, landed ? 0.03 : y, d.vz * k * 0.55]} rotation={[d.rot * k, d.rot * k * 0.6, 0]} castShadow><dodecahedronGeometry args={[d.s, 0]} /></mesh>); })}
+      {/* dust cloud */}
+      {age > 0 && puffs.map((u, i) => { const ee = 1 - Math.exp(-age * 2.2); const rr = 0.3 + u.sp * ee * 1.5; const op = Math.max(0, 0.7 - age * 0.3) * (0.6 + 0.4 * Math.sin(u.ph * 6 + age));
+        if (op <= 0) return null; const sz = u.s * (0.6 + ee * 1.4);
+        return (<Billboard key={"s" + i} position={[Math.cos(u.a) * rr, 0.2 + u.up * ee, Math.sin(u.a) * rr]}><mesh><planeGeometry args={[sz, sz]} /><meshBasicMaterial map={smokeTex ?? undefined} color="#cbbfd6" transparent opacity={op} depthWrite={false} /></mesh></Billboard>); })}
     </group>
   );
 };
@@ -208,23 +295,23 @@ export const Ep3Scene2: React.FC = () => {
   const slam = interpolate(f, [HIT, HIT + 5], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.in(Easing.quad) });
   const bounce = f > HIT + 5 ? Math.exp(-(f - HIT - 5) * 0.35) * Math.sin((f - HIT - 5) * 0.9) * 0.04 : 0;
   pose = mixPose(pose, SLAM, slam);
-  pose.y = (pose.y ?? 0) + bounce;
+  pose.y = (pose.y ?? 0) + bounce - 0.14 * slam;
   pose = mixPose(pose, PUSH, interpolate(f, [78, 140], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.sin) }));
   const trem = f > HIT ? Math.sin(f * 4.1) * 0.012 : 0;
   pose.bend = (pose.bend ?? 0) + trem; pose.headZ = trem * 2;
   pose.blink = (f > 26 && f < 30) ? 0.9 : 0;
   pose.bend = (pose.bend ?? 0) + Math.sin(f * 0.22) * 0.015 * (f < HIT ? 1 : 0);
   // camera
-  const shk = f >= HIT ? interpolate(f, [HIT, HIT + 18, 150], [0.09, 0.02, 0.01], { extrapolateRight: "clamp" }) : v * v * 0.025;
+  const shk = f >= HIT ? interpolate(f, [HIT, HIT + 18, 150], [0.16, 0.035, 0.01], { extrapolateRight: "clamp" }) : v * v * 0.025;
   const sx = Math.sin(f * 2.9) * shk, sy = Math.cos(f * 3.7) * shk;
   let pos: THREE.Vector3, tgt: THREE.Vector3, fov = 42, roll = 0;
   if (f < 30) { const t = f / 30; pos = new THREE.Vector3(3.4 - t * 0.4, 2.2, 4.6 - t * 0.5); tgt = new THREE.Vector3(-0.3, 1.5, -0.8); }
   else if (f < HIT) { // close on gauge then whip to hero
     const t = (f - 30) / (HIT - 30); pos = new THREE.Vector3(-0.9 + t * 0.2, 2.45, -0.6 + t * 0.3); tgt = new THREE.Vector3(-1.6, 2.7, -2.36); fov = 38 - t * 8;
-  } else if (f < 78) { const t = (f - HIT) / 26; pos = new THREE.Vector3(1.6 - t * 0.2, 0.7, 2.6 - t * 0.2); tgt = new THREE.Vector3(0.3, 0.85, 0.3); fov = 44; roll = 0.04; }
+  } else if (f < 78) { const t = (f - HIT) / 26; pos = new THREE.Vector3(2.6 - t * 0.3, 1.9 - t * 0.2, 3.3 - t * 0.3); tgt = new THREE.Vector3(0.3, 0.55, 0.3); fov = 44; roll = 0.04; }
   else { const t = (f - 78) / 72; const a = 0.55 - t * 0.45; pos = new THREE.Vector3(0.3 + Math.sin(a) * 2.6, 0.7 + t * 0.15, 0.35 + Math.cos(a) * 2.6); tgt = new THREE.Vector3(0.3, 1.3 + t * 0.1, 0.35); fov = 38; roll = -0.03; }
   pos = pos.clone().add(new THREE.Vector3(sx, sy, 0));
-  const flash = interpolate(f, [HIT - 1, HIT, HIT + 2, HIT + 12], [0, 0.85, 0.5, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const flash = interpolate(f, [HIT - 1, HIT, HIT + 2, HIT + 12], [0, 0.6, 0.35, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const ca = f >= HIT ? interpolate(f, [HIT, HIT + 14], [0.005, 0.001], { extrapolateRight: "clamp" }) : 0.0008 + v * 0.002;
   const closeUp = f >= 78;
   return (
