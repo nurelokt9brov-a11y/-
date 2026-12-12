@@ -37,18 +37,18 @@ type Shot = { a: number; b: number; s: Scene; cam: (u: number, t: number) => { p
 const LD = L("dax/race"), LM = L("mira/marathon"), LH = L("hero/sleep"), LS = L("mira/slow");
 const SHOTS: Shot[] = [
   { a: -1, b: A(6.2), s: "out", cam: (u, t) => ({ pos: V(-6 + t * 0.9 + 0.5, 1.4, 4.2), tgt: V(-6 + t * 0.9 + 1.5, 1.0, -0.2), fov: 42 }) },
-  { a: A(6.2), b: A(9.6), s: "door", cam: (u) => ({ pos: V(1.8 - u * 0.4, 1.4, 2.4 - u * 0.3), tgt: V(0.0, 1.2, -1.0), fov: 44 }) },
+  { a: A(6.2), b: A(9.6), s: "door", cam: (u) => ({ pos: V(1.9 - u * 0.3, 1.35, 0.5 - u * 0.2), tgt: V(-0.1, 1.15, -1.2), fov: 46 }) },
   { a: A(9.6), b: A(11.9), s: "pencil", cam: (u) => ({ pos: V(0.25, 0.55 - u * 0.1, 0.9 - u * 0.15), tgt: V(0, 0.08, 0), fov: 34 }) },
   { a: A(11.9), b: A(14.1), s: "juice", cam: (u) => ({ pos: V(1.9, 0.7, 1.9), tgt: V(0.4, 1.6, -0.2), fov: 52, roll: -0.05 }) },
-  { a: A(14.1), b: A(18.1), s: "slow", cam: (u) => ({ pos: V(0.2, 1.5, 4.0 - u * 0.6), tgt: V(0, 1.3, 0.2), fov: 40 }) },
-  { a: A(18.1), b: LD.t0 - 0.2, s: "name", cam: (u) => ({ pos: V(1.6 - u * 0.4, 1.5, 0.9), tgt: V(0.3, 1.45, -1.6), fov: 40 }) },
+  { a: A(14.1), b: A(18.1), s: "slow", cam: (u) => ({ pos: V(3.6 - u * 0.4, 1.45, 0.7), tgt: V(0, 1.25, 0.3), fov: 42 }) },
+  { a: A(18.1), b: LD.t0 - 0.2, s: "name", cam: (u) => ({ pos: V(-1.3 + u * 0.3, 1.5, 2.3), tgt: V(0.9, 1.35, -1.2), fov: 44 }) },
   { a: LD.t0 - 0.2, b: A(20.31), s: "daxline", cam: (u) => ({ pos: V(2.6 - u * 0.4, 1.5, 3.2 - u * 0.3), tgt: V(-0.4, 1.15, -0.5), fov: 42 }) },
   { a: A(20.31), b: A(26.4), s: "track", cam: (u, t) => { const x = -14 + (t - A(20.31)) * 6.5; return { pos: V(x + 1.5, 1.2, 4.5), tgt: V(x + 0.6, 1.1, 0), fov: 40 }; } },
   { a: A(26.4), b: A(32.5), s: "tray", cam: (u) => ({ pos: V(3.2 - u * 0.5, 1.5, 4.8 - u * 0.5), tgt: V(0.6, 1.0, 1.8), fov: 42 }) },
   { a: A(32.5), b: A(37.4), s: "mira", cam: (u) => ({ pos: V(-0.1, 1.35, 1.9 - u * 0.3), tgt: V(-0.05, 1.05, -0.7), fov: 40 }) },
-  { a: A(37.4), b: LM.t0 - 0.2, s: "miranight", cam: (u) => ({ pos: V(1.4 - u * 0.3, 1.6, 0.9), tgt: V(0.0, 1.0, -0.5), fov: 42 }) },
+  { a: A(37.4), b: LM.t0 - 0.2, s: "miranight", cam: (u) => ({ pos: V(-1.7 + u * 0.15, 1.2, -0.95), tgt: V(0, 1.1, 0.2), fov: 46 }) },
   { a: LM.t0 - 0.2, b: A(40.91), s: "marathon", cam: (u) => ({ pos: V(-0.9 + u * 0.15, 1.3, 1.1), tgt: V(-0.1, 1.15, -0.75), fov: 38 }) },
-  { a: A(40.91), b: A(43.5), s: "swear", cam: (u) => ({ pos: V(0.9 - u * 0.2, 1.6, 1.2), tgt: V(-0.5, 1.5, -0.6), fov: 40 }) },
+  { a: A(40.91), b: A(43.5), s: "swear", cam: (u) => ({ pos: V(1.4 - u * 0.2, 1.35, -0.2), tgt: V(-0.5, 1.45, -0.6), fov: 38 }) },
   { a: A(43.5), b: LH.t0 - 0.2, s: "suits", cam: (u) => ({ pos: V(0, 1.4, 6.2 - u * 0.8), tgt: V(0, 1.3, 0), fov: 42 }) },
   { a: LH.t0 - 0.2, b: A(46.01), s: "sleep", cam: (u) => ({ pos: V(0.55, 1.3, 0.6), tgt: V(0.35, 1.25, -0.75), fov: 34 }) },
   { a: A(46.01), b: LS.t0 - 0.2, s: "draw", cam: (u) => ({ pos: V(0.4, 1.9 - u * 0.2, 1.0 - u * 0.15), tgt: V(0.45, 0, 0), fov: 40 }) },
@@ -71,6 +71,7 @@ const runPose = (f: number): Pose => { const sw = Math.sin(f * 0.75) * 1.0; retu
 
 const World: React.FC<{ s: Scene; t: number; f: number }> = ({ s, t, f }) => {
   const drawing = useMemo(() => new THREE.MeshStandardMaterial({ map: slothDrawing(), side: THREE.DoubleSide, roughness: 0.6 }), []);
+  const slothTex = useMemo(() => { const c = document.createElement("canvas"); c.width = 512; c.height = 192; const x = c.getContext("2d")!; x.fillStyle = "#e0242f"; x.font = "bold 150px 'Comic Sans MS', cursive"; x.textAlign = "center"; x.fillText("SLOTH", 256, 150); const tt = new THREE.CanvasTexture(c); tt.colorSpace = THREE.SRGBColorSpace; return tt; }, []);
   if (s === "out") {
     const x = -6 + t * 0.9; const hop = Math.abs(Math.sin(t * 2.4)) * 0.7;
     return (<><BusStop bus={false} /><Lights bg="#9fd0ff" /><Char3 pose={{ ...walkPose(f, 0.6, 0.24), blink: -0.3, mouth: hop > 0.5 ? 1.6 : 0, lSh: [0, 0, 0.9 * Math.min(1, hop * 2)], rSh: [0, 0, -0.9 * Math.min(1, hop * 2)] }} look={KIDS} position={[x, hop, 0.2]} rotationY={Math.PI / 2} scale={0.6} t={f} /></>);
@@ -91,10 +92,11 @@ const World: React.FC<{ s: Scene; t: number; f: number }> = ({ s, t, f }) => {
   if (s === "slow" || s === "name") {
     const rush = (i: number) => ((f * (0.09 + i * 0.012) + i * 3) % 14) - 7;
     return (<><Lights bg="#efe6d2" /><Hallway />
-      {s === "slow" && <Char3 pose={{ ...walkPose(f, 0.25, 0.07), blink: 0.4 }} look={HERO3_SCHOOL} position={[0, 0, 0.1 + Math.sin(f * 0.01)]} rotationY={0} scale={0.78} t={f} />}
-      {s === "slow" && EXTRAS.slice(0, 5).map((lk, i) => <Char3 key={i} pose={walkPose(f + i * 10, 0.7, 0.55)} look={lk} position={[i % 2 ? rush(i) : -rush(i), 0, i % 2 ? 1.1 : -0.8]} rotationY={i % 2 ? Math.PI / 2 : -Math.PI / 2} scale={0.74} t={f} />)}
+      {s === "slow" && <Char3 pose={{ ...walkPose(f, 0.25, 0.07), blink: 0.4 }} look={HERO3_SCHOOL} position={[0.6 - (t - A(14.1)) * 0.12, 0, 0.3]} rotationY={Math.PI / 2} scale={0.78} t={f} />}
+      {s === "slow" && EXTRAS.slice(0, 5).map((lk, i) => <Char3 key={i} pose={walkPose(f + i * 10, 0.7, 0.55)} look={lk} position={[Math.min(2.6, i % 2 ? rush(i) : -rush(i)), 0, i % 2 ? 1.3 : -0.9]} rotationY={i % 2 ? Math.PI / 2 : -Math.PI / 2} scale={0.74} t={f} />)}
       {s === "name" && <>
-        <mesh position={[0.3, 1.5, -1.49]}><planeGeometry args={[1.6, 0.6]} /><meshBasicMaterial transparent map={useMemo(() => { const c = document.createElement("canvas"); c.width = 512; c.height = 192; const x = c.getContext("2d")!; x.fillStyle = "#e0242f"; x.font = "bold 150px 'Comic Sans MS', cursive"; x.textAlign = "center"; x.fillText("SLOTH", 256, 150); const tt = new THREE.CanvasTexture(c); tt.colorSpace = THREE.SRGBColorSpace; return tt; }, [])} /></mesh>
+        <mesh position={[0.3, 1.5, -1.49]}><planeGeometry args={[1.6, 0.6]} /><meshBasicMaterial transparent map={slothTex} /></mesh>
+        <Char3 pose={{ blink: 0.4, headX: 0.05 }} look={HERO3_SCHOOL} position={[-1.1, 0, -0.6]} rotationY={Math.PI - 0.6} scale={0.78} t={f} />
         {EXTRAS.slice(0, 3).map((lk, i) => <Char3 key={i} pose={{ rSh: [-1.5, 0.3, -0.2], rEl: 0.1, mouth: Math.sin(f * 0.6 + i) > 0 ? 1.8 : 0.5, blink: 0.6, bend: Math.sin(f * 0.5 + i) * 0.08 }} look={lk} position={[1.7 + i * 0.7, 0, 0.6 - i * 0.2]} rotationY={-1.9} scale={0.74} t={f} />)}
       </>}
     </>);
@@ -130,7 +132,8 @@ const World: React.FC<{ s: Scene; t: number; f: number }> = ({ s, t, f }) => {
     return (<><Lights bg="#e8efe4" /><Cafeteria f={f} />
       <Char3 pose={hp} look={HERO3_SCHOOL} position={[0.35, hy, -0.75]} rotationY={0} scale={0.78} t={f} />
       <Char3 pose={mp} look={MIRA3} position={[-0.42, my, -0.75]} rotationY={0.25} scale={0.7} t={f} />
-      <group position={[s === "slowline" ? -0.05 + ip(t, [LS.t0, LS.t0 + 0.8], [0, 0.3]) : -0.4, 0.8, -0.35]} scale={0.32} rotation={[0, s === "slowline" ? -0.4 : 0.2, 0]}><Sketchbook reveal={1} pen={false} /></group>
+      {s === "slowline" ? <mesh material={drawing} position={[-0.25, 0.95 + ip(t, [LS.t0 - 0.2, LS.t0 + 0.6], [-0.15, 0.1], Easing.out(Easing.back(1.5))), -0.25]} rotation={[-0.15, 0.25, 0]}><planeGeometry args={[0.42, 0.42]} /></mesh>
+        : <mesh position={[-0.4, 0.81, -0.35]} rotation={[-Math.PI / 2, 0, 0.3]}><boxGeometry args={[0.36, 0.48, 0.02]} /><meshStandardMaterial color="#1b1830" /></mesh>}
     </>);
   }
   if (s === "miranight") return (<><ambientLight intensity={0.15} /><MiraDesk f={f} mira={MIRA3} /></>);
@@ -141,12 +144,12 @@ const World: React.FC<{ s: Scene; t: number; f: number }> = ({ s, t, f }) => {
     <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[30, 30]} /><meshStandardMaterial color="#14161c" /></mesh>
     <Machine spin={f * 0.05} red={0} />
     {[-2.2, 2.2, 0].map((x, i) => <Char3 key={i} pose={{ lSh: [0, 0, 0.1], rSh: [0, 0, -0.1], headX: -0.1 }} look={SUIT3} position={[x, 0, i === 2 ? 2.4 : 1.4]} rotationY={i === 2 ? Math.PI : x > 0 ? -2.3 : 2.3} scale={1} t={f} />)}</>);
-  if (s === "draw") return (<><Lights bg="#5a3c28" /><pointLight position={[0.5, 1.5, 0.5]} intensity={3} /><Sketchbook reveal={ip(t, [A(46.2), A(50.4)], [0, 1])} /></>);
+  if (s === "draw") return (<><Lights bg="#5a3c28" sun={0.9} /><pointLight position={[0.5, 1.5, 0.5]} intensity={0.8} /><Sketchbook reveal={ip(t, [A(46.2), A(50.4)], [0, 1])} /></>);
   if (s === "pillow" || s === "flat") {
     const slide = ip(t, [A(51.2), A(52.6)], [0, 1], Easing.inOut(Easing.sin));
     const turn = ip(t, [A(53.5), A(54.6)], [0, 1], Easing.out(Easing.back(1.4)));
     return (<><Lights bg={s === "flat" ? "#cfe0f0" : "#0d0a18"} night={s === "pillow"} /><Room v={s === "pillow" ? 1 : 0} hit={-1} />
-      {s === "pillow" && <mesh material={drawing} position={[-1.85 - slide * 0.6, 0.68 - slide * 0.06, -0.8 - slide * 0.65]} rotation={[-Math.PI / 2, 0, 0.3 - slide * 0.3]}><planeGeometry args={[0.5, 0.5]} /></mesh>}
+      {s === "pillow" && <mesh material={drawing} position={[-1.4 - slide * 1.0, 0.72 - slide * 0.04, -1.3 - slide * 0.15]} rotation={[-Math.PI / 2, 0, 0.3 - slide * 0.3]}><planeGeometry args={[0.45, 0.45]} /></mesh>}
       {s === "flat" && <group position={[-1.4, 1.25, -0.6]} rotation={[0, -Math.PI / 2 + turn * (Math.PI / 2 + 0.25), 0]}><mesh material={drawing}><planeGeometry args={[0.7, 0.7]} /></mesh></group>}
     </>);
   }

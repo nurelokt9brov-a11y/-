@@ -198,8 +198,8 @@ export const Sketchbook: React.FC<{ reveal: number; pen?: boolean }> = ({ reveal
   const W = 1.0, x0 = 0.55 - W / 2;
   return (
     <group>
-      <RB s={[4, 0.08, 3]} p={[0, -0.04, 0]} m={m.desk} rad={0.02} />
-      <RB s={[2.3, 0.04, 1.5]} p={[0, 0.02, 0]} m={m.cover} rad={0.02} />
+      <B s={[4, 0.08, 3]} p={[0, -0.04, 0]} m={m.desk} />
+      <B s={[2.3, 0.04, 1.5]} p={[0, 0.02, 0]} m={m.cover} />
       <mesh position={[-0.56, 0.045, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.page}><planeGeometry args={[1.08, 1.4]} /></mesh>
       <mesh position={[0.56, 0.045, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.draw}><planeGeometry args={[1.08, 1.4]} /></mesh>
       {reveal < 1 && <mesh position={[x0 + W * reveal + (W * (1 - reveal)) / 2 + 0.04, 0.047, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.page}><planeGeometry args={[W * (1 - reveal) + 0.01, 1.41]} /></mesh>}
@@ -217,12 +217,12 @@ export const MiraDesk: React.FC<{ f: number; mira: Look3 }> = ({ f, mira }) => {
       <color attach="background" args={["#0a0814"]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={m.floor}><planeGeometry args={[10, 10]} /></mesh>
       <B s={[10, 4, 0.1]} p={[0, 2, -1.2]} m={m.wall} />
-      <RB s={[1.8, 0.06, 0.9]} p={[0, 0.8, -0.6]} m={m.desk} rad={0.02} />
+      <B s={[1.8, 0.06, 0.9]} p={[0, 0.8, -0.6]} m={m.desk} />
       {Array.from({ length: 7 }, (_, i) => <mesh key={i} position={[-0.6 + (i % 4) * 0.28, 0.835 + i * 0.002, -0.7 + Math.floor(i / 4) * 0.25]} rotation={[-Math.PI / 2, 0, (i - 3) * 0.2]} material={m.paper}><planeGeometry args={[0.3, 0.4]} /></mesh>)}
       <mesh position={[0.7, 1.25, -0.8]} material={m.shade}><coneGeometry args={[0.16, 0.2, 20, 1, true]} /></mesh>
-      <pointLight position={[0.65, 1.1, -0.65]} color="#ffbf6e" intensity={4} distance={4} castShadow />
+      <pointLight position={[0.65, 1.1, -0.65]} color="#ffbf6e" intensity={4} distance={4} /><pointLight position={[-1.2, 1.4, -0.6]} color="#8f9bff" intensity={0.8} distance={4} />
       <mesh position={[-0.7, 0.92, -0.95]} material={m.clock}><planeGeometry args={[0.36, 0.13]} /></mesh>
-      <Char3 pose={{ y: -0.62, lHip: [-1.45, 0, 0.1], rHip: [-1.45, 0, -0.1], lKn: 1.5, rKn: 1.5, bend: 0.35, headX: 0.35, rSh: [-1.0 + Math.sin(f * 0.5) * 0.08, 0, -0.1], rEl: 1.0, lSh: [-0.8, 0, 0.2], lEl: 1.4, blink: 0.35, strain: 0.1 }} look={mira} position={[0, 0.0, 0.25]} rotationY={Math.PI} scale={0.86} t={f} />
+      <Char3 pose={{ y: -0.62, lHip: [-1.45, 0, 0.1], rHip: [-1.45, 0, -0.1], lKn: 1.5, rKn: 1.5, bend: 0.3, headX: 0.15, rSh: [-1.0 + Math.sin(f * 0.5) * 0.08, 0, -0.1], rEl: 1.0, lSh: [-0.8, 0, 0.2], lEl: 1.4, blink: 0.35, strain: 0.1 }} look={mira} position={[0, 0.0, 0.25]} rotationY={Math.PI} scale={0.86} t={f} />
     </group>
   );
 };
