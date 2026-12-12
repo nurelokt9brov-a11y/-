@@ -11,7 +11,7 @@ export type Pose = {
   strain?: number; blink?: number; mouth?: number; // mouth: 0 smile, 1 gritted teeth
   lookX?: number; lookY?: number;
 };
-export type Look = { skin: string; shirt: string; pants: string; hair: string; shoes: string; socks?: string; eyes?: string; hairStyle?: "spiky" | "buzz" | "bob" | "bald"; long?: boolean };
+export type Look = { skin: string; shirt: string; pants: string; hair: string; shoes: string; socks?: string; eyes?: string; hairStyle?: "spiky" | "buzz" | "bob" | "bald"; long?: boolean; shirtless?: boolean; muscle?: number };
 
 export const DEF: Required<Pose> = { y: 0, bend: 0, side: 0, twist: 0, headX: 0, headY: 0, headZ: 0, lSh: [0, 0, 0.12], rSh: [0, 0, -0.12], lEl: 0.15, rEl: 0.15, lHip: [0, 0, 0.03], rHip: [0, 0, -0.03], lKn: 0, rKn: 0, strain: 0, blink: 0, mouth: 0, lookX: 0, lookY: 0 };
 const L = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -61,6 +61,13 @@ export const Char2: React.FC<{ pose: Pose; look: Look; position?: [number, numbe
     hairCap: new THREE.SphereGeometry(0.39, 40, 30, 0, Math.PI * 2, 0, Math.PI * 0.6),
     spike: new THREE.ConeGeometry(0.13, 0.38, 10),
     tuft: new THREE.SphereGeometry(0.12, 16, 12),
+    pec: new THREE.SphereGeometry(0.13, 24, 18),
+    ab: new THREE.SphereGeometry(0.055, 18, 14),
+    delt: new THREE.SphereGeometry(0.1, 20, 16),
+    bicep: new THREE.SphereGeometry(0.075, 18, 14),
+    trap: new THREE.SphereGeometry(0.1, 16, 12),
+    oblique: new THREE.CapsuleGeometry(0.05, 0.16, 6, 10),
+    waist: new THREE.CylinderGeometry(0.17, 0.19, 0.12, 24),
   }), []);
   const M = useMemo(() => ({
     skin: std(look.skin, 0.55), shirt: std(look.shirt, 0.85), pants: std(look.pants, 0.85), hair: std(look.hair, 0.5), shoes: std(look.shoes, 0.5),
@@ -69,14 +76,17 @@ export const Char2: React.FC<{ pose: Pose; look: Look; position?: [number, numbe
     hl: new THREE.MeshBasicMaterial({ color: "#ffffff" }), mouth: std("#5a1a22", 0.6), teeth: std("#fbfbf6", 0.4), brow: std(look.hair, 0.6),
   }), [look]);
   const P = { ...DEF, ...pose } as Required<Pose>;
+  const mu = look.muscle ?? 1;
   const s = P.strain;
   const lidDown = Math.min(1, P.blink + s * 0.5);
   const Arm = ({ side }: { side: 1 | -1 }) => {
     const sh = side === 1 ? P.lSh : P.rSh, el = side === 1 ? P.lEl : P.rEl;
     return (
       <group position={[0.25 * side, 0.4, 0]} rotation={sh}>
-        <Mesh g={G.sleeve} m={M.shirt} p={[0, -0.07, 0]} />
-        <Mesh g={G.upper} m={M.skin} p={[0, -0.2, 0]} />
+        {!look.shirtless && <Mesh g={G.sleeve} m={M.shirt} p={[0, -0.07, 0]} />}
+        {look.shirtless && <Mesh g={G.delt} m={M.skin} p={[0.02 * side, -0.04, 0]} s={[1.05 * mu, 1, 1.05 * mu]} />}
+        <Mesh g={G.upper} m={M.skin} p={[0, -0.2, 0]} s={[mu, 1, mu]} />
+        {look.shirtless && <Mesh g={G.bicep} m={M.skin} p={[0, -0.2 - (side === 1 ? P.lEl : P.rEl) * 0.02, 0.045]} s={[1.0 * mu, 1.3, 0.9 * mu + (side === 1 ? P.lEl : P.rEl) * 0.25]} />}
         <group position={[0, -0.36, 0]} rotation={[-el, 0, 0]}>
           <Mesh g={G.fore} m={M.skin} p={[0, -0.16, 0]} />
           <group position={[0, -0.36, 0]}>
@@ -111,7 +121,17 @@ export const Char2: React.FC<{ pose: Pose; look: Look; position?: [number, numbe
         <Mesh g={G.hips} m={M.pants} p={[0, 0, 0]} r={[0, 0, Math.PI / 2]} s={[0.7, 1, 0.75]} />
         <Leg side={1} /><Leg side={-1} />
         <group rotation={[P.bend, P.twist, P.side]}>
-          <Mesh g={G.torso} m={M.shirt} p={[0, 0.27, 0]} s={[1.05, 1, 0.78]} />
+          {!look.shirtless ? <Mesh g={G.torso} m={M.shirt} p={[0, 0.27, 0]} s={[1.05, 1, 0.78]} /> : (
+            <group>
+              <Mesh g={G.torso} m={M.skin} p={[0, 0.3, 0]} s={[1.18 * mu, 1, 0.8]} />
+              <Mesh g={G.waist} m={M.skin} p={[0, 0.02, 0]} s={[1, 1, 0.82]} />
+              {[1, -1].map((sd) => <Mesh key={"p" + sd} g={G.pec} m={M.skin} p={[0.1 * sd, 0.42, 0.105]} s={[1.05 * mu, 0.72, 0.55]} r={[0, 0, sd * 0.1]} />)}
+              {[0, 1, 2].map((row) => [1, -1].map((sd) => <Mesh key={"a" + row + sd} g={G.ab} m={M.skin} p={[0.05 * sd, 0.24 - row * 0.095, 0.14 - row * 0.005]} s={[1.05, 0.82, 0.55]} />))}
+              {[1, -1].map((sd) => <Mesh key={"o" + sd} g={G.oblique} m={M.skin} p={[0.15 * sd, 0.15, 0.08]} r={[0, 0, sd * 0.25]} s={[1, 1, 0.6]} />)}
+              {[1, -1].map((sd) => <Mesh key={"t" + sd} g={G.trap} m={M.skin} p={[0.12 * sd, 0.56, -0.03]} s={[1.2 * mu, 0.6, 0.8]} />)}
+              <Mesh g={G.ab} m={M.dark} p={[0, -0.02, 0.15]} s={[0.15, 0.2, 0.1]} />
+            </group>
+          )}
           <Arm side={1} /><Arm side={-1} />
           <Mesh g={G.neck} m={M.skin} p={[0, 0.62, 0]} />
           <group position={[0, 0.98, 0]} rotation={[P.headX, P.headY, P.headZ]}>

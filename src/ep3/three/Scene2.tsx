@@ -221,7 +221,7 @@ export const Ep3Scene2: React.FC = () => {
         <Room v={v} hit={hitT} />
         <Cracks p={interpolate(f, [HIT, HIT + 12], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.quad) })} />
         <Dust f={f} on={f > HIT ? 1 : v} />
-        <Char2 pose={pose} look={HERO2} position={[0.3, 0, 0.35]} rotationY={0.35} />
+        <Char2 pose={pose} look={{ ...HERO2, shirtless: true, muscle: 1.15, pants: "#2d3550" }} position={[0.3, 0, 0.35]} rotationY={0.35} />
         <EffectComposer multisampling={4}>
           <N8AO aoRadius={0.5} intensity={2.2} distanceFalloff={0.6} />
           <DepthOfField focusDistance={closeUp ? 0.012 : 0.02} focalLength={closeUp ? 0.05 : 0.03} bokehScale={closeUp ? 4 : 2} />
