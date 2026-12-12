@@ -22,21 +22,21 @@ const absTex = (() => {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
 
-const O: React.FC<{ g: THREE.BufferGeometry; m: THREE.Material; p?: [number, number, number]; r?: [number, number, number]; s?: [number, number, number]; w?: number }> = ({ g, m, p, r, s, w = 0.018 }) => {
+const O: React.FC<{ g: THREE.BufferGeometry; m: THREE.Material; p?: [number, number, number]; r?: [number, number, number]; s?: [number, number, number]; w?: number; ns?: boolean }> = ({ g, m, p, r, s, w = 0.018, ns }) => {
   // outline thickness roughly constant: scale hull by (1 + w / size)
   g.computeBoundingSphere(); const R = g.boundingSphere!.radius; const k = 1 + w / R;
   return (
     <group position={p} rotation={r} scale={s}>
-      <mesh geometry={g} material={m} castShadow receiveShadow />
+      <mesh geometry={g} material={m} castShadow={!ns} receiveShadow />
       <mesh geometry={g} material={INK} scale={[k, k, k]} />
     </group>
   );
 };
 
-export type Look3 = { skin: string; pants: string; band?: string; shoes?: string; shirt?: string; shirtless?: boolean; hair?: "bob" | "buzz" | "spiky" | "none" | "grandpa"; hairColor?: string; sleeves?: boolean; glasses?: boolean; mustache?: string; browColor?: string; helmet?: "space" | "pilot"; coat?: string };
+export type Look3 = { skin: string; pants: string; band?: string; shoes?: string; shirt?: string; shirtless?: boolean; hair?: "bob" | "buzz" | "spiky" | "none" | "grandpa"; hairColor?: string; sleeves?: boolean; glasses?: boolean; mustache?: string; browColor?: string; helmet?: "space" | "pilot"; coat?: string; fem?: boolean; clip?: string; skirt?: string };
 export const HERO3: Look3 = { skin: "#eceaf4", pants: "#6f7282", band: "#c8323c", shirtless: true };
 export const HERO3_SCHOOL: Look3 = { skin: "#eceaf4", pants: "#3b3f52", band: "#c8323c", shirt: "#8e96a8" };
-export const MIRA3: Look3 = { skin: "#f3e6dc", pants: "#1f2030", shirt: "#2f6b4f", sleeves: true, hair: "bob", hairColor: "#16121c", shoes: "#e8e8ee" };
+export const MIRA3: Look3 = { skin: "#f3e6dc", pants: "#1f2030", shirt: "#2f6b4f", sleeves: true, hair: "bob", hairColor: "#16121c", shoes: "#e8e8ee", fem: true, clip: "#ffd23f", skirt: "#3a2f55" };
 export const KID3: Look3 = { skin: "#eceaf4", pants: "#3d5a99", shirt: "#7d9be0", sleeves: true, shoes: "#eceaf4" };
 export const GRANDPA3: Look3 = { skin: "#f0dccb", pants: "#6f7480", shirt: "#8a5a3a", sleeves: true, hair: "grandpa", hairColor: "#f4f4f4", glasses: true, mustache: "#f4f4f4", browColor: "#f4f4f4", shoes: "#5a3a2a" };
 export const DOCTOR3: Look3 = { skin: "#c99a74", pants: "#3a4a6a", shirt: "#f4f6fa", sleeves: true, hair: "buzz", hairColor: "#222", glasses: true, shoes: "#222" };
@@ -83,13 +83,18 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
     pilot: new THREE.SphereGeometry(0.47, 40, 30, 0, Math.PI * 2, 0, Math.PI * 0.55),
     visor: new THREE.SphereGeometry(0.49, 32, 16, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.3, Math.PI * 0.18),
     mask: new THREE.CapsuleGeometry(0.09, 0.06, 6, 12),
+    lash: new THREE.PlaneGeometry(0.05, 0.016),
+    blush: new THREE.CircleGeometry(0.055, 20),
+    longHair: new THREE.SphereGeometry(0.468, 40, 30, Math.PI * 0.82, Math.PI * 1.36, Math.PI * 0.4, Math.PI * 0.4),
+    clip: new THREE.BoxGeometry(0.12, 0.04, 0.03),
+    skirt: new THREE.CylinderGeometry(0.17, 0.27, 0.36, 28, 1, true),
     screen: new THREE.PlaneGeometry(0.095, 0.17),
   }), []);
   const M = useMemo(() => ({
     skin: toon(look.skin), pants: toon(look.pants), band: toon(look.band ?? "#c8323c", { side: THREE.DoubleSide }), shirt: toon(look.shirt ?? "#9aa0ad"),
     torso: toon(look.skin, absTex ? { map: absTex } : {}), shoes: toon(look.shoes ?? look.skin),
     hair: toon(look.hairColor ?? "#1d1820", { side: THREE.DoubleSide }), phone: toon("#22222a"), screen: new THREE.MeshBasicMaterial({ color: "#9fd0ff" }),
-    stache: toon(look.mustache ?? "#eee"), brow: new THREE.MeshBasicMaterial({ color: look.browColor ?? "#15121c", side: THREE.DoubleSide }),
+    stache: toon(look.mustache ?? "#eee"), blush: new THREE.MeshBasicMaterial({ color: "#f29aa6", transparent: true, opacity: 0.55, depthWrite: false }), clip: toon(look.clip ?? "#ffd23f"), skirt: toon(look.skirt ?? "#2a2440", { side: THREE.DoubleSide }), brow: new THREE.MeshBasicMaterial({ color: look.browColor ?? "#15121c", side: THREE.DoubleSide }),
     glass: new THREE.MeshPhysicalMaterial({ color: "#ddeeff", transparent: true, opacity: 0.18, roughness: 0, metalness: 0, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }),
     helm: toon(look.helmet === "pilot" ? "#5b6b3a" : "#f2f2f4"), visor: new THREE.MeshStandardMaterial({ color: "#1a2a3a", metalness: 0.9, roughness: 0.15 }),
   }), [look]);
@@ -98,7 +103,7 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
   const Arm = ({ side }: { side: 1 | -1 }) => {
     const sh = side === 1 ? P.lSh : P.rSh, el = side === 1 ? P.lEl : P.rEl;
     return (
-      <group position={[0.23 * side, 0.44, 0]} rotation={sh}>
+      <group position={[(look.fem ? 0.2 : 0.23) * side, look.fem ? 0.42 : 0.44, 0]} rotation={sh} scale={look.fem ? [0.88, 0.97, 0.88] : [1, 1, 1]}>
         <O g={G.limb} m={look.shirtless ? M.skin : M.shirt} p={[0, -0.18, 0]} s={[1.15, 1, 1.15]} />
         <group position={[0, -0.36, 0]} rotation={[-el, 0, 0]}>
           <O g={G.limb} m={look.sleeves ? M.shirt : M.skin} p={[0, -0.16, 0]} />
@@ -125,26 +130,29 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
       </group>
     );
   };
-  const lid = Math.max(0, Math.min(1, 0.32 + P.blink * 0.7 + s * 0.15)); // default half-lidded calm look
+  const lid = Math.max(0, Math.min(1, (look.fem ? 0.15 : 0.32) + P.blink * 0.7 + s * 0.15)); // default half-lidded calm look
   const wave = (i: number) => Math.sin(t * 0.25 + i) * 0.25;
   return (
     <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
       <group position={[0, 0.93 + P.y, 0]}>
         <O g={G.hips} m={M.pants} r={[0, 0, Math.PI / 2]} s={[0.75, 1, 0.8]} />
+        {look.skirt && <group rotation={[P.bend * 0.3, 0, 0]}><mesh geometry={G.skirt} material={M.skirt} position={[0, -0.1, 0]} castShadow /><mesh geometry={G.skirt} material={INK} position={[0, -0.1, 0]} scale={[1.05, 1.01, 1.05]} /></group>}
         <Leg side={1} /><Leg side={-1} />
         <group rotation={[P.bend, P.twist, P.side]}>
-          {look.shirtless ? <O g={G.torso} m={M.torso} r={[0, Math.PI, 0]} s={[1, 1, 0.72]} /> : <O g={G.shirt} m={M.shirt} p={[0, 0.27, 0]} s={[1.05, 1, 0.75]} />}
+          {look.shirtless ? <O g={G.torso} m={M.torso} r={[0, Math.PI, 0]} s={[1, 1, 0.72]} /> : <O g={G.shirt} m={M.shirt} p={[0, 0.27, 0]} s={look.fem ? [0.9, 0.98, 0.7] : [1.05, 1, 0.75]} />}
           <Arm side={1} /><Arm side={-1} />
-          <O g={G.neck} m={M.skin} p={[0, 0.66, 0]} />
+          <O g={G.neck} m={M.skin} p={[0, 0.66, 0]} s={look.fem ? [0.85, 1, 0.85] : [1, 1, 1]} />
           <group position={[0, 1.08, 0]} rotation={[P.headX, P.headY, P.headZ]}>
             <O g={G.head} m={M.skin} w={0.022} />
             {/* face: flat ink shapes on the sphere front */}
             {[1, -1].map((sd) => (
               <group key={sd} position={[0.13 * sd, 0.02, 0.398]} rotation={[0, 0.32 * sd, 0]}>
-                <mesh geometry={G.eye} material={INKF} scale={[0.75 + P.lookX * 0.05, 1.25 * (1 - lid * 0.55), 1]} position={[P.lookX * 0.015, P.lookY * 0.01 - lid * 0.02, 0]} />
+                <mesh geometry={G.eye} material={INKF} scale={[(look.fem ? 0.85 : 0.75) + P.lookX * 0.05, (look.fem ? 1.45 : 1.25) * (1 - lid * 0.55), 1]} position={[P.lookX * 0.015, P.lookY * 0.01 - lid * 0.02, 0]} />
                 <mesh geometry={G.lid} material={INKF} position={[0, 0.06 - lid * 0.05, 0.002]} rotation={[0, 0, -sd * (0.05 + s * 0.3)]} />
-                <mesh geometry={G.brow} material={look.browColor ? M.brow : INKF} position={[0, 0.14 - s * 0.03, look.browColor ? 0.004 : 0.0]} scale={look.browColor ? [1.25, 2.2, 1] : [1, 1, 1]} rotation={[0, 0, sd * (0.15 + s * 0.45)]} />
+                <mesh geometry={G.brow} material={look.browColor ? M.brow : INKF} position={[0, (look.fem ? 0.16 : 0.14) - s * 0.03, look.browColor ? 0.004 : 0.0]} scale={look.browColor ? [1.25, 2.2, 1] : look.fem ? [0.8, 0.55, 1] : [1, 1, 1]} rotation={[0, 0, look.fem ? sd * (-0.05 + s * 0.4) : sd * (0.15 + s * 0.45)]} />
                 {look.glasses && <mesh geometry={G.lens} material={INKF} position={[0, 0.0, 0.03]} />}
+                {look.fem && [0, 1].map((j) => <mesh key={j} geometry={G.lash} material={INKF} position={[sd * (0.045 + j * 0.018), 0.055 - lid * 0.05 + j * 0.012, 0.003]} rotation={[0, 0, sd * (0.5 + j * 0.45)]} />)}
+                {look.fem && <mesh geometry={G.blush} material={M.blush} position={[sd * 0.03, -0.1, 0.004]} scale={[1.3, 0.8, 1]} />}
               </group>
             ))}
             <group position={[0, -0.425 * Math.sin(0.4), 0.425 * Math.cos(0.4)]} rotation={[0.4, 0, 0]}>
@@ -175,8 +183,10 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
             </>}
             {look.hair === "buzz" && <O g={G.hairCap} m={M.hair} r={[-0.5, 0, 0]} w={0.012} />}
             {look.hair === "bob" && <>
-              <O g={G.bobCap} m={M.hair} w={0.012} />
-              <O g={G.fringe} m={M.hair} w={0.008} />
+              <O g={G.bobCap} m={M.hair} w={0.012} ns />
+              <O g={G.fringe} m={M.hair} w={0.008} ns />
+              {look.fem && <O g={G.longHair} m={M.hair} s={[0.98, 1.22, 0.94]} p={[0, -0.08, -0.03]} w={0.008} ns />}
+              {look.clip && <O g={G.clip} m={M.clip} p={[0.27, 0.3, 0.27]} r={[0, 0.8, 0.5]} w={0.006} />}
             </>}
             {look.hair === "spiky" && <>
               <O g={G.hairCap} m={M.hair} r={[-0.45, 0, 0]} w={0.012} />

@@ -55,3 +55,21 @@ export const Ep3Cast: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+export const Ep3Mira: React.FC = () => {
+  const { width, height } = useVideoConfig();
+  return (
+    <AbsoluteFill style={{ background: "linear-gradient(#ece9f4, #cdc8de)" }}>
+      <ThreeCanvas width={width} height={height} shadows gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }} camera={{ fov: 30, near: 0.1, far: 80 }}>
+        <Env />
+        <Cam pos={new THREE.Vector3(0, 1.9, 8.2)} tgt={new THREE.Vector3(0, 1.45, 0)} fov={30} />
+        <ambientLight intensity={0.6} />
+        <directionalLight position={[3, 7, 8]} intensity={2} castShadow shadow-mapSize={[2048, 2048]} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[40, 20]} /><shadowMaterial opacity={0.18} /></mesh>
+        <Char3 pose={{ blink: 0, lSh: [0, 0, 0.1], rSh: [0.2, 0, -0.15], rEl: 0.6 }} look={MIRA3} position={[-2.3, 0, 0]} rotationY={0} t={30} />
+        <Char3 pose={{ blink: 0, headY: 0.15 }} look={MIRA3} position={[0, 0, 0]} rotationY={-0.7} t={30} />
+        <Char3 pose={{ blink: 0 }} look={MIRA3} position={[2.3, 0, 0]} rotationY={-Math.PI / 2} t={30} />
+      </ThreeCanvas>
+    </AbsoluteFill>
+  );
+};
