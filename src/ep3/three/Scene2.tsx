@@ -221,7 +221,7 @@ const Cracks: React.FC<{ p: number; age: number }> = ({ p, age }) => {
   const growDist = p * 3.4;
   const crackG = useMemo(() => stripGeo(segs, growDist, 0), [segs, Math.round(growDist * 40)]);
   const top = useMemo(() => { const tx = T.woodFloor(); tx.repeat.set(3 / 8, 3 / 8); return tx; }, []);
-  const debris = useMemo(() => { const r = rng(19); return Array.from({ length: 60 }, () => { const a = r() * Math.PI * 2, sp = 0.8 + r() * 3.2; return { vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 1.5 + r() * 4.5, s: 0.03 + r() * 0.08, rot: 4 + r() * 12 }; }); }, []);
+  const debris = useMemo(() => { const r = rng(19); return Array.from({ length: 70 }, () => { const a = r() * Math.PI * 2, d = 0.2 + r() * 2.2; return { x: Math.cos(a) * d, z: Math.sin(a) * d, y0: 0.5 + r() * 3.2, delay: r() * 0.5, s: 0.03 + r() * 0.08, rot: r() * 6 }; }); }, []);
   const puffs = useMemo(() => { const r = rng(23); return Array.from({ length: 40 }, () => ({ a: r() * Math.PI * 2, sp: 0.6 + r() * 1.6, up: 0.1 + r() * 0.8, s: 0.35 + r() * 0.6, ph: r() })); }, []);
   const mats = useMemo(() => ({
     crack: new THREE.MeshBasicMaterial({ color: "#07040a" }),
@@ -230,7 +230,7 @@ const Cracks: React.FC<{ p: number; age: number }> = ({ p, age }) => {
     pit: new THREE.MeshBasicMaterial({ color: "#120a1c" }),
     glow: new THREE.MeshBasicMaterial({ color: "#a855ff", transparent: true, opacity: 0.55 }),
     ring: new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, depthWrite: false }),
-    chip: new THREE.MeshStandardMaterial({ color: "#5e3f2b", roughness: 0.9 }),
+    chip: new THREE.MeshStandardMaterial({ color: "#cfc6d8", roughness: 0.9 }),
   }), [top]);
   const gy = 9.8 * 0.55; const tt = Math.min(age, 2.2);
   const e = Math.min(1, p);
@@ -262,13 +262,13 @@ const Cracks: React.FC<{ p: number; age: number }> = ({ p, age }) => {
       {/* shockwave rings */}
       {age > 0 && [0, 0.12, 0.26].map((d, i) => { const a = age - d; if (a <= 0) return null; const rr = 0.3 + a * 6; const op = Math.max(0, 0.85 - a * 1.6);
         return op > 0 ? <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03 + i * 0.002, 0]} scale={[rr, rr, 1]}><ringGeometry args={[0.97, 1, 96]} /><meshBasicMaterial color="#ffffff" transparent opacity={op} depthWrite={false} /></mesh> : null; })}
-      {/* flying chips */}
-      {age > 0 && debris.map((d, i) => { const y = d.vy * tt - gy * tt * tt; const landed = y <= 0; const k = landed ? d.vy / gy : tt;
-        return (<mesh key={i} material={mats.chip} position={[d.vx * k * 0.55, landed ? 0.03 : y, d.vz * k * 0.55]} rotation={[d.rot * k, d.rot * k * 0.6, 0]} castShadow><dodecahedronGeometry args={[d.s, 0]} /></mesh>); })}
+      {/* heavy gravity: plaster & chips are slammed DOWN from the ceiling and pinned to the floor */}
+      {age > 0 && debris.map((d, i) => { const a = Math.max(0, age - d.delay); if (age < d.delay) return null; const y = Math.max(0.03, d.y0 - 0.5 * 70 * a * a); const landed = y <= 0.03;
+        return (<mesh key={i} material={mats.chip} position={[d.x, y, d.z]} rotation={[d.rot, d.rot * 0.6, 0]} scale={landed ? [1.3, 0.35, 1.3] : [0.8, 1.8, 0.8]} castShadow><dodecahedronGeometry args={[d.s, 0]} /></mesh>); })}
       {/* dust cloud */}
-      {age > 0 && puffs.map((u, i) => { const ee = 1 - Math.exp(-age * 2.2); const rr = 0.3 + u.sp * ee * 1.5; const op = Math.max(0, 0.7 - age * 0.3) * (0.6 + 0.4 * Math.sin(u.ph * 6 + age));
+      {age > 0 && puffs.map((u, i) => { const ee = 1 - Math.exp(-age * 2.2); const rr = 0.3 + u.sp * ee * 2.2; const op = Math.max(0, 0.7 - age * 0.3) * (0.6 + 0.4 * Math.sin(u.ph * 6 + age));
         if (op <= 0) return null; const sz = u.s * (0.6 + ee * 1.4);
-        return (<Billboard key={"s" + i} position={[Math.cos(u.a) * rr, 0.2 + u.up * ee, Math.sin(u.a) * rr]}><mesh><planeGeometry args={[sz, sz]} /><meshBasicMaterial map={smokeTex ?? undefined} color="#cbbfd6" transparent opacity={op} depthWrite={false} /></mesh></Billboard>); })}
+        return (<Billboard key={"s" + i} position={[Math.cos(u.a) * rr, 0.06 + u.up * 0.12 * (1 - ee), Math.sin(u.a) * rr]}><mesh><planeGeometry args={[sz, sz]} /><meshBasicMaterial map={smokeTex ?? undefined} color="#cbbfd6" transparent opacity={op} depthWrite={false} /></mesh></Billboard>); })}
     </group>
   );
 };
