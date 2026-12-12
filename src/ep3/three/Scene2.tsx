@@ -196,7 +196,7 @@ const buildSlabs = (R: number) => {
   [[6, 0.38], [10, 0.8], [14, 1.25], [18, 1.7]].forEach(([n, rad]) => { for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2 + r() * 0.5; const rr = rad * (0.85 + r() * 0.3); seeds.push(new THREE.Vector2(Math.cos(a) * rr, Math.sin(a) * rr)); } });
   const ph = [r() * 6, r() * 6, r() * 6];
   const circle = Array.from({ length: 64 }, (_, i) => { const a = (i / 64) * Math.PI * 2;
-    const rr = R * (0.78 + 0.22 * Math.sin(a * 2 + ph[0]) * 0.8 + 0.12 * Math.sin(a * 5 + ph[1]) + 0.07 * Math.sin(a * 9 + ph[2]) + (r() - 0.5) * 0.12) * (1 + 0.25 * Math.cos(a));
+    const rr = R * (0.92 + r() * 0.12);
     return new THREE.Vector2(Math.cos(a) * rr, Math.sin(a) * rr); });
   OUTLINE = circle;
   return seeds.map((s, i) => {
