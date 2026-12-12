@@ -1,5 +1,6 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
+import { torsoMaps } from "./tex";
 
 export type Pose = {
   y?: number; bend?: number; side?: number; twist?: number;
@@ -68,8 +69,11 @@ export const Char2: React.FC<{ pose: Pose; look: Look; position?: [number, numbe
     trap: new THREE.SphereGeometry(0.1, 16, 12),
     oblique: new THREE.CapsuleGeometry(0.05, 0.16, 6, 10),
     waist: new THREE.CylinderGeometry(0.17, 0.19, 0.12, 24),
+    vtorso: (() => { const pr: [number, number][] = [[0.0, -0.1], [0.165, -0.08], [0.16, 0.05], [0.172, 0.18], [0.205, 0.3], [0.24, 0.42], [0.258, 0.5], [0.25, 0.57], [0.21, 0.63], [0.13, 0.67], [0.0, 0.69]];
+      const g = new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 48); g.computeVertexNormals(); return g; })(),
   }), []);
   const M = useMemo(() => ({
+    torsoSkin: (() => { const [c, b] = torsoMaps(look.skin); return new THREE.MeshStandardMaterial({ map: c, bumpMap: b, bumpScale: 2.5, roughness: 0.5 }); })(),
     skin: std(look.skin, 0.55), shirt: std(look.shirt, 0.85), pants: std(look.pants, 0.85), hair: std(look.hair, 0.5), shoes: std(look.shoes, 0.5),
     sole: std("#f4f4f4", 0.6), socks: std(look.socks ?? "#ffffff", 0.9),
     eyeW: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.2 }), iris: std(look.eyes ?? "#5a3a22", 0.3), dark: std("#140d10", 0.4),
@@ -84,9 +88,9 @@ export const Char2: React.FC<{ pose: Pose; look: Look; position?: [number, numbe
     return (
       <group position={[0.25 * side, 0.4, 0]} rotation={sh}>
         {!look.shirtless && <Mesh g={G.sleeve} m={M.shirt} p={[0, -0.07, 0]} />}
-        {look.shirtless && <Mesh g={G.delt} m={M.skin} p={[0.02 * side, -0.04, 0]} s={[1.05 * mu, 1, 1.05 * mu]} />}
-        <Mesh g={G.upper} m={M.skin} p={[0, -0.2, 0]} s={[mu, 1, mu]} />
-        {look.shirtless && <Mesh g={G.bicep} m={M.skin} p={[0, -0.2 - (side === 1 ? P.lEl : P.rEl) * 0.02, 0.045]} s={[1.0 * mu, 1.3, 0.9 * mu + (side === 1 ? P.lEl : P.rEl) * 0.25]} />}
+        {look.shirtless && <Mesh g={G.delt} m={M.skin} p={[0.0, -0.06, 0]} s={[0.9 * mu, 1.1, 0.9 * mu]} />}
+        <Mesh g={G.upper} m={M.skin} p={[0, -0.2, 0]} s={[look.shirtless ? 1.25 * mu : 1, 1, look.shirtless ? 1.25 * mu : 1]} />
+
         <group position={[0, -0.36, 0]} rotation={[-el, 0, 0]}>
           <Mesh g={G.fore} m={M.skin} p={[0, -0.16, 0]} />
           <group position={[0, -0.36, 0]}>
@@ -123,13 +127,7 @@ export const Char2: React.FC<{ pose: Pose; look: Look; position?: [number, numbe
         <group rotation={[P.bend, P.twist, P.side]}>
           {!look.shirtless ? <Mesh g={G.torso} m={M.shirt} p={[0, 0.27, 0]} s={[1.05, 1, 0.78]} /> : (
             <group>
-              <Mesh g={G.torso} m={M.skin} p={[0, 0.3, 0]} s={[1.18 * mu, 1, 0.8]} />
-              <Mesh g={G.waist} m={M.skin} p={[0, 0.02, 0]} s={[1, 1, 0.82]} />
-              {[1, -1].map((sd) => <Mesh key={"p" + sd} g={G.pec} m={M.skin} p={[0.1 * sd, 0.42, 0.105]} s={[1.05 * mu, 0.72, 0.45]} r={[0, 0, sd * 0.1]} />)}
-              {[0, 1, 2].map((row) => [1, -1].map((sd) => <Mesh key={"a" + row + sd} g={G.ab} m={M.skin} p={[0.05 * sd, 0.24 - row * 0.095, 0.14 - row * 0.005]} s={[1.05, 0.82, 0.42]} />))}
-              {[1, -1].map((sd) => <Mesh key={"o" + sd} g={G.oblique} m={M.skin} p={[0.15 * sd, 0.15, 0.08]} r={[0, 0, sd * 0.25]} s={[1, 1, 0.6]} />)}
-              {[1, -1].map((sd) => <Mesh key={"t" + sd} g={G.trap} m={M.skin} p={[0.12 * sd, 0.56, -0.03]} s={[1.2 * mu, 0.6, 0.8]} />)}
-              <Mesh g={G.ab} m={M.dark} p={[0, -0.02, 0.15]} s={[0.15, 0.2, 0.1]} />
+              <mesh geometry={G.vtorso} material={M.torsoSkin} position={[0, 0.0, 0]} rotation={[0, Math.PI, 0]} scale={[mu, 1, 0.72]} castShadow receiveShadow />
             </group>
           )}
           <Arm side={1} /><Arm side={-1} />

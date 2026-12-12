@@ -61,3 +61,45 @@ export const gaugeFace = () => mk(512, 512, (x) => {
   [0, 25, 50, 75, 100].forEach((n, i) => { const a = (-130 + i * 65) * Math.PI / 180; x.fillText(String(n), 256 + 148 * Math.sin(a), 256 - 148 * Math.cos(a) + 16); });
   x.font = "bold 70px sans-serif"; x.fillText("G", 256, 390);
 });
+
+// Muscular torso skin: returns [colorMap, bumpMap]. u=0.5 is the front centre, v=0 bottom (waist), v=1 top (neck).
+export const torsoMaps = (skin: string) => {
+  const W = 1024, H = 512;
+  const draw = (x: CanvasRenderingContext2D, bump: boolean) => {
+    const line = bump ? "rgba(0,0,0,0.9)" : "rgba(120,60,40,0.55)";
+    const hi = bump ? "rgba(255,255,255,0.55)" : "rgba(255,240,225,0.25)";
+    x.fillStyle = bump ? "#808080" : skin; x.fillRect(0, 0, W, H);
+    if (!bump) { // side shading
+      const g = x.createLinearGradient(0, 0, W, 0);
+      g.addColorStop(0, "rgba(90,40,30,0.35)"); g.addColorStop(0.32, "rgba(90,40,30,0)"); g.addColorStop(0.68, "rgba(90,40,30,0)"); g.addColorStop(1, "rgba(90,40,30,0.35)");
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+    }
+    const cx = W / 2, Y = (v: number) => H * (1 - v);
+    x.lineCap = "round"; x.filter = bump ? "blur(5px)" : "blur(2px)";
+    // muscle highlights (soft blobs) – pecs + abs
+    x.fillStyle = hi;
+    [[-1], [1]].forEach(([s]) => { x.beginPath(); x.ellipse(cx + s * 62, Y(0.75), 58, 30, 0, 0, 7); x.fill(); });
+    for (let r = 0; r < 3; r++) [-1, 1].forEach((s) => { x.beginPath(); x.ellipse(cx + s * 24, Y(0.54 - r * 0.12), 19, 20, 0, 0, 7); x.fill(); });
+    x.strokeStyle = line; x.lineWidth = bump ? 9 : 5;
+    // pec lower edges
+    [-1, 1].forEach((s) => { x.beginPath(); x.moveTo(cx + s * 6, Y(0.7)); x.bezierCurveTo(cx + s * 50, Y(0.62), cx + s * 100, Y(0.64), cx + s * 125, Y(0.76)); x.stroke(); });
+    // sternum + linea alba
+    x.beginPath(); x.moveTo(cx, Y(0.84)); x.lineTo(cx, Y(0.18)); x.stroke();
+    // ab rows
+    x.lineWidth = bump ? 8 : 4;
+    [0.6, 0.48, 0.36].forEach((v, i) => [-1, 1].forEach((s) => { x.beginPath(); x.moveTo(cx + s * 4, Y(v)); x.quadraticCurveTo(cx + s * 26, Y(v - 0.02), cx + s * (46 - i * 2), Y(v + 0.01)); x.stroke(); }));
+    // outer ab edges + obliques (V-lines)
+    [-1, 1].forEach((s) => {
+      x.beginPath(); x.moveTo(cx + s * 50, Y(0.64)); x.bezierCurveTo(cx + s * 50, Y(0.45), cx + s * 46, Y(0.3), cx + s * 30, Y(0.18)); x.stroke();
+      x.beginPath(); x.moveTo(cx + s * 95, Y(0.4)); x.quadraticCurveTo(cx + s * 70, Y(0.2), cx + s * 25, Y(0.03)); x.stroke();
+      for (let k = 0; k < 3; k++) { x.beginPath(); x.moveTo(cx + s * (70 + k * 6), Y(0.62 - k * 0.07)); x.lineTo(cx + s * (92 + k * 6), Y(0.58 - k * 0.07)); x.stroke(); }
+    });
+    // navel
+    x.fillStyle = line; x.beginPath(); x.ellipse(cx, Y(0.2), 5, 8, 0, 0, 7); x.fill();
+    x.filter = "none";
+  };
+  const mkc = (bump: boolean) => { const c = document.createElement("canvas"); c.width = W; c.height = H; draw(c.getContext("2d")!, bump); return c; };
+  const col = new THREE.CanvasTexture(mkc(false)); col.colorSpace = THREE.SRGBColorSpace;
+  const bmp = new THREE.CanvasTexture(mkc(true));
+  return [col, bmp] as const;
+};
