@@ -1,0 +1,135 @@
+import React, { useMemo } from "react";
+import * as THREE from "three";
+import { Pose, DEF } from "./Char2";
+
+// Cel-shaded minimalist character with ink outlines.
+const grad = (() => { const d = new Uint8Array([90, 170, 255]); const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+const toon = (c: string, extra: Partial<THREE.MeshToonMaterialParameters> = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: grad, ...extra });
+const INK = new THREE.MeshBasicMaterial({ color: "#15121c", side: THREE.BackSide });
+const INKF = new THREE.MeshBasicMaterial({ color: "#15121c" });
+
+const absTex = (() => {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 512; const x = c.getContext("2d")!;
+  x.fillStyle = "#ffffff"; x.fillRect(0, 0, 1024, 512);
+  const cx = 512, Y = (v: number) => 512 * (1 - v);
+  x.strokeStyle = "#8d8aa6"; x.lineCap = "round"; x.lineWidth = 5;
+  [-1, 1].forEach((s) => { x.beginPath(); x.moveTo(cx + s * 8, Y(0.71)); x.bezierCurveTo(cx + s * 50, Y(0.63), cx + s * 95, Y(0.65), cx + s * 118, Y(0.76)); x.stroke(); });
+  x.lineWidth = 4; x.beginPath(); x.moveTo(cx, Y(0.66)); x.lineTo(cx, Y(0.24)); x.stroke();
+  [0.55, 0.43].forEach((v) => [-1, 1].forEach((s) => { x.beginPath(); x.moveTo(cx + s * 6, Y(v)); x.quadraticCurveTo(cx + s * 24, Y(v - 0.015), cx + s * 40, Y(v + 0.01)); x.stroke(); }));
+  [-1, 1].forEach((s) => { x.beginPath(); x.moveTo(cx + s * 88, Y(0.4)); x.quadraticCurveTo(cx + s * 62, Y(0.2), cx + s * 26, Y(0.06)); x.stroke(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+
+const O: React.FC<{ g: THREE.BufferGeometry; m: THREE.Material; p?: [number, number, number]; r?: [number, number, number]; s?: [number, number, number]; w?: number }> = ({ g, m, p, r, s, w = 0.018 }) => {
+  // outline thickness roughly constant: scale hull by (1 + w / size)
+  g.computeBoundingSphere(); const R = g.boundingSphere!.radius; const k = 1 + w / R;
+  return (
+    <group position={p} rotation={r} scale={s}>
+      <mesh geometry={g} material={m} castShadow receiveShadow />
+      <mesh geometry={g} material={INK} scale={[k, k, k]} />
+    </group>
+  );
+};
+
+export type Look3 = { skin: string; pants: string; band: string; shoes?: string; shirt?: string; shirtless?: boolean };
+export const HERO3: Look3 = { skin: "#eceaf4", pants: "#6f7282", band: "#c8323c", shirtless: true };
+
+export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, number, number]; rotationY?: number; scale?: number; t?: number }> = ({ pose, look, position = [0, 0, 0], rotationY = 0, scale = 1, t = 0 }) => {
+  const G = useMemo(() => ({
+    head: new THREE.SphereGeometry(0.42, 48, 40),
+    neck: new THREE.CylinderGeometry(0.055, 0.065, 0.16, 16),
+    torso: (() => { const pr: [number, number][] = [[0.0, -0.08], [0.15, -0.06], [0.145, 0.06], [0.155, 0.2], [0.19, 0.33], [0.22, 0.44], [0.225, 0.5], [0.2, 0.56], [0.12, 0.6], [0.0, 0.62]]; return new THREE.LatheGeometry(pr.map(([r, y]) => new THREE.Vector2(r, y)), 40); })(),
+    shirt: new THREE.CapsuleGeometry(0.19, 0.3, 8, 20),
+    limb: new THREE.CapsuleGeometry(0.055, 0.27, 6, 12),
+    hand: new THREE.SphereGeometry(0.068, 16, 12),
+    thumb: new THREE.CapsuleGeometry(0.022, 0.045, 4, 8),
+    hips: new THREE.CapsuleGeometry(0.16, 0.1, 8, 16),
+    pantLeg: new THREE.CapsuleGeometry(0.085, 0.32, 6, 14),
+    shin: new THREE.CapsuleGeometry(0.075, 0.3, 6, 14),
+    foot: new THREE.CapsuleGeometry(0.055, 0.13, 6, 12),
+    eye: new THREE.CircleGeometry(0.05, 24),
+    lid: new THREE.PlaneGeometry(0.15, 0.022),
+    brow: new THREE.PlaneGeometry(0.12, 0.024),
+    mouth: new THREE.RingGeometry(0.04, 0.055, 24, 1, Math.PI * 1.15, Math.PI * 0.7),
+    mouthLine: new THREE.PlaneGeometry(0.07, 0.014),
+    band: new THREE.CylinderGeometry(0.43, 0.43, 0.075, 48, 1, true),
+    tail: new THREE.PlaneGeometry(0.07, 0.3, 1, 6),
+    knot: new THREE.SphereGeometry(0.045, 12, 10),
+    wrist: new THREE.CylinderGeometry(0.062, 0.062, 0.07, 16),
+  }), []);
+  const M = useMemo(() => ({
+    skin: toon(look.skin), pants: toon(look.pants), band: toon(look.band, { side: THREE.DoubleSide }), shirt: toon(look.shirt ?? "#9aa0ad"),
+    torso: toon(look.skin, absTex ? { map: absTex } : {}), shoes: toon(look.shoes ?? look.skin),
+  }), [look]);
+  const P = { ...DEF, ...pose } as Required<Pose>;
+  const s = P.strain;
+  const Arm = ({ side }: { side: 1 | -1 }) => {
+    const sh = side === 1 ? P.lSh : P.rSh, el = side === 1 ? P.lEl : P.rEl;
+    return (
+      <group position={[0.23 * side, 0.44, 0]} rotation={sh}>
+        <O g={G.limb} m={look.shirtless ? M.skin : M.shirt} p={[0, -0.18, 0]} s={[1.15, 1, 1.15]} />
+        <group position={[0, -0.36, 0]} rotation={[-el, 0, 0]}>
+          <O g={G.limb} m={M.skin} p={[0, -0.16, 0]} />
+          {side === 1 && <O g={G.wrist} m={M.band} p={[0, -0.27, 0]} />}
+          <group position={[0, -0.36, 0]}>
+            <O g={G.hand} m={M.skin} s={[0.85, 1.1, 0.7]} />
+            <O g={G.thumb} m={M.skin} p={[-0.055 * side, 0.01, 0.03]} r={[0, 0, 0.6 * side]} />
+          </group>
+        </group>
+      </group>
+    );
+  };
+  const Leg = ({ side }: { side: 1 | -1 }) => {
+    const hip = side === 1 ? P.lHip : P.rHip, kn = side === 1 ? P.lKn : P.rKn;
+    return (
+      <group position={[0.09 * side, 0, 0]} rotation={hip}>
+        <O g={G.pantLeg} m={M.pants} p={[0, -0.22, 0]} />
+        <group position={[0, -0.44, 0]} rotation={[kn, 0, 0]}>
+          <O g={G.pantLeg} m={M.pants} p={[0, -0.2, 0]} s={[0.95, 1, 0.95]} />
+          <O g={G.foot} m={M.shoes} p={[0, -0.45, 0.07]} r={[Math.PI / 2, 0, 0]} />
+        </group>
+      </group>
+    );
+  };
+  const lid = Math.min(1, 0.32 + P.blink * 0.7 + s * 0.15); // default half-lidded calm look
+  const wave = (i: number) => Math.sin(t * 0.25 + i) * 0.25;
+  return (
+    <group position={position} rotation={[0, rotationY, 0]} scale={scale}>
+      <group position={[0, 0.93 + P.y, 0]}>
+        <O g={G.hips} m={M.pants} r={[0, 0, Math.PI / 2]} s={[0.75, 1, 0.8]} />
+        <Leg side={1} /><Leg side={-1} />
+        <group rotation={[P.bend, P.twist, P.side]}>
+          {look.shirtless ? <O g={G.torso} m={M.torso} r={[0, Math.PI, 0]} s={[1, 1, 0.72]} /> : <O g={G.shirt} m={M.shirt} p={[0, 0.27, 0]} s={[1.05, 1, 0.75]} />}
+          <Arm side={1} /><Arm side={-1} />
+          <O g={G.neck} m={M.skin} p={[0, 0.66, 0]} />
+          <group position={[0, 1.08, 0]} rotation={[P.headX, P.headY, P.headZ]}>
+            <O g={G.head} m={M.skin} w={0.022} />
+            {/* face: flat ink shapes on the sphere front */}
+            {[1, -1].map((sd) => (
+              <group key={sd} position={[0.13 * sd, 0.02, 0.398]} rotation={[0, 0.32 * sd, 0]}>
+                <mesh geometry={G.eye} material={INKF} scale={[0.75 + P.lookX * 0.05, 1.25 * (1 - lid * 0.55), 1]} position={[P.lookX * 0.015, P.lookY * 0.01 - lid * 0.02, 0]} />
+                <mesh geometry={G.lid} material={INKF} position={[0, 0.06 - lid * 0.05, 0.002]} rotation={[0, 0, -sd * (0.05 + s * 0.3)]} />
+                <mesh geometry={G.brow} material={INKF} position={[0, 0.14 - s * 0.03, 0.0]} rotation={[0, 0, sd * (0.15 + s * 0.45)]} />
+              </group>
+            ))}
+            {P.mouth < 0.5 ? (
+              <mesh geometry={G.mouthLine} material={INKF} position={[0.02, -0.17, 0.39]} rotation={[-0.4, 0, 0.08]} />
+            ) : (
+              <mesh geometry={G.mouth} material={INKF} position={[0, -0.13, 0.4]} rotation={[-0.35, 0, Math.PI]} />
+            )}
+            {/* headband + tails (own signature) */}
+            <mesh geometry={G.band} material={M.band} position={[0, 0.13, 0]} rotation={[-0.12, 0, 0]} />
+            <mesh geometry={G.band} material={INK} position={[0, 0.13, 0]} rotation={[-0.12, 0, 0]} scale={[1.02, 1.25, 1.02]} />
+            <O g={G.knot} m={M.band} p={[0, 0.16, -0.425]} />
+            {[0.18, -0.18].map((rz, i) => (
+              <group key={i} position={[0.02 * (i ? -1 : 1), 0.12, -0.44]} rotation={[0.55 + wave(i) * 0.3, 0, rz + wave(i + 2) * 0.3]}>
+                <mesh geometry={G.tail} material={M.band} position={[0, -0.15, 0]} />
+              </group>
+            ))}
+          </group>
+        </group>
+      </group>
+    </group>
+  );
+};
