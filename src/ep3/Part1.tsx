@@ -28,6 +28,7 @@ const DAX_P: [number, number, number] = [3.6, 0, -0.6];
 const TZ = -0.95, TX = 0.2;
 const STOP_Y = 2.33; // truss centre when the hand stops it
 const CATCH = 19.1;
+const DAX_AT = 15.15; // "Move, Sloth!"
 
 const trussY = (t: number) => {
   if (t < 2.2) return 17;
@@ -91,7 +92,7 @@ const GymWorld: React.FC<{ t: number; f: number }> = ({ t, f }) => {
   const flick = t > 2 && t < 5.7 ? (Math.sin(t * 47) > 0.2 ? 1 : 0.25) : t >= 5.7 && t < 30 ? 0.15 : 1;
   let mira = mixPose(SIT, MIRA_UP, ip(t, [9.4, 10.4], [0, 1]));
   mira = mixPose(mira, { ...SIT, headX: -0.2, lookY: 0.5, mouth: 0.6 }, ip(t, [CATCH + 1, CATCH + 3], [0, 1]));
-  let dax = mixPose({ ...STAND, headX: -0.4, lookY: 0.7 }, DAX_SHOUT, ip(t, [13.6, 14.0], [0, 1]) * ip(t, [16.6, 17.2], [1, 0]));
+  let dax = mixPose({ ...STAND, headX: -0.4, lookY: 0.7 }, DAX_SHOUT, ip(t, [13.6, 14.0], [0, 1]) * ip(t, [16.6, 17.2], [1, 0]) * (t > DAX_AT && t < DAX_AT + 1.3 ? 1 : 0.55));
   dax = mixPose(dax, { ...STAND, headX: -0.2, blink: -0.5, mouth: 1.7 }, ip(t, [CATCH, CATCH + 0.5], [0, 1]));
   const crackP = ip(t, [CATCH, CATCH + 0.35], [0, 1], Easing.out(Easing.quad));
   return (
@@ -225,6 +226,7 @@ export const Ep3Part1: React.FC = () => {
       <BigText text="10 YEARS" at={T0 + 44.0} size={150} dur={1.9} y={-110} rot={3} />
       <Captions words={(words as any).words as Word[]} offset={T0} />
       <Sequence from={Math.round(T0 * 30)}><Audio src={staticFile("ep3/part1.mp3")} /></Sequence>
+      <Sequence from={Math.round((T0 + DAX_AT) * 30)}><Audio src={staticFile("ep3/dax/move.mp3")} volume={1.1} /></Sequence>
       <Audio src={staticFile("ep3/sfx/part1_cold.wav")} />
       <Sequence from={CO}><Audio src={staticFile("ep3/sfx/part1.wav")} /></Sequence>
       <Audio src={staticFile("ep3/sfx/part1_music.wav")} volume={0.55} />
