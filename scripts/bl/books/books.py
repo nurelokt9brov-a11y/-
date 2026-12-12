@@ -17,7 +17,7 @@ from mathutils import Vector, Matrix
 from lib import lerp, clamp, ease, eout, span, keys, Cam, reset, area, mat, C
 from water import soft_lights, fast, blinks, throb
 
-FPS = 24
+FPS = 60
 END = 32.95
 R = math.radians
 merge, rest_arms, idle, text3d, pop = S.merge, S.rest_arms, S.idle, S.text3d, S.pop

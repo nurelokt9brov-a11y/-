@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 FR, WJ, AUD, OUT = sys.argv[1:5]
 A = int(sys.argv[5]) if len(sys.argv) > 5 else 0
 Z = int(sys.argv[6]) if len(sys.argv) > 6 else 734
-FPS = 24
+FPS = int(os.environ.get("FPS_IN", "24"))
 W, H = 1080, 1920
 font = ImageFont.truetype("/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", 62)
 Y = int(H * 0.78)
