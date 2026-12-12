@@ -12,7 +12,9 @@ import { Captions, BigText, Word } from "../ep2/Engine";
 import words from "./words1.json";
 
 const LEAD = 0.3;
-export const P1_FRAMES = Math.round((48.43 + LEAD + 1.4) * 30);
+const WS = 1.45; // world (gym + crowd) scale vs characters
+export const CO = 102; // cold-open frames before narration
+export const P1_FRAMES = Math.round((48.43 + LEAD + 1.4) * 30) + 102;
 
 const cl = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const ip = (t: number, a: number[], b: number[], e?: (x: number) => number) => interpolate(t, a, b, { ...cl, easing: e });
@@ -28,9 +30,9 @@ const STOP_Y = 2.33; // truss centre when the hand stops it
 const CATCH = 19.1;
 
 const trussY = (t: number) => {
-  if (t < 2.2) return 11;
-  if (t < 5.6) return ip(t, [2.2, 5.6], [11, 7.6], Easing.in(Easing.quad));
-  if (t < 16.4) return ip(t, [5.6, 16.4], [7.6, 4.3]);
+  if (t < 2.2) return 17;
+  if (t < 5.6) return ip(t, [2.2, 5.6], [17, 11.5], Easing.in(Easing.quad));
+  if (t < 16.4) return ip(t, [5.6, 16.4], [11.5, 4.3]);
   if (t < CATCH) return ip(t, [16.4, CATCH], [4.3, STOP_Y], Easing.out(Easing.quad)) - (t > CATCH - 0.15 ? 0 : 0);
   if (t < 30.9) return STOP_Y - (t < CATCH + 0.4 ? Math.sin((t - CATCH) / 0.4 * Math.PI) * 0.06 : 0);
   return ip(t, [30.9, 34.2], [STOP_Y, 0.65], Easing.inOut(Easing.sin));
@@ -62,22 +64,22 @@ const heroPose = (t: number): Pose => {
 // --- shots (part-local seconds) ---
 type Shot = { a: number; b: number; scene: "gym" | "bed" | "can"; cam: (u: number, t: number) => { pos: THREE.Vector3; tgt: THREE.Vector3; fov: number; roll?: number } };
 const SHOTS: Shot[] = [
-  { a: -1, b: 3.4, scene: "gym", cam: (u) => ({ pos: V(0.2 + u * 0.6, 3.2 - u * 0.3, 8.3 - u * 1.4), tgt: V(0.2, 5.6 - u * 0.6, -3), fov: 62 }) },
+  { a: -1, b: 3.4, scene: "gym", cam: (u) => ({ pos: V(-6 + u * 5, 3.0 + u * 1.5, 15 - u * 4), tgt: V(0.2, 6.5 - u * 1, -6), fov: 60 }) },
   { a: 3.4, b: 5.6, scene: "gym", cam: (u, t) => ({ pos: V(1.6 - u * 0.3, 0.45, 0.9), tgt: V(TX, trussY(t) - 0.3, TZ), fov: 58, roll: 0.08 }) },
-  { a: 5.6, b: 9.2, scene: "gym", cam: (u, t) => ({ pos: V(9.5 - u * 0.8, 3.2, 2.6), tgt: V(0.6, trussY(t) * 0.55 + 0.8, -1.8), fov: 48 }) },
-  { a: 9.2, b: 11.2, scene: "gym", cam: (u) => ({ pos: V(-1.2 + u * 0.8, 2.3, 3.4 - u * 0.4), tgt: V(-0.6, 2.2, -4.5), fov: 44 }) },
-  { a: 11.2, b: 13.6, scene: "gym", cam: (u) => ({ pos: V(0.5, 1.75 - u * 0.15, 0.55 - u * 0.3), tgt: V(HERO_P[0], 1.85, HERO_P[2]), fov: 34 }) },
-  { a: 13.6, b: 16.4, scene: "gym", cam: (u) => ({ pos: V(5.6 - u * 0.5, 1.7, 2.4), tgt: V(2.0, 1.6, -1.4), fov: 50, roll: -0.03 }) },
+  { a: 5.6, b: 9.2, scene: "gym", cam: (u, t) => ({ pos: V(14 - u * 1.5, 3.0, 5.5), tgt: V(0.6, trussY(t) * 0.5 + 0.9, -2), fov: 50 }) },
+  { a: 9.2, b: 11.2, scene: "gym", cam: (u) => ({ pos: V(-2.5 + u * 1.5, 2.2, 4.4 - u * 0.6), tgt: V(-1.2, 3.8, -8), fov: 50 }) },
+  { a: 11.2, b: 13.6, scene: "gym", cam: (u) => { const e = Easing.inOut(Easing.sin)(u); const d = 1.4 + e * 5.5; return { pos: V(HERO_P[0] + 0.15, 1.95, HERO_P[2] + d), tgt: V(HERO_P[0], 1.95, HERO_P[2]), fov: 2 * Math.atan(0.62 / d) * 180 / Math.PI }; } },
+  { a: 13.6, b: 16.4, scene: "gym", cam: (u) => ({ pos: V(6.2 - u * 0.8, 1.8, 3.2), tgt: V(1.6, 2.4, -2.5), fov: 54, roll: -0.03 }) },
   { a: 16.4, b: CATCH, scene: "gym", cam: (u, t) => ({ pos: V(1.6, 0.35, 0.6), tgt: V(TX, Math.min(trussY(t), 4.5) - 0.6, -1.2), fov: 60, roll: 0.05 }) },
   { a: CATCH, b: 22.2, scene: "gym", cam: (u) => ({ pos: V(2.8 - u * 0.4, 1.35, 2.6 - u * 0.4), tgt: V(0.5, 1.4, -1.3), fov: 46 }) },
   { a: 22.2, b: 28.3, scene: "gym", cam: (u) => ({ pos: V(2.6 - u * 0.3, 1.75, 1.9 - u * 0.2), tgt: V(0.0, 2.05, -1.15), fov: 28 }) },
   { a: 28.3, b: 30.9, scene: "can", cam: (u) => ({ pos: V(0, 0.3, 1.1 - u * 0.15), tgt: V(0, 0.12, 0), fov: 34 }) },
   { a: 30.9, b: 34.5, scene: "gym", cam: (u) => ({ pos: V(3.2 - u * 0.6, 1.6, 2.4), tgt: V(0.4, 1.1, -1.3), fov: 46 }) },
-  { a: 34.5, b: 36.7, scene: "gym", cam: (u) => ({ pos: V(-0.5 + u * 1.2, 2.4, 3.8), tgt: V(0, 2.3, -4.5), fov: 48 }) },
+  { a: 34.5, b: 36.7, scene: "gym", cam: (u) => ({ pos: V(-1.0 + u * 2, 2.6, 6.0 - u * 0.8), tgt: V(0, 4.0, -8), fov: 55 }) },
   { a: 36.7, b: 39.7, scene: "bed", cam: (u) => ({ pos: V(-1.4, 1.25 - u * 0.15, -0.1), tgt: V(-2.45, 0.55, -1.45), fov: 38 }) },
   { a: 39.7, b: 41.7, scene: "bed", cam: (u) => ({ pos: V(0.4 - u * 0.3, 1.5, 0.9), tgt: V(-1.4, 0.55, -1.45), fov: 42 }) },
   { a: 41.7, b: 46.0, scene: "bed", cam: (u) => ({ pos: V(-0.7 + u * 0.4, 2.0 + u * 0.7, 1.0 + u * 1.3), tgt: V(-1.7, 0.9 + u * 1.0, -1.8), fov: 44 }) },
-  { a: 46.0, b: 60, scene: "gym", cam: (u) => ({ pos: V(0.4, 2.2 + u * 1.2, 4.0 + u * 5), tgt: V(0.3, 1.8, -2), fov: 46 }) },
+  { a: 46.0, b: 60, scene: "gym", cam: (u) => ({ pos: V(0.4, 2.2 + u * 3.0, 4.0 + u * 9), tgt: V(0.3, 2.2 + u * 2, -3), fov: 50 }) },
 ];
 
 const GymWorld: React.FC<{ t: number; f: number }> = ({ t, f }) => {
@@ -86,7 +88,7 @@ const GymWorld: React.FC<{ t: number; f: number }> = ({ t, f }) => {
   const panic = ip(t, [13.4, 14.2, CATCH, CATCH + 2], [0, 1, 1, 0.2]);
   const phones = ip(t, [34.5, 35.6], [0, 1]);
   const tilt = t > 2.0 && t < CATCH ? 0.04 * Math.min(1, (t - 2) * 2) : ip(t, [CATCH, CATCH + 0.5], [0.04, 0]);
-  const flick = t > 2 && t < 6 ? (Math.sin(t * 47) > 0.2 ? 1 : 0.25) : 1;
+  const flick = t > 2 && t < 5.7 ? (Math.sin(t * 47) > 0.2 ? 1 : 0.25) : t >= 5.7 && t < 30 ? 0.15 : 1;
   let mira = mixPose(SIT, MIRA_UP, ip(t, [9.4, 10.4], [0, 1]));
   mira = mixPose(mira, { ...SIT, headX: -0.2, lookY: 0.5, mouth: 0.6 }, ip(t, [CATCH + 1, CATCH + 3], [0, 1]));
   let dax = mixPose({ ...STAND, headX: -0.4, lookY: 0.7 }, DAX_SHOUT, ip(t, [13.6, 14.0], [0, 1]) * ip(t, [16.6, 17.2], [1, 0]));
@@ -95,17 +97,18 @@ const GymWorld: React.FC<{ t: number; f: number }> = ({ t, f }) => {
   return (
     <>
       <color attach="background" args={["#1a1820"]} />
-      <fog attach="fog" args={["#2a2632", 14, 34]} />
+      <fog attach="fog" args={["#2a2632", 22, 60]} />
       <ambientLight intensity={0.35} color="#fff1dc" />
       <hemisphereLight args={["#fff3dd", "#5a4030", 0.6]} />
-      <directionalLight position={[4, 11, 6]} intensity={1.6} color="#fff0d6" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.002} shadow-normalBias={0.03} shadow-camera-left={-12} shadow-camera-right={12} shadow-camera-top={12} shadow-camera-bottom={-12} shadow-camera-far={40} />
+      <directionalLight position={[6, 18, 10]} intensity={1.6} color="#fff0d6" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.002} shadow-normalBias={0.03} shadow-camera-left={-26} shadow-camera-right={26} shadow-camera-top={26} shadow-camera-bottom={-26} shadow-camera-far={60} />
       <spotLight position={[2, 6, 5]} angle={0.5} penumbra={0.9} intensity={30} distance={18} color="#ffffff" target-position={[0.4, 1.4, -1.8]} />
-      {[-8, 0, 8].map((x) => <pointLight key={x} position={[x, 10, 0]} intensity={8} distance={22} color="#ffe9c4" />)}
-      <GymRoom />
-      <group position={[TX, 0, tz]}><Truss y={ty} tilt={tilt} lightsOn={flick} dent={t > CATCH ? 0.6 : 0} /></group>
-      <Sparks age={t - 2.0} at={[TX - 3.3, 11.3, TZ]} />
-      <Sparks age={t - 2.35} at={[TX + 3.3, 11.3, TZ]} />
-      <Crowd lookUp={lookUp} panic={panic} phones={phones} t={t} skipNear={skipNear} />
+      {[-14, -5, 5, 14].map((x) => <pointLight key={x} position={[x, 17, -4]} intensity={14} distance={34} color="#ffe9c4" />)}
+      <group scale={WS}><GymRoom /></group>
+      <group position={[TX, 0, tz]}><Truss y={ty} tilt={tilt} lightsOn={flick} dent={t > CATCH ? 0.6 : 0} top={19.6} /></group>
+      <Sparks age={t - 2.0} at={[TX - 3.3, 17.3, TZ]} n={70} />
+      <Sparks age={t - 2.35} at={[TX + 3.3, 17.3, TZ]} n={70} />
+      {[-3, -2, -1.1, 1.1, 2, 3].map((x, i) => <Sparks key={i} age={t - (5.7 + i * 0.37)} at={[TX + x, ty - 0.1, tz + 0.46]} n={24} />)}
+      <group scale={WS}><Crowd lookUp={lookUp} panic={panic} phones={phones} t={t} skipNear={skipNear} /></group>
       <Char3 pose={heroPose(t)} look={HERO3_SCHOOL} t={f} position={HERO_P} rotationY={0} />
       <Char3 pose={mira} look={MIRA3} t={f} position={MIRA_P} rotationY={0.45} scale={0.86} />
       <Char3 pose={dax} look={DAX3} t={f} position={DAX_P} rotationY={-0.9} />
@@ -158,48 +161,85 @@ const CanWorld: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
+// virtual story time for frame f: cold open (catch in slow-mo -> freeze -> rewind), then narration timeline
+const storyT = (f: number) => {
+  if (f < 54) return interpolate(f, [0, 14, 30, 54], [CATCH - 1.4, CATCH - 0.5, CATCH, CATCH + 0.45], cl);
+  if (f < 78) return CATCH + 0.45;
+  if (f < CO) return interpolate(f, [78, CO], [CATCH + 0.45, -LEAD], { ...cl, easing: Easing.in(Easing.cubic) });
+  return (f - CO) / 30 - LEAD;
+};
+
 export const Ep3Part1: React.FC = () => {
   const f = useCurrentFrame();
   const { width, height } = useVideoConfig();
-  const t = f / 30 - LEAD;
+  const t = storyT(f);
+  const cold = f < CO;
+  const freeze = f >= 54 && f < 78;
+  const rewind = f >= 78 && f < CO;
   const shot = SHOTS.find((s) => t >= s.a && t < s.b) ?? SHOTS[SHOTS.length - 1];
   const u = (t - Math.max(shot.a, -LEAD)) / (shot.b - Math.max(shot.a, -LEAD));
   let { pos, tgt, fov, roll = 0 } = shot.cam(Math.min(1, u), t);
-  // shake: snap, fall rumble, catch
-  const shk = (t > 2 && t < 2.6 ? 0.05 : 0) + (t > CATCH && t < CATCH + 1.2 ? 0.14 * Math.exp(-(t - CATCH) * 4) : 0) + (shot.scene === "gym" && t > 5.6 && t < CATCH ? 0.006 : 0);
-  pos = pos.clone().add(V(Math.sin(f * 2.9) * shk, Math.cos(f * 3.7) * shk, 0));
-  const flash = ip(t, [CATCH - 0.03, CATCH, CATCH + 0.4], [0, 0.65, 0]) + ip(t, [29.33, 29.36, 29.6], [0, 0.35, 0]);
-  const ca = t > CATCH && t < CATCH + 0.4 ? 0.0025 : 0.0008;
-  const slowmo = t > 5.6 && t < CATCH ? 1 : 0;
+  // punch-in at every cut
+  const sinceCut = cold ? 9 : t - Math.max(shot.a, -LEAD);
+  fov *= 1 - 0.14 * Math.exp(-sinceCut * 7);
+  if (freeze) { const z = (f - 54) / 24; fov *= 1 - 0.25 * Easing.out(Easing.cubic)(z); }
+  // shake: snap, fall rumble, catch, handheld
+  const shk = (t > 2 && t < 2.8 ? 0.09 : 0) + (t > CATCH && t < CATCH + 1.2 ? 0.2 * Math.exp(-(t - CATCH) * 4) : 0) + (shot.scene === "gym" && t > 5.6 && t < CATCH ? 0.012 : 0) + 0.004;
+  const sf = freeze ? 54 : f;
+  pos = pos.clone().add(V(Math.sin(sf * 2.9) * shk + Math.sin(sf * 0.13) * 0.02, Math.cos(sf * 3.7) * shk + Math.sin(sf * 0.17) * 0.015, 0));
+  const impact = (Math.abs(t - CATCH) < 0.05 && !rewind) || (f >= 30 && f < 33);
+  const flash = rewind ? 0 : ip(t, [CATCH - 0.03, CATCH, CATCH + 0.4], [0, 0.65, 0]) + ip(t, [29.33, 29.36, 29.6], [0, 0.35, 0]) + ip(t, [1.98, 2.0, 2.15], [0, 0.4, 0]);
+  const ca = rewind ? 0.006 : t > CATCH && t < CATCH + 0.4 ? 0.003 : 0.0008;
+  const slowmo = (t > 5.6 && t < CATCH) || (cold && !rewind) ? 1 : 0;
+  const T0 = CO / 30 + LEAD;
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <ThreeCanvas width={width} height={height} shadows gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }} camera={{ fov: 45, near: 0.03, far: 80 }}>
-        <Env />
-        <Cam pos={pos} tgt={tgt} fov={fov} roll={roll} />
-        {shot.scene === "gym" && <GymWorld t={t} f={f} />}
-        {shot.scene === "bed" && <BedWorld t={t} f={f} />}
-        {shot.scene === "can" && <CanWorld t={t} />}
-        <EffectComposer multisampling={4}>
-          <N8AO aoRadius={0.5} intensity={1.8} distanceFalloff={0.6} />
-          <Bloom intensity={0.8} luminanceThreshold={0.86} luminanceSmoothing={0.2} mipmapBlur />
-          <ChromaticAberration offset={new THREE.Vector2(ca, ca * 0.6)} blendFunction={BlendFunction.NORMAL} />
-          <Noise opacity={0.035} />
-          <Vignette eskil={false} offset={0.25} darkness={slowmo ? 0.85 : 0.65} />
-        </EffectComposer>
-      </ThreeCanvas>
+      <AbsoluteFill style={{ filter: impact ? "invert(1) grayscale(1) contrast(3)" : rewind ? "saturate(0.4) contrast(1.3) hue-rotate(180deg)" : freeze ? "saturate(0.7) contrast(1.15)" : undefined }}>
+        <ThreeCanvas width={width} height={height} shadows gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }} camera={{ fov: 45, near: 0.03, far: 120 }}>
+          <Env />
+          <Cam pos={pos} tgt={tgt} fov={fov} roll={roll} />
+          {shot.scene === "gym" && <GymWorld t={t} f={freeze ? 54 : f} />}
+          {shot.scene === "bed" && <BedWorld t={t} f={f} />}
+          {shot.scene === "can" && <CanWorld t={t} />}
+          <EffectComposer multisampling={4}>
+            <N8AO aoRadius={0.5} intensity={1.8} distanceFalloff={0.6} />
+            <Bloom intensity={0.9} luminanceThreshold={0.84} luminanceSmoothing={0.2} mipmapBlur />
+            <ChromaticAberration offset={new THREE.Vector2(ca, ca * 0.6)} blendFunction={BlendFunction.NORMAL} />
+            <Noise opacity={rewind ? 0.25 : 0.035} />
+            <Vignette eskil={false} offset={0.25} darkness={slowmo ? 0.9 : 0.65} />
+          </EffectComposer>
+        </ThreeCanvas>
+      </AbsoluteFill>
       {slowmo ? <AbsoluteFill style={{ background: "rgba(40,60,120,0.12)", mixBlendMode: "multiply" }} /> : null}
+      {rewind && <AbsoluteFill style={{ backgroundImage: "repeating-linear-gradient(0deg, rgba(255,255,255,0.08) 0 2px, transparent 2px 6px)", transform: `translateY(${(f * 37) % 40}px)` }} />}
       <AbsoluteFill style={{ background: "#fff", opacity: flash }} />
-      <BigText text="2 TONS" at={LEAD + 3.6} size={190} dur={1.9} y={-260} />
-      <BigText text="18 M" at={LEAD + 5.5} size={210} dur={2.6} y={-250} rot={3} />
-      <BigText text="GENTLE." at={LEAD + 24.2} size={170} dur={2.0} y={-300} color="#ffffff" />
-      <BigText text="SODA CAN" at={LEAD + 28.6} size={170} dur={2.1} y={-300} />
-      <BigText text="PILLOW: 50 KG" at={LEAD + 37.2} size={150} dur={2.4} y={-300} />
-      <BigText text="BLANKET > DAX" at={LEAD + 39.9} size={150} dur={1.8} y={-300} />
-      <BigText text="100x GRAVITY" at={LEAD + 42.4} size={170} dur={3.4} y={-300} color="#ff3b5c" />
-      <BigText text="10 YEARS" at={LEAD + 44.0} size={150} dur={1.9} y={-110} rot={3} />
-      <Captions words={(words as any).words as Word[]} offset={LEAD} />
-      <Sequence from={Math.round(LEAD * 30)}><Audio src={staticFile("ep3/part1.mp3")} /></Sequence>
-      <Audio src={staticFile("ep3/sfx/part1.wav")} />
+      {freeze && <ColdText f={f - 54} />}
+      {rewind && <AbsoluteFill style={{ justifyContent: "flex-start", alignItems: "flex-start", padding: 70 }}><div style={{ fontFamily: "Anton, Impact, sans-serif", fontSize: 90, color: "#fff", WebkitTextStroke: "12px #0b0d14", paintOrder: "stroke fill" }}>◀◀ 20 SECONDS EARLIER</div></AbsoluteFill>}
+      <BigText text="2 TONS" at={T0 + 3.6} size={190} dur={1.9} y={-260} />
+      <BigText text="18 M" at={T0 + 5.5} size={210} dur={2.6} y={-250} rot={3} />
+      <BigText text="GENTLE." at={T0 + 24.2} size={170} dur={2.0} y={-300} color="#ffffff" />
+      <BigText text="SODA CAN" at={T0 + 28.6} size={170} dur={2.1} y={-300} />
+      <BigText text="PILLOW: 50 KG" at={T0 + 37.2} size={150} dur={2.4} y={-300} />
+      <BigText text="BLANKET > DAX" at={T0 + 39.9} size={150} dur={1.8} y={-300} />
+      <BigText text="100x GRAVITY" at={T0 + 42.4} size={170} dur={3.4} y={-300} color="#ff3b5c" />
+      <BigText text="10 YEARS" at={T0 + 44.0} size={150} dur={1.9} y={-110} rot={3} />
+      <Captions words={(words as any).words as Word[]} offset={T0} />
+      <Sequence from={Math.round(T0 * 30)}><Audio src={staticFile("ep3/part1.mp3")} /></Sequence>
+      <Audio src={staticFile("ep3/sfx/part1_cold.wav")} />
+      <Sequence from={CO}><Audio src={staticFile("ep3/sfx/part1.wav")} /></Sequence>
+      <Audio src={staticFile("ep3/sfx/part1_music.wav")} volume={0.55} />
+    </AbsoluteFill>
+  );
+};
+
+const ColdText: React.FC<{ f: number }> = ({ f }) => {
+  const a = interpolate(f, [0, 5], [1.8, 1], { ...cl, easing: Easing.out(Easing.back(2)) });
+  const b = interpolate(f, [6, 11], [1.8, 1], { ...cl, easing: Easing.out(Easing.back(2)) });
+  const st = { fontFamily: "Anton, Impact, sans-serif", WebkitTextStroke: "20px #0b0d14", paintOrder: "stroke fill", filter: "drop-shadow(0 12px 0 rgba(0,0,0,0.6))", letterSpacing: 4 } as React.CSSProperties;
+  return (
+    <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", flexDirection: "column", gap: 0 }}>
+      <div style={{ ...st, fontSize: 230, color: "#ffe02e", transform: `scale(${a}) rotate(-4deg)` }}>2 TONS.</div>
+      {f >= 6 && <div style={{ ...st, fontSize: 200, color: "#ffffff", transform: `scale(${b}) rotate(3deg)` }}>ONE HAND.</div>}
     </AbsoluteFill>
   );
 };

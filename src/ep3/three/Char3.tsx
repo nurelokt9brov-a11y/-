@@ -64,7 +64,7 @@ export const Char3: React.FC<{ pose: Pose; look: Look3; position?: [number, numb
     knot: new THREE.SphereGeometry(0.045, 12, 10),
     wrist: new THREE.CylinderGeometry(0.062, 0.062, 0.07, 16),
     hairCap: new THREE.SphereGeometry(0.445, 40, 30, 0, Math.PI * 2, 0, Math.PI * 0.5),
-    bobCap: new THREE.SphereGeometry(0.46, 40, 30, Math.PI * 0.68, Math.PI * 1.64, 0, Math.PI * 0.7),
+    bobCap: new THREE.SphereGeometry(0.46, 40, 30, Math.PI * 0.76, Math.PI * 1.48, 0, Math.PI * 0.7),
     fringe: new THREE.SphereGeometry(0.462, 32, 16, Math.PI * 0.14, Math.PI * 0.72, Math.PI * 0.08, Math.PI * 0.22),
     spike: new THREE.ConeGeometry(0.11, 0.3, 8),
     phone: new THREE.BoxGeometry(0.11, 0.2, 0.015),

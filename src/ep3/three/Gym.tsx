@@ -18,6 +18,7 @@ const courtTex = () => mk(2048, 1024, (x) => {
 const bannerTex = (txt: string, bg: string, fg: string) => mk(1024, 256, (x) => { x.fillStyle = bg; x.fillRect(0, 0, 1024, 256); x.fillStyle = fg; x.font = "bold 150px Anton, Impact, sans-serif"; x.textAlign = "center"; x.fillText(txt, 512, 190); });
 const wallTex = () => mk(512, 512, (x) => { x.fillStyle = "#c9c3b5"; x.fillRect(0, 0, 512, 512); x.strokeStyle = "rgba(0,0,0,0.12)"; x.lineWidth = 2; for (let r = 0; r < 16; r++) { const y = r * 32; x.beginPath(); x.moveTo(0, y); x.lineTo(512, y); x.stroke(); for (let c = 0; c < 5; c++) { const xx = c * 128 + (r % 2) * 64; x.beginPath(); x.moveTo(xx, y); x.lineTo(xx, y + 32); x.stroke(); } } });
 
+export const ROWS = 12;
 // ---------- gym room ----------
 export const GymRoom: React.FC = () => {
   const m = useMemo(() => {
@@ -31,33 +32,28 @@ export const GymRoom: React.FC = () => {
       win: new THREE.MeshBasicMaterial({ color: "#b9d4ff" }),
     };
   }, []);
-  const rows = 7;
+  const rows = ROWS;
   return (
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={m.court}><planeGeometry args={[30, 16]} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={m.court}><planeGeometry args={[40, 27]} /></mesh>
       {/* walls */}
-      <B s={[30, 12, 0.2]} p={[0, 6, -9.5]} m={m.wall} />
-      <B s={[30, 1.4, 0.25]} p={[0, 0.7, -9.3]} m={m.wallLow} />
-      <B s={[0.2, 12, 20]} p={[-15, 6, 0]} m={m.wall} />
-      <B s={[0.2, 12, 20]} p={[15, 6, 0]} m={m.wall} />
-      <B s={[30, 12, 0.2]} p={[0, 6, 9]} m={m.wall} />
-      {/* high windows */}
-      {[-10, -5, 0, 5, 10].map((x) => <mesh key={x} position={[x, 10, -9.38]} material={m.win}><planeGeometry args={[3.2, 1.4]} /></mesh>)}
-      {/* ceiling + beams */}
-      <B s={[30, 0.3, 20]} p={[0, 12, 0]} m={m.ceil} />
-      {[-12, -6, 0, 6, 12].map((x) => <B key={x} s={[0.35, 0.6, 20]} p={[x, 11.6, 0]} m={m.beam} />)}
-      {/* bleachers along back wall (rows step up toward -z) */}
+      <B s={[40, 14, 0.2]} p={[0, 7, -15]} m={m.wall} />
+      <B s={[40, 1.4, 0.25]} p={[0, 0.7, -14.8]} m={m.wallLow} />
+      <B s={[0.2, 14, 27]} p={[-20, 7, -1.5]} m={m.wall} />
+      <B s={[0.2, 14, 27]} p={[20, 7, -1.5]} m={m.wall} />
+      <B s={[40, 14, 0.2]} p={[0, 7, 12]} m={m.wall} />
+      {[-15, -9, -3, 3, 9, 15].map((x) => <mesh key={x} position={[x, 12, -14.88]} material={m.win}><planeGeometry args={[3.6, 1.5]} /></mesh>)}
+      <B s={[40, 0.3, 27]} p={[0, 14, -1.5]} m={m.ceil} />
+      {[-16, -8, 0, 8, 16].map((x) => <B key={x} s={[0.35, 0.7, 27]} p={[x, 13.5, -1.5]} m={m.beam} />)}
       {Array.from({ length: rows }, (_, r) => (
         <group key={r}>
-          <B s={[22, 0.45 * (r + 1), 0.9]} p={[0, 0.225 * (r + 1), -2.6 - r * 0.9]} m={r % 2 ? m.metal : m.metal} />
-          <B s={[22, 0.08, 0.5]} p={[0, 0.45 * (r + 1) + 0.04, -2.45 - r * 0.9]} m={r % 3 === 0 ? m.seat2 : m.seat} />
+          <B s={[34, 0.45 * (r + 1), 0.9]} p={[0, 0.225 * (r + 1), -2.6 - r * 0.9]} m={m.metal} />
+          <B s={[34, 0.08, 0.5]} p={[0, 0.45 * (r + 1) + 0.04, -2.45 - r * 0.9]} m={r % 3 === 0 ? m.seat2 : m.seat} />
         </group>
       ))}
-      {/* banners */}
-      <mesh position={[-6, 8, -9.38]} material={m.ban1}><planeGeometry args={[8, 2]} /></mesh>
-      <mesh position={[6, 8, -9.38]} material={m.ban2}><planeGeometry args={[8, 2]} /></mesh>
-      {/* hoops */}
-      {[-13.2, 13.2].map((x, i) => (
+      <mesh position={[-8, 10, -14.88]} material={m.ban1}><planeGeometry args={[9, 2.2]} /></mesh>
+      <mesh position={[8, 10, -14.88]} material={m.ban2}><planeGeometry args={[9, 2.2]} /></mesh>
+      {[-18.2, 18.2].map((x, i) => (
         <group key={x} position={[x, 0, 0]} rotation={[0, i ? -Math.PI / 2 : Math.PI / 2, 0]}>
           <B s={[1.8, 1.05, 0.06]} p={[0, 3.6, 0]} m={m.board} />
           <mesh position={[0, 3.05, 0.25]} rotation={[Math.PI / 2, 0, 0]} material={m.rim}><torusGeometry args={[0.23, 0.02, 8, 24]} /></mesh>
@@ -69,7 +65,7 @@ export const GymRoom: React.FC = () => {
 };
 
 // ---------- lighting truss (the 2-ton rig) ----------
-export const Truss: React.FC<{ y: number; tilt?: number; dent?: number; lightsOn?: number }> = ({ y, tilt = 0, dent = 0, lightsOn = 1 }) => {
+export const Truss: React.FC<{ y: number; tilt?: number; dent?: number; lightsOn?: number; top?: number }> = ({ y, tilt = 0, dent = 0, lightsOn = 1, top = 11.5 }) => {
   const m = useMemo(() => ({
     steel: std({ color: "#3d4250", metalness: 0.75, roughness: 0.35 }), can: std({ color: "#15161c", metalness: 0.5, roughness: 0.4 }),
     lens: new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: "#ffe7a8", emissiveIntensity: 2.2 }),
@@ -101,45 +97,57 @@ export const Truss: React.FC<{ y: number; tilt?: number; dent?: number; lightsOn
         </group>
       ))}
       {/* cables */}
-      {[-3.3, 3.3].map((x) => <B key={x} s={[0.02, Math.max(0.01, 11.5 - y), 0.02]} p={[x, (11.5 - y) / 2 + 0.25, 0]} m={m.steel} />)}
+      {[-3.3, 3.3].map((x) => <B key={x} s={[0.02, Math.max(0.01, top - y), 0.02]} p={[x, (top - y) / 2 + 0.25, 0]} m={m.steel} />)}
     </group>
   );
 };
 
 // ---------- instanced crowd of simple kids ----------
-type Kid = { x: number; y: number; z: number; c: THREE.Color; skin: THREE.Color; hair: THREE.Color; s: number; ph: number };
+type Kid = { x: number; y: number; z: number; c: THREE.Color; skin: THREE.Color; hair: THREE.Color; s: number; ph: number; sx: number; sy: number; hs: number; style: number; glasses: boolean; cap: THREE.Color };
 export const Crowd: React.FC<{ lookUp: number; panic: number; phones: number; t: number; skipNear?: (x: number, z: number) => boolean }> = ({ lookUp, panic, phones, t, skipNear }) => {
   const kids = useMemo(() => {
     const r = rng(77); const out: Kid[] = [];
     const shirts = ["#e63946", "#457b9d", "#2a9d8f", "#f4a261", "#8d99ae", "#6a4c93", "#ffb703", "#1d3557", "#e9edf2", "#3a5a40"];
     const skins = ["#f6ddc8", "#e8bf9a", "#c99a74", "#9c6b48", "#6e4a33", "#eceaf4"];
     const hairs = ["#1d1820", "#3b2416", "#6b4423", "#c9a66b", "#111111"];
-    for (let row = 0; row < 7; row++) for (let i = 0; i < 26; i++) {
-      if (r() < 0.12) continue;
-      const x = -10.5 + i * 0.82 + (r() - 0.5) * 0.2, z = -2.45 - row * 0.9, y = 0.45 * (row + 1) + 0.08;
+    const caps = ["#c8323c", "#1d3557", "#111111", "#f4a261", "#2a9d8f", "#ffffff"];
+    for (let row = 0; row < ROWS; row++) for (let i = 0; i < 40; i++) {
+      if (r() < 0.14) continue;
+      const x = -16.2 + i * 0.82 + (r() - 0.5) * 0.25, z = -2.45 - row * 0.9, y = 0.45 * (row + 1) + 0.08;
       if (skipNear && skipNear(x, z)) continue;
-      out.push({ x, y, z, c: new THREE.Color(shirts[Math.floor(r() * shirts.length)]), skin: new THREE.Color(skins[Math.floor(r() * skins.length)]), hair: new THREE.Color(hairs[Math.floor(r() * hairs.length)]), s: 0.85 + r() * 0.2, ph: r() * 6.28 });
+      const pick = (a: string[]) => new THREE.Color(a[Math.floor(r() * a.length)]);
+      const c = pick(shirts); c.offsetHSL((r() - 0.5) * 0.06, (r() - 0.5) * 0.2, (r() - 0.5) * 0.15);
+      const st = r(); const hairC = r() < 0.12 ? pick(["#d84a2a", "#e8c35a", "#7a4ad8", "#2a7ad8"]) : pick(hairs);
+      out.push({ x, y, z, c, skin: pick(skins), hair: hairC, s: 0.8 + r() * 0.3, ph: r() * 6.28, sx: 0.8 + r() * 0.5, sy: 0.85 + r() * 0.3, hs: 0.9 + r() * 0.22, style: st < 0.4 ? 0 : st < 0.72 ? 1 : st < 0.88 ? 2 : 3, glasses: r() < 0.18, cap: pick(caps) });
     }
     return out;
   }, [skipNear]);
   const n = kids.length;
-  const refs = { body: useRef<THREE.InstancedMesh>(null), head: useRef<THREE.InstancedMesh>(null), hair: useRef<THREE.InstancedMesh>(null), eye: useRef<THREE.InstancedMesh>(null), phone: useRef<THREE.InstancedMesh>(null), arm: useRef<THREE.InstancedMesh>(null), outB: useRef<THREE.InstancedMesh>(null), outH: useRef<THREE.InstancedMesh>(null) };
-  const geo = useMemo(() => ({ body: new THREE.CapsuleGeometry(0.2, 0.32, 6, 12), head: new THREE.SphereGeometry(0.24, 20, 16), hair: new THREE.SphereGeometry(0.25, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), eye: new THREE.CircleGeometry(0.035, 12), phone: new THREE.BoxGeometry(0.08, 0.14, 0.012), arm: new THREE.CapsuleGeometry(0.045, 0.3, 4, 8) }), []);
+  const refs = { body: useRef<THREE.InstancedMesh>(null), head: useRef<THREE.InstancedMesh>(null), hair: useRef<THREE.InstancedMesh>(null), eye: useRef<THREE.InstancedMesh>(null), phone: useRef<THREE.InstancedMesh>(null), arm: useRef<THREE.InstancedMesh>(null), outB: useRef<THREE.InstancedMesh>(null), outH: useRef<THREE.InstancedMesh>(null), long: useRef<THREE.InstancedMesh>(null), capm: useRef<THREE.InstancedMesh>(null), brim: useRef<THREE.InstancedMesh>(null), gl: useRef<THREE.InstancedMesh>(null) };
+  const geo = useMemo(() => ({ body: new THREE.CapsuleGeometry(0.2, 0.32, 6, 12), head: new THREE.SphereGeometry(0.24, 20, 16), hair: new THREE.SphereGeometry(0.25, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), eye: new THREE.CircleGeometry(0.035, 12), phone: new THREE.BoxGeometry(0.08, 0.14, 0.012), arm: new THREE.CapsuleGeometry(0.045, 0.3, 4, 8), long: new THREE.CapsuleGeometry(0.2, 0.28, 6, 12), capm: new THREE.SphereGeometry(0.255, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.48), brim: new THREE.CylinderGeometry(0.2, 0.2, 0.025, 16, 1, false, -Math.PI / 2, Math.PI), gl: new THREE.BoxGeometry(0.3, 0.05, 0.02) }), []);
   const mat = useMemo(() => ({ toon: new THREE.MeshToonMaterial({ color: "#ffffff" }), ink: new THREE.MeshBasicMaterial({ color: "#15121c" }), inkB: new THREE.MeshBasicMaterial({ color: "#15121c", side: THREE.BackSide }), screen: new THREE.MeshBasicMaterial({ color: "#cfe8ff" }) }), []);
   useLayoutEffect(() => {
     const d = new THREE.Object3D();
-    kids.forEach((k, i) => {
+    kids.forEach((k0, i) => {
+      const k = { ...k0, y: k0.y + panic * Math.abs(Math.sin(t * 7 + k0.ph * 5)) * 0.14 };
       const jit = Math.sin(t * 0.9 + k.ph) * 0.03 * panic;
       const lean = -0.25 * panic + Math.sin(t * 1.3 + k.ph) * 0.12 * panic;
       // body
-      d.position.set(k.x + jit, k.y + 0.36 * k.s, k.z); d.rotation.set(lean, 0, 0); d.scale.setScalar(k.s); d.updateMatrix();
+      d.position.set(k.x + jit, k.y + 0.36 * k.s * k.sy, k.z); d.rotation.set(lean, 0, 0); d.scale.set(k.s * k.sx, k.s * k.sy, k.s); d.updateMatrix();
       refs.body.current!.setMatrixAt(i, d.matrix); refs.body.current!.setColorAt(i, k.c);
-      d.scale.setScalar(k.s * 1.07); d.updateMatrix(); refs.outB.current!.setMatrixAt(i, d.matrix);
+      d.scale.set(k.s * k.sx * 1.07, k.s * k.sy * 1.05, k.s * 1.07); d.updateMatrix(); refs.outB.current!.setMatrixAt(i, d.matrix);
       // head (tilts up)
-      const hy = k.y + 0.95 * k.s, hz = k.z + Math.sin(lean) * 0.6;
-      d.position.set(k.x + jit, hy, hz); d.rotation.set(-0.7 * lookUp + lean * 0.5, Math.sin(k.ph) * 0.3 * (1 - lookUp), 0); d.scale.setScalar(k.s); d.updateMatrix();
+      const hy = k.y + (0.95 * k.sy + 0.02) * k.s, hz = k.z + Math.sin(lean) * 0.6;
+      d.position.set(k.x + jit, hy, hz); d.rotation.set(-0.7 * lookUp + lean * 0.5, Math.sin(k.ph) * 0.3 * (1 - lookUp), 0); d.scale.setScalar(k.s * k.hs); d.updateMatrix();
       refs.head.current!.setMatrixAt(i, d.matrix); refs.head.current!.setColorAt(i, k.skin);
-      refs.hair.current!.setMatrixAt(i, d.matrix); refs.hair.current!.setColorAt(i, k.hair);
+      const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+      refs.hair.current!.setMatrixAt(i, k.style === 3 ? hidden : d.matrix); refs.hair.current!.setColorAt(i, k.hair);
+      refs.capm.current!.setMatrixAt(i, k.style === 2 ? d.matrix : hidden); refs.capm.current!.setColorAt(i, k.cap);
+      const hm = d.matrix.clone();
+      const loc = (x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) => hm.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(sx, sy, sz)));
+      refs.brim.current!.setMatrixAt(i, k.style === 2 ? loc(0, 0.05, 0.12, 1, 1, 1.3) : hidden); refs.brim.current!.setColorAt(i, k.cap);
+      refs.long.current!.setMatrixAt(i, k.style === 1 ? loc(0, -0.12, -0.06, 1.15, 1, 0.8) : hidden); refs.long.current!.setColorAt(i, k.hair);
+      refs.gl.current!.setMatrixAt(i, k.glasses ? loc(0, 0.03, 0.235) : hidden);
       d.scale.setScalar(k.s * 1.06); d.updateMatrix(); refs.outH.current!.setMatrixAt(i, d.matrix);
       // eyes
       const headQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.7 * lookUp + lean * 0.5, Math.sin(k.ph) * 0.3 * (1 - lookUp), 0));
@@ -149,7 +157,7 @@ export const Crowd: React.FC<{ lookUp: number; panic: number; phones: number; t:
         refs.eye.current!.setMatrixAt(i * 2 + j, d.matrix);
       });
       // phone arm raised
-      const up = phones * (0.6 + 0.4 * Math.sin(k.ph * 3) ** 2);
+      const up = Math.max(phones * (0.6 + 0.4 * Math.sin(k.ph * 3) ** 2), panic * (0.5 + 0.5 * Math.sin(t * 5 + k.ph * 4)) * (Math.sin(k.ph * 7) > -0.2 ? 1 : 0));
       d.position.set(k.x + 0.18 * k.s, k.y + (0.7 + up * 0.55) * k.s, k.z + 0.12 + up * 0.12); d.rotation.set(-0.3 - up * 1.2, 0, -0.2); d.scale.setScalar(k.s); d.quaternion.setFromEuler(d.rotation); d.updateMatrix();
       refs.arm.current!.setMatrixAt(i, d.matrix); refs.arm.current!.setColorAt(i, k.c);
       d.position.set(k.x + 0.2 * k.s, k.y + (0.72 + up * 0.85) * k.s, k.z + 0.2 + up * 0.15); d.rotation.set(-0.25, 0, 0); d.scale.setScalar(phones > 0.05 ? k.s : 0.0001); d.quaternion.setFromEuler(d.rotation); d.updateMatrix();
@@ -167,6 +175,10 @@ export const Crowd: React.FC<{ lookUp: number; panic: number; phones: number; t:
       <instancedMesh ref={refs.eye} args={[geo.eye, mat.ink, n * 2]} />
       <instancedMesh ref={refs.arm} args={[geo.arm, mat.toon, n]} />
       <instancedMesh ref={refs.phone} args={[geo.phone, mat.screen, n]} />
+      <instancedMesh ref={refs.long} args={[geo.long, mat.toon, n]} />
+      <instancedMesh ref={refs.capm} args={[geo.capm, mat.toon, n]} />
+      <instancedMesh ref={refs.brim} args={[geo.brim, mat.toon, n]} />
+      <instancedMesh ref={refs.gl} args={[geo.gl, mat.ink, n]} />
     </group>
   );
 };
