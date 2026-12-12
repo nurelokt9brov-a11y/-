@@ -28,6 +28,7 @@ import { Ep3Test3D } from "./ep3/three/TestScene";
 import { Ep3Scene2 } from "./ep3/three/Scene2";
 import { Ep3Turn } from "./ep3/three/Turn";
 import { Ep3Part1, P1_FRAMES } from "./ep3/Part1";
+import { Ep3Cast } from "./ep3/three/Cast";
 import {
   AllCharactersLineup, ExtrasSheet, HeroExpressionsSheet, HeroOutfitsSheet, MainCastSheet, SupportingSheet,
 } from "./characters/CharacterSheets";
@@ -66,6 +67,7 @@ export const RemotionRoot: React.FC = () => (
   <Composition id="Ep3Scene2" component={Ep3Scene2} durationInFrames={150} fps={30} width={1920} height={1080} />
   <Composition id="Ep3Turn" component={Ep3Turn} durationInFrames={10} fps={30} width={1080} height={1080} />
   <Composition id="Ep3Part1" component={Ep3Part1} durationInFrames={P1_FRAMES} fps={30} width={1920} height={1080} />
+  <Composition id="Ep3Cast" component={Ep3Cast} durationInFrames={1} fps={30} width={1920} height={1080} />
   <Composition id="Thumbnail5" component={Thumbnail5} durationInFrames={1} fps={30} width={1920} height={1080} />
   <Composition id="Thumbnail4" component={Thumbnail4} durationInFrames={1} fps={30} width={1920} height={1080} />
   <Composition id="Thumbnail3" component={Thumbnail3} durationInFrames={1} fps={30} width={1920} height={1080} />
