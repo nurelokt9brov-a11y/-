@@ -249,7 +249,8 @@ class Scene:
         for o, x in ((l, x0), (r, x0 + w)):
             o.scale = (0.003, 0.003, 0.022)
             o.location = (x, y, z)
-        self.labels[key].location = ((x0 + x1) / 2, y, z + (-0.026 if below else 0.024))
+        dz = (-0.05 if key == "1/8" else -0.026) if below else 0.024   # 1/8 sits lower: clear of the tabletop slab
+        self.labels[key].location = ((x0 + x1) / 2 + (0.006 if key == "1/8" else 0.0), y, z + dz)
 
     def leo_pose(self, t, mode):
         h, r, body = self.h, self.rig, self.body
