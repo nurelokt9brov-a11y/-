@@ -147,15 +147,15 @@ FW, FH = 2048, 1024
 def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), blink=0.0, path=None):
     """equirect texture for a UV sphere; front (-Y in Blender) is at u = 0.25"""
     S = 2
-    im = Image.new("RGB", (FW, FH), (243, 235, 228))
+    im = Image.new("RGB", (FW, FH), (245, 236, 232))
     d = ImageDraw.Draw(im)
     cx, cy = FW * 0.25, FH * 0.56
-    ink = (14, 14, 22)
+    ink = (24, 30, 62)  # navy, like the sheet
     lx, ly = look[0] * 16, look[1] * 12
     for s in (-1, 1):
-        x, y = cx + s * 122, cy - 6
-        rx, ry = 30, 40
-        opn = {"calm": 0.72, "open": 0.85, "wide": 1.15, "closed": 0.0, "narrow": 0.22}[eyes] * (1 - blink)
+        x, y = cx + s * 138, cy + 6
+        rx, ry = 42, 60
+        opn = {"calm": 0.8, "open": 0.85, "wide": 1.15, "closed": 0.0, "narrow": 0.22}[eyes] * (1 - blink)
         lid = y + ry - 2 * ry * opn
         if opn > 0.03:
             mask = Image.new("L", im.size, 0)
@@ -169,7 +169,7 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
                fill=ink, width=11, joint="curve")
         d.line([(x - rx * 1.1, lid - 22), (x, lid - 27), (x + rx * 1.1, lid - 21)], fill=(120, 110, 130), width=5,
                joint="curve")  # lid crease
-        by = y - 82
+        by = y - 92
         if brows == "up":
             d.line([(x - 46, by - 6), (x, by - 22), (x + 46, by - 6)], fill=ink, width=16, joint="curve")
         elif brows == "down":
@@ -177,7 +177,7 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
         elif brows == "sad":
             d.line([(x + s * 46, by + 10), (x - s * 40, by - 14)], fill=ink, width=16)
         else:
-            d.line([(x - 40, by + 4), (x, by - 4), (x + 40, by + 2)], fill=ink, width=12, joint="curve")
+            d.line([(x - 36, by + 2), (x, by - 5), (x + 38, by + 1)], fill=(70, 70, 100), width=6, joint="curve")
     d.line([(cx - 6, cy + 44), (cx + 8, cy + 52)], fill=(150, 130, 140), width=6)  # nose hint
     my = cy + 100
     if mouth > 0.08:
@@ -197,7 +197,7 @@ class Hero:
         import human
         self.h = human
         before = set(bpy.data.objects)
-        body = human.make_person(gender=1.0, age=0.3, muscle=0.3, weight=0.12, height=0.5, skin="young_caucasian_male",
+        body = human.make_person(gender=1.0, age=0.3, muscle=0.55, weight=0.25, height=0.5, skin="young_caucasian_male",
                                  hair=None, clothes=("namuhekam_male_polo_shirt", "cortu_cargo_pants", "shoes01"))
         self.body = body
         self.rig = [o for o in bpy.data.objects if o.type == "ARMATURE" and o not in before][0]
@@ -216,9 +216,9 @@ class Hero:
         bm.to_mesh(body.data)
         bm.free()
         # materials
-        skin = cel("skin", "#f3ebe4", "#b3a7c2")
-        cols = {"shirt": ("#8f9cb3", "#5f6788"), "polo": ("#8f9cb3", "#5f6788"), "cargo": ("#2f3550", "#1c2036"),
-                "shoes": ("#f0efec", "#a9a6b8")}
+        skin = cel("skin", "#f5ece8", "#e2d6dc")  # near-flat, like the approved sheet
+        cols = {"shirt": ("#8ea2cb", "#7a8db6"), "polo": ("#8ea2cb", "#7a8db6"), "cargo": ("#283356", "#1f2847"),
+                "shoes": ("#f6f6f8", "#dcdde6")}
         for o in [o for o in bpy.data.objects if o not in before and o.type == "MESH"]:
             if o is body:
                 o.data.materials.clear()
@@ -253,10 +253,10 @@ class Hero:
         head.name = "kai_head"
         for p in head.data.polygons:
             p.use_smooth = True
-        self.face_mat = cel("face", "#ffffff", "#b6aac6", img=face_png(), at=0.16)
+        self.face_mat = cel("face", "#ffffff", "#e8dee6", img=face_png(), at=0.16)
         head.data.materials.append(self.face_mat)
         outline(head, 0.055)  # local units (sphere is scaled by hr): ~8 mm ink rim
-        hr = 0.145
+        hr = 0.12  # ~6.3 heads tall, as on the approved sheet
         bpy.context.view_layer.update()
         # actual top of the (deformed) neck in the mesh
         dg = bpy.context.evaluated_depsgraph_get()
@@ -270,10 +270,10 @@ class Hero:
         rad = max(((p - base).to_2d().length for p in ring), default=0.04)
         print("NECKRAD", rad)
         # thin drawn neck (reference look): tapered tube from inside the collar up into the head
-        neck_len = 0.075
+        neck_len = 0.11
         nb = top - 0.03
         nt_ = top + neck_len
-        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.047, radius2=0.039, depth=nt_ - nb, end_fill_type="NOTHING",
+        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.043, radius2=0.034, depth=nt_ - nb, end_fill_type="NOTHING",
                                         location=(base.x, base.y + 0.004, (nb + nt_) / 2))
         neck = bpy.context.object
         neck.name = "kai_neck"
@@ -302,20 +302,29 @@ class Hero:
         band = bpy.context.object
         band.data.materials.append(red)
         band.parent = head
-        band.location = (0, 0, 0.42)
-        band.scale = (0.925, 0.925, 1)
+        band.location = (0, 0, 0.45)
+        band.scale = (0.905, 0.905, 1.2)
         so = band.modifiers.new("thick", "SOLIDIFY")
         so.thickness = 0.03
         pass
         for sd in (-1, 1):
-            bpy.ops.mesh.primitive_cube_add(size=1)
-            tail = bpy.context.object
-            tail.data.materials.append(red)
-            tail.parent = head
-            tail.location = (sd * 0.05, 0.98, 0.28)
-            tail.rotation_euler = (R(-35), sd * R(20), 0)
-            tail.scale = (0.12, 0.025, 0.42)
-            pass
+            # bow at the back: two small lobes
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1.0)
+            lobe = bpy.context.object
+            lobe.data.materials.append(red)
+            lobe.parent = head
+            lobe.location = (sd * 0.11, 0.95, 0.45)
+            lobe.rotation_euler = (0, 0, sd * R(35))
+            lobe.scale = (0.13, 0.05, 0.11)
+            # small simple ears
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1.0)
+            ear = bpy.context.object
+            for p_ in ear.data.polygons:
+                p_.use_smooth = True
+            ear.data.materials.append(skin)
+            ear.parent = head
+            ear.location = (sd * 1.0, 0.04, -0.1)
+            ear.scale = (0.1, 0.15, 0.21)
         self.band = band
 
     def face(self, **kw):
@@ -333,7 +342,7 @@ def studio():
     w = bpy.data.worlds.new("studio")
     sc.world = w
     w.use_nodes = True
-    w.node_tree.nodes["Background"].inputs["Color"].default_value = hexc("#cdd5e4")
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = hexc("#c9d8f4")
     w.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
     bpy.ops.object.light_add(type="SUN", rotation=(R(55), 0, R(-35)))
     bpy.context.object.data.energy = 4.0
@@ -387,7 +396,7 @@ def setup(scale):
     sc.render.image_settings.file_format = "PNG"
     sc.render.use_freestyle = True
     sc.render.line_thickness_mode = "ABSOLUTE"
-    sc.render.line_thickness = 5.5 * scale  # ~4 px at 1080 wide, like the reference ink
+    sc.render.line_thickness = 4.0 * scale  # ~4 px at 1080 wide, like the reference ink
     vl = sc.view_layers[0]
     vl.use_freestyle = True
     fs = vl.freestyle_settings
@@ -398,7 +407,7 @@ def setup(scale):
     ls.select_by_collection = False  # ink on everything: the street is drawn too
     st = ls.linestyle or bpy.data.linestyles.new("ink")
     ls.linestyle = st
-    st.color = (0.03, 0.025, 0.05)
+    st.color = (0.07, 0.08, 0.15)  # dark navy ink
     st.thickness = 1.0
     st.chaining = "PLAIN"
     fs.crease_angle = math.radians(120)
