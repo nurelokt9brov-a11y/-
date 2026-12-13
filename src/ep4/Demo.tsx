@@ -92,6 +92,7 @@ const heroPose = (t: number): Pose => {
 
 const brickX = (t: number) => {
   let x = ip(t, [3.0, 8.0], [2.2, 0.75], io);
+  x += ip(t, [WIND, CATCH - 0.1], [0, -0.32], io) * ip(t, [RELEASE, RELEASE + 0.6], [1, 0], io);
   x += ip(t, [HAM_UP, HAM_UP + 1.0], [0, -0.25], io);
   x += ip(t, [SLAM + 0.5, SLAM + 1.5], [0, -0.6], Easing.in(Easing.quad));
   x += ip(t, [LIFT0, LIFT1], [0, -0.35], io);
@@ -214,19 +215,19 @@ const SHOTS: Shot[] = [
   { a: 0, b: 3.4, cam: (u) => ({ pos: V(-6.5 + u * 3.2, 5.2 - u * 2.6, 10.5 - u * 2.8), tgt: V(0, 1.2, RZ), fov: 50 }) },
   { a: 3.4, b: 6.0, cam: (u, t) => ({ pos: V(BX(t) - 2.4, RH + 0.45, RZ + 1.1), tgt: V(BX(t), RH + 1.9, RZ), fov: 48, roll: 0.04 }) },
   { a: 6.0, b: 8.0, cam: (u, t) => ({ pos: V(BX(t) - 4.0, 1.6, RZ + 3.5 - u * 0.4), tgt: V(BX(t) - 0.3, 1.6, RZ), fov: 40 }) },
-  { a: 8.0, b: 9.6, cam: (u, t) => ({ pos: V(BX(t) - 1.7 + u * 0.15, RH + 1.95, RZ + 0.55), tgt: V(BX(t), RH + 2.15, RZ), fov: 40, roll: -0.05 }) },
+  { a: 8.0, b: 9.6, cam: (u, t) => ({ pos: V(BX(t) - 2.0 + u * 0.15, RH + 2.45, RZ + 0.7), tgt: V(BX(t), RH + 2.35, RZ), fov: 40, roll: -0.05 }) },
   { a: 9.6, b: 11.4, cam: (u, t) => ({ pos: V(HX(t) + 1.7 - u * 0.2, RH + 1.7, RZ + 0.6), tgt: V(HX(t), RH + 1.6, RZ), fov: 38 }) },
   { a: 11.4, b: 12.6, cam: (u) => ({ pos: V(0, RH + 1.4, RZ + 5.2 - u * 0.6), tgt: V(0, RH + 1.3, RZ), fov: 46 }) },
   { a: 12.6, b: 15.3, cam: (u, t) => { const a = -0.3 + u * 0.9; return { pos: V(Math.sin(a) * 3.4, RH + 1.5, RZ + Math.cos(a) * 3.4), tgt: V(-0.2, RH + 1.4, RZ), fov: 42 }; } },
   { a: 15.3, b: 19.0, cam: (u) => ({ pos: V(-0.3 - u * 0.4, RH + 0.9, RZ + 2.4), tgt: V(-0.3, RH + 1.3, RZ), fov: 40, roll: 0.03 }) },
   { a: 19.0, b: 20.4, cam: (u, t) => ({ pos: V(BX(t) - 2.2, RH + 1.4, RZ - 1.6 + u * 0.2), tgt: V(BX(t), RH + 1.9, RZ), fov: 40 }) },
   { a: 20.4, b: 23.4, cam: (u) => ({ pos: V(-0.05 + u * 0.1, RH + 1.95, RZ + 1.15 - u * 0.1), tgt: V(-0.05, RH + 1.75, RZ - 0.25), fov: 34 }) },
-  { a: 23.4, b: 25.0, cam: (u) => ({ pos: V(-1.6, 1.7, 3.1 + u * 0.2), tgt: V(DAX_P[0], 1.5, (DAX_P[2] + MIRA_P[2]) / 2), fov: 46 }) },
+  { a: 23.4, b: 25.0, cam: (u) => ({ pos: V(-2.1, 2.05, 2.6 + u * 0.15), tgt: V(-4.2, 1.35, 2.6), fov: 56 }) },
   { a: 25.0, b: 27.2, cam: (u, t) => ({ pos: V(BX(t) - 1.4, RH + 1.95, RZ + 0.9), tgt: V(BX(t), RH + 2.1, RZ - 0.1), fov: 40 }) },
-  { a: 27.2, b: 30.0, cam: (u, t) => ({ pos: V(BX(t) - 2.6, RH + 0.5, RZ + 1.6), tgt: V(BX(t), RH + 2.6, RZ), fov: 52, roll: 0.06 }) },
+  { a: 27.2, b: 30.0, cam: (u, t) => ({ pos: V(BX(t) - 0.3, RH + 0.8, RZ + 2.3), tgt: V(BX(t) - 0.6, RH + 2.0, RZ), fov: 56, roll: 0.05 }) },
   { a: 30.0, b: 32.2, cam: (u) => ({ pos: V(-2.4, RH + 2.6, RZ + 3.4), tgt: V(HOLE_X, RH + 0.4, RZ), fov: 46 }) },
-  { a: 32.2, b: 35.0, cam: (u) => ({ pos: V(-0.5, RH + 2.2, RZ + 1.9 - u * 0.15), tgt: V(-0.1, RH + 0.4, RZ), fov: 44 }) },
-  { a: 35.0, b: 39.2, cam: (u) => ({ pos: V(-2.2 + u * 0.6, RH + 1.2, RZ + 3.3), tgt: V(-0.3, RH + 1.3, RZ), fov: 42 }) },
+  { a: 32.2, b: 35.0, cam: (u) => ({ pos: V(-0.6, RH + 1.9, RZ + 2.4 - u * 0.15), tgt: V(-0.3, RH + 0.5, RZ), fov: 48 }) },
+  { a: 35.0, b: 39.2, cam: (u) => ({ pos: V(1.2 - u * 0.3, RH + 1.5, RZ + 2.1), tgt: V(-0.6, RH + 1.3, RZ), fov: 50 }) },
   { a: 39.2, b: 41.6, cam: (u) => ({ pos: V(-2.1, RH + 1.5, RZ + 1.4), tgt: V(0.6, RH + 1.4, RZ), fov: 48 }) },
   { a: 41.6, b: 43.4, cam: (u) => ({ pos: V(1.0, RH + 1.3, RZ + 1.6), tgt: V(2.4, RH + 0.8, RZ), fov: 42 }) },
   { a: 43.4, b: 48.0, cam: (u, t) => ({ pos: V(HX(t) + 1.5 - u * 0.4, RH + 0.6, RZ + 1.8), tgt: V(HX(t), RH + 1.9, RZ), fov: 48, roll: -0.04 }) },
@@ -255,7 +256,7 @@ const World: React.FC<{ t: number; f: number }> = ({ t, f }) => {
       <spotLight position={[-6, 7, RZ + 6]} angle={0.4} penumbra={0.8} intensity={60} distance={25} color="#ffd9b0" target-position={[0, 1.4, RZ]} />
       <spotLight position={[6, 7, RZ - 5]} angle={0.4} penumbra={0.8} intensity={50} distance={25} color="#8fb0ff" target-position={[0, 1.4, RZ]} />
       <pointLight position={[HOLE_X, RH + 0.3, RZ]} intensity={ip(t, [SLAM, SLAM + 0.3, SLAM + 3], [0, 6, 0])} color="#ff9a4a" distance={5} />
-      <pointLight position={[0, RH + 2, RZ]} intensity={flash * 30} color="#ffffff" distance={8} />
+      <pointLight position={[0, RH + 2, RZ]} intensity={flash * 5} color="#ffffff" distance={8} />
       <Beam p={[0, 9.5, RZ]} tgt={[0, RH, RZ]} color="#fff0d8" op={0.06} len={9.2} rad={3.2} />
       {[-1, 1].map((s) => { const a = t * 0.9 * s + s; return <Beam key={s} p={[s * 9, 12, -6]} tgt={[Math.sin(a) * 6, 0, RZ + Math.cos(a) * 3]} color={s > 0 ? "#6f8dff" : "#ff5a8a"} op={0.07 * sweep} len={18} rad={1.4} />; })}
       <group scale={WS}><GymRoom /></group>
