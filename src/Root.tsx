@@ -15,6 +15,7 @@ import { MedCast } from "./medieval/castsheet";
 import { MedEmotions } from "./medieval/emotions";
 import { MedVideo, MED_DURATION } from "./medieval/MedVideo";
 import { PrisonVideo, PR_DURATION } from "./prison/PrisonVideo";
+import { StoryHeroTest } from "./story/test";
 
 export const RemotionRoot: React.FC = () => (
   <>
@@ -47,6 +48,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="MedCompare" component={MedCompare} durationInFrames={1} fps={60} width={1080} height={1920} />
     <Composition id="MedTest" component={MedTest} durationInFrames={180} fps={60} width={1080} height={1920} />
     <Composition id="PrisonCast" component={PrisonCast} durationInFrames={1} fps={30} width={1920} height={1600} />
+    <Composition id="StoryHeroTest" component={StoryHeroTest} durationInFrames={30} fps={30} width={1080} height={1920} defaultProps={{ shot: "portrait" }} />
     <Composition id="GLTest" component={GLTest} durationInFrames={30} fps={30} width={1080} height={1920} />
   </>
 );
