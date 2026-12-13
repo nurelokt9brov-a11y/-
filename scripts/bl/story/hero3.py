@@ -153,9 +153,9 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
     ink = (24, 30, 62)  # navy, like the sheet
     lx, ly = look[0] * 16, look[1] * 12
     for s in (-1, 1):
-        x, y = cx + s * 138, cy + 6
-        rx, ry = 42, 60
-        opn = {"calm": 0.8, "open": 0.85, "wide": 1.15, "closed": 0.0, "narrow": 0.22}[eyes] * (1 - blink)
+        x, y = cx + s * 140, cy + 8
+        rx, ry = 50, 62
+        opn = {"calm": 0.95, "open": 0.85, "wide": 1.15, "closed": 0.0, "narrow": 0.22}[eyes] * (1 - blink)
         lid = y + ry - 2 * ry * opn
         if opn > 0.03:
             mask = Image.new("L", im.size, 0)
@@ -178,8 +178,8 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
             d.line([(x + s * 46, by + 10), (x - s * 40, by - 14)], fill=ink, width=16)
         else:
             d.line([(x - 36, by + 2), (x, by - 5), (x + 38, by + 1)], fill=(70, 70, 100), width=6, joint="curve")
-    d.line([(cx - 6, cy + 44), (cx + 8, cy + 52)], fill=(150, 130, 140), width=6)  # nose hint
-    my = cy + 100
+    d.line([(cx - 5, cy + 92), (cx + 6, cy + 98)], fill=(170, 150, 160), width=5)  # nose hint
+    my = cy + 165
     if mouth > 0.08:
         w, h = 26 + mouth * 8, 10 + mouth * 32
         d.ellipse([cx - w, my - h, cx + w, my + h], fill=(80, 22, 30), outline=ink, width=10)
@@ -197,7 +197,7 @@ class Hero:
         import human
         self.h = human
         before = set(bpy.data.objects)
-        body = human.make_person(gender=1.0, age=0.3, muscle=0.55, weight=0.25, height=0.5, skin="young_caucasian_male",
+        body = human.make_person(gender=1.0, age=0.3, muscle=0.5, weight=0.22, height=0.8, skin="young_caucasian_male",
                                  hair=None, clothes=("namuhekam_male_polo_shirt", "cortu_cargo_pants", "shoes01"))
         self.body = body
         self.rig = [o for o in bpy.data.objects if o.type == "ARMATURE" and o not in before][0]
@@ -208,10 +208,38 @@ class Hero:
                 bpy.data.objects.remove(o, do_unlink=True)
         # cut the head off the body mesh above the neck
         mw = body.matrix_world
-        cut = (self.rig.matrix_world @ self.rig.data.bones["head"].head_local).z - 0.012  # keep the whole real neck
+        cut = (self.rig.matrix_world @ self.rig.data.bones["neck03"].head_local).z  # keep the lower neck
+        # vertex heights with the body shape (shape keys) applied but no subdivision: indices match the base mesh
+        saved = [(m, m.show_viewport) for m in body.modifiers if m.type in ("SUBSURF", "MULTIRES", "MASK")]
+        for m, _ in saved:
+            m.show_viewport = False
+        bpy.context.view_layer.update()
+        ev_ = body.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        me_ = ev_.to_mesh()
+        wpts = [mw @ v.co for v in me_.vertices]
+        zs = [p_.z for p_ in wpts]
+        # find the neck from the geometry: the narrowest slice between shoulders and head
+        H_ = max(zs)
+        best = None
+        z_ = 0.78 * H_
+        while z_ < 0.95 * H_:
+            sl = [abs(p_.x) for p_ in wpts if z_ <= p_.z < z_ + 0.006]
+            if sl:
+                wdt = max(sl)
+                if best is None or wdt < best[1]:
+                    best = (z_, wdt)
+            z_ += 0.004
+        cut = best[0] - 0.085  # cut edge hides under the collar
+        self.neck_half = best[1]
+        print("NECKCUT", H_, best)
+        ev_.to_mesh_clear()
+        for m, v in saved:
+            m.show_viewport = v
         bm = bmesh.new()
         bm.from_mesh(body.data)
-        kill = [v for v in bm.verts if (mw @ v.co).z > cut + 0.004]
+        bm.verts.ensure_lookup_table()
+        assert len(zs) == len(bm.verts), (len(zs), len(bm.verts))
+        kill = [bm.verts[i] for i, z in enumerate(zs) if z > cut + 0.004]
         bmesh.ops.delete(bm, geom=kill, context="VERTS")
         bm.to_mesh(body.data)
         bm.free()
@@ -255,8 +283,8 @@ class Hero:
             p.use_smooth = True
         self.face_mat = cel("face", "#ffffff", "#e8dee6", img=face_png(), at=0.16)
         head.data.materials.append(self.face_mat)
-        outline(head, 0.055)  # local units (sphere is scaled by hr): ~8 mm ink rim
-        hr = 0.12  # ~6.3 heads tall, as on the approved sheet
+        # head ink comes from Freestyle (an inverted hull drew a stray arc across the neck)
+        hr = 0.132  # ~6.3 heads tall, as on the approved sheet
         bpy.context.view_layer.update()
         # actual top of the (deformed) neck in the mesh
         dg = bpy.context.evaluated_depsgraph_get()
@@ -270,10 +298,12 @@ class Hero:
         rad = max(((p - base).to_2d().length for p in ring), default=0.04)
         print("NECKRAD", rad)
         # thin drawn neck (reference look): tapered tube from inside the collar up into the head
-        neck_len = 0.11
-        nb = top - 0.03
+        neck_len = 0.13
+        hr = 0.11 * (top + neck_len)  # head = 18% of body height, as on the approved sheet
+        print("HR", hr)
+        nb = top - 0.04
         nt_ = top + neck_len
-        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.043, radius2=0.034, depth=nt_ - nb, end_fill_type="NOTHING",
+        bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=self.neck_half * 1.0, radius2=self.neck_half * 0.85, depth=nt_ - nb, end_fill_type="TRIFAN",
                                         location=(base.x, base.y + 0.004, (nb + nt_) / 2))
         neck = bpy.context.object
         neck.name = "kai_neck"
@@ -303,7 +333,7 @@ class Hero:
         band.data.materials.append(red)
         band.parent = head
         band.location = (0, 0, 0.45)
-        band.scale = (0.905, 0.905, 1.2)
+        band.scale = (0.905, 0.905, 1.6)
         so = band.modifiers.new("thick", "SOLIDIFY")
         so.thickness = 0.03
         pass
@@ -323,8 +353,8 @@ class Hero:
                 p_.use_smooth = True
             ear.data.materials.append(skin)
             ear.parent = head
-            ear.location = (sd * 1.0, 0.04, -0.1)
-            ear.scale = (0.1, 0.15, 0.21)
+            ear.location = (sd * 1.02, 0.04, -0.04)
+            ear.scale = (0.09, 0.085, 0.17)  # narrow oval: reads as an ear in profile too
         self.band = band
 
     def face(self, **kw):
@@ -336,6 +366,23 @@ class Hero:
 
 
 # ---------------------------------------------------------------- test scene
+def relaxed(uaz=44, lax=-26):
+    """approved-sheet stance: arms hang close to the body, soft open hands, feet under the hips"""
+    d = {}
+    for side, sg in (("L", -1), ("R", 1)):
+        d[f"upperarm01__{side}"] = (3, 0, sg * uaz)
+        d[f"lowerarm01__{side}"] = (lax, 0, sg * 12)  # +z brings the hand in toward the thigh
+        d[f"clavicle__{side}"] = (0, 0, 0)
+        d[f"wrist__{side}"] = (0, 0, sg * float(os.environ.get("WZ", "-14")))
+        for i in (2, 3, 4, 5):
+            d[f"finger{i}-1__{side}"] = (4 + 2 * i, 0, 0)
+            d[f"finger{i}-2__{side}"] = (6 + 2 * i, 0, 0)
+            d[f"finger{i}-3__{side}"] = (3, 0, 0)
+        d[f"finger1-2__{side}"] = (5, 0, 0)
+        d[f"upperleg01__{side}"] = (0, 0, -sg * 2.5)
+    return d
+
+
 def studio():
     """character-sheet backdrop: flat pale blue-grey, one warm key + cool fill"""
     sc = bpy.context.scene
@@ -407,10 +454,10 @@ def setup(scale):
     ls.select_by_collection = False  # ink on everything: the street is drawn too
     st = ls.linestyle or bpy.data.linestyles.new("ink")
     ls.linestyle = st
-    st.color = (0.07, 0.08, 0.15)  # dark navy ink
+    st.color = (0.05, 0.06, 0.14)  # dark navy ink
     st.thickness = 1.0
     st.chaining = "PLAIN"
-    fs.crease_angle = math.radians(120)
+    fs.crease_angle = math.radians(80)  # fewer fold lines, cleaner like the sheet
 
 
 def main():
@@ -428,7 +475,7 @@ def main():
     hero.rig.location = (0.3, 1.6, 0.0)
     hero.rig.rotation_euler = (0, 0, R(float(sys.argv[4]) if turn else 10))
     import sleep as S
-    arms = dict(S.rest_arms())
+    arms = relaxed(float(os.environ.get("UAZ", "34")), float(os.environ.get("LAX", "-38")))
     if shot == "reach":
         arms.update({"upperarm01__R": (-70, 0, 40), "lowerarm01__R": (0, 0, 20)})
         hero.face(eyes="wide", brows="up", mouth=0.3)
