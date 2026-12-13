@@ -421,7 +421,7 @@ class Scene:
                 self.leo_pose(t, "intrigued")
                 self.face_cam(t, cam, dist=0.58, dx=0.04)
                 return
-            self.set_laser(1.0, 0.26)
+            # low angle looks along the edge: the laser would float off the table here, so keep it hidden
             cam.set(keys(t, [(22.0, (0.42, -0.5, 0.74)), (23.7, (0.36, -0.42, 0.76))]), (0.08, 0, 0.86),
                     lens=35, fstop=7, t=t, shake=0.0015)
             return
