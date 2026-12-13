@@ -9,6 +9,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "real"))
 sys.path.insert(0, os.path.join(HERE, "..", "lie"))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "sleep"))
+sys.path.insert(0, os.path.join(HERE, ".."))
 import bpy, bmesh
 from mathutils import Vector
 from PIL import Image, ImageDraw
@@ -226,6 +228,25 @@ class Hero:
                 o.data.materials.clear()
                 o.data.materials.append(cel("cl_" + o.name, *cols.get(key, ("#888888", "#555555"))))
             pass  # lines come from Freestyle
+        # the pants waistband pokes through the back of the shirt: trim pants above the shirt hem
+        dg = bpy.context.evaluated_depsgraph_get()
+        new = [o for o in bpy.data.objects if o not in before]
+        shirt = next((o for o in new if o.type == "MESH" and ("polo" in o.name or "shirt" in o.name)), None)
+        pants = next((o for o in new if o.type == "MESH" and "cargo" in o.name), None)
+        if shirt and pants:
+            se = shirt.evaluated_get(dg).to_mesh()
+            hem = min((shirt.matrix_world @ v.co).z for v in se.vertices)
+            shirt.evaluated_get(dg).to_mesh_clear()
+            hi = {v.index for v in pants.data.vertices if (pants.matrix_world @ v.co).z > hem + 0.05 and (pants.matrix_world @ v.co).y > 0.03}  # back only
+            n_ev = len(pants.data.vertices)
+            if hi:
+                bm = bmesh.new()
+                bm.from_mesh(pants.data)
+                bm.verts.ensure_lookup_table()
+                bmesh.ops.delete(bm, geom=[bm.verts[i] for i in hi], context="VERTS")
+                bm.to_mesh(pants.data)
+                bm.free()
+            print("PANTS_TRIM", hem, len(hi), n_ev, len(pants.data.vertices))
         # head: big sphere on the head bone
         bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=1.0)
         head = bpy.context.object
@@ -306,6 +327,21 @@ class Hero:
 
 
 # ---------------------------------------------------------------- test scene
+def studio():
+    """character-sheet backdrop: flat pale blue-grey, one warm key + cool fill"""
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new("studio")
+    sc.world = w
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = hexc("#cdd5e4")
+    w.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
+    bpy.ops.object.light_add(type="SUN", rotation=(R(55), 0, R(-35)))
+    bpy.context.object.data.energy = 4.0
+    bpy.context.object.data.color = (1.0, 0.95, 0.88)
+    bpy.ops.object.light_add(type="SUN", rotation=(R(70), 0, R(140)))
+    bpy.context.object.data.energy = 0.6
+
+
 def street_tune(avoid=None):
     """matte road, thin frozen streaks instead of snow-like dots"""
     import random
@@ -373,11 +409,15 @@ def main():
     scale = float(sys.argv[3]) if len(sys.argv) > 3 else 0.5
     bpy.ops.wm.read_factory_settings(use_empty=True)
     setup(scale)
-    import kai as K
-    K.night_street()
+    turn = shot == "turn"
+    if turn:
+        studio()
+    else:
+        import kai as K
+        K.night_street()
     hero = Hero()
     hero.rig.location = (0.3, 1.6, 0.0)
-    hero.rig.rotation_euler = (0, 0, R(10))
+    hero.rig.rotation_euler = (0, 0, R(float(sys.argv[4]) if turn else 10))
     import sleep as S
     arms = dict(S.rest_arms())
     if shot == "reach":
@@ -396,6 +436,8 @@ def main():
     hp = hero.head.matrix_world.translation
     if shot == "portrait":
         cam.set(hp + Vector((-0.15, -0.95, -0.05)), hp + Vector((0, 0, -0.08)), lens=45, fstop=2.8, shake=0)
+    elif turn:
+        cam.set(Vector((0.3, -3.2, 0.95)), Vector((0.3, 1.6, 0.86)), lens=50, fstop=11, shake=0)
     elif shot == "full":
         cam.set(Vector((-0.4, -2.4, 1.0)), Vector((0.3, 1.6, 0.85)), lens=35, fstop=4, shake=0)
     elif shot == "hands":
@@ -408,7 +450,8 @@ def main():
         cam.set(hp + Vector((-0.9, -1.4, 0.0)), hp + Vector((0.1, 0, -0.25)), lens=35, fstop=4, shake=0)
     else:
         cam.set(Vector((-1.2, -4.5, 0.55)), Vector((0.2, 3, 1.4)), lens=24, fstop=8, shake=0)
-    street_tune(bpy.context.scene.camera.matrix_world.translation.copy())
+    if not turn:
+        street_tune(bpy.context.scene.camera.matrix_world.translation.copy())
     bpy.context.scene.render.filepath = out
     bpy.ops.render.render(write_still=True)
 
