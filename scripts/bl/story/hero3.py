@@ -178,7 +178,6 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
             d.line([(x + s * 46, by + 10), (x - s * 40, by - 14)], fill=ink, width=16)
         else:
             d.line([(x - 36, by + 2), (x, by - 5), (x + 38, by + 1)], fill=(70, 70, 100), width=6, joint="curve")
-    d.line([(cx - 5, cy + 92), (cx + 6, cy + 98)], fill=(170, 150, 160), width=5)  # nose hint
     my = cy + 165
     if mouth > 0.08:
         w, h = 26 + mouth * 8, 10 + mouth * 32
@@ -346,15 +345,7 @@ class Hero:
             lobe.location = (sd * 0.11, 0.95, 0.45)
             lobe.rotation_euler = (0, 0, sd * R(35))
             lobe.scale = (0.13, 0.05, 0.11)
-            # small simple ears
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1.0)
-            ear = bpy.context.object
-            for p_ in ear.data.polygons:
-                p_.use_smooth = True
-            ear.data.materials.append(skin)
-            ear.parent = head
-            ear.location = (sd * 1.02, 0.04, -0.04)
-            ear.scale = (0.09, 0.085, 0.17)  # narrow oval: reads as an ear in profile too
+            # no ears, no nose: user asked for a clean round head
         self.band = band
 
     def face(self, **kw):
