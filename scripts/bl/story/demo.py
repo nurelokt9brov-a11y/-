@@ -112,7 +112,7 @@ def pose_at(t):
     # close-up: slight curious tilt
     head[2] += 6 * ease(span(t, 4.3, 5.0)) * (1 - ease(span(t, 7.4, 7.8)))
     # reach for the drop with the right hand
-    r = ease(span(t, 5.75, 6.7)) * (1 - ease(span(t, 7.6, 8.2)))
+    r = ease(span(t, 5.75, 6.7)) * (1 - ease(span(t, 6.95, 7.5)))
     ua = d["upperarm01__R"]
     d["upperarm01__R"] = (lerp(ua[0], 72, r), 0, lerp(ua[2], 18, r))
     la = d["lowerarm01__R"]
