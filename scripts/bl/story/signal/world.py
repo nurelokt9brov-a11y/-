@@ -9,7 +9,7 @@ import bpy, bmesh  # noqa: E402
 from mathutils import Vector  # noqa: E402
 
 R = math.radians
-FPS = 30
+FPS = 24
 TMP = os.environ.get("STORY_TMP", "/tmp/story_tex")
 
 
