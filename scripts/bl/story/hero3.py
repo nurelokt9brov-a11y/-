@@ -331,8 +331,8 @@ class Hero:
         band = bpy.context.object
         band.data.materials.append(red)
         band.parent = head
-        band.location = (0, 0, 0.45)
-        band.scale = (0.905, 0.905, 1.6)
+        band.location = (0, 0, 0.36)  # band ~28% down the head, as on the sheet
+        band.scale = (0.94, 0.94, 0.95)  # thin band, as on the user's sheet
         so = band.modifiers.new("thick", "SOLIDIFY")
         so.thickness = 0.03
         pass
@@ -342,9 +342,10 @@ class Hero:
             lobe = bpy.context.object
             lobe.data.materials.append(red)
             lobe.parent = head
-            lobe.location = (sd * 0.11, 0.95, 0.45)
-            lobe.rotation_euler = (0, 0, sd * R(35))
-            lobe.scale = (0.13, 0.05, 0.11)
+            # heart knot (user's sheet): two tilted lobes + a point below
+            lobe.location = (sd * 0.095, 0.95, 0.39)
+            lobe.rotation_euler = (0, sd * R(40), 0)
+            lobe.scale = (0.095, 0.06, 0.14)
             # no ears, no nose: user asked for a clean round head
         self.band = band
 

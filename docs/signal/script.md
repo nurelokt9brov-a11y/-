@@ -5,7 +5,8 @@ Style rules from the user:
   minimal face (no nose, no ears), blue short-sleeve polo, navy trousers, white shoes. Never redesign him.
 - Hero reads as a flat 2D hand-drawn character (cel shading + ink outline ONLY on the hero).
 - World = realistic cinematic 3D (PBR materials, no ink lines, atmospheric light/fog).
-- 60 fps, 1080x1920, cut every ~1.5-2 s, camera always moving (see demo.py).
+- 16:9, 1920x1080, 30 fps, 8-10 min total (user spec Dec 16). Smooth transitions, varied shots, camera always moving.
+- Voice: English, American accent. Music: cinematic sci-fi.
 - Voices recorded by the user in ElevenLabs: narrator (Alex), radio voice, scientist, mother.
 - Production: Blender, chapter by chapter; Intro first, user reviews, then next chapter.
 
