@@ -70,9 +70,9 @@ def station():
     W.panel("clock", 0.5, 0.2, (0.1, 1.45, 2.25), W.emis("clock", "#ff3020", 2.0, img=clk))
     # cables, a chair, a mug: lived-in clutter
     W.cyl("mug", 0.04, 0.1, (0.05, 0.85, 0.84), W.pbr("mug", "#d8d2c4", rough=0.3, scale=2))
-    W.box("seat", (0.48, 0.48, 0.07), (0.35, 0.15, 0.48), dark, bevel=0.01)
-    W.box("back", (0.46, 0.05, 0.5), (0.35, -0.1, 0.8), dark, bevel=0.01)
-    W.cyl("post", 0.03, 0.44, (0.35, 0.15, 0.24), metal)
+    W.box("seat", (0.48, 0.48, 0.07), (1.4, 0.0, 0.48), dark, bevel=0.01)
+    W.box("back", (0.46, 0.05, 0.5), (1.4, -0.25, 0.8), dark, bevel=0.01)
+    W.cyl("post", 0.03, 0.44, (1.4, 0.0, 0.24), metal)
     # practical lights: warm desk lamp, green scope spill, cool moonlight from the window
     W.light("POINT", (-0.6, 0.6, 1.55), 45, (1.0, 0.7, 0.4), 0.15)
     W.light("POINT", (-1.05, 0.7, 1.0), 12, (0.35, 1.0, 0.5), 0.2)
@@ -157,10 +157,14 @@ def main():
     pose = H.relaxed(34, -38)
     face = {}
     if shot in ("station", "close"):
-        hero.rig.location = (0.55, 0.45, 0)
+        hero.rig.location = (0.1, 0.5, 0)
         hero.rig.rotation_euler = (0, 0, R(22))  # 3/4 to camera, turned toward the radio on his right
-        pose.update({"head": (8, -18, 0), "neck01": (4, 0, 0), "spine03": (5, 0, 0)})
-        face = dict(look=(-0.5, -0.2))
+        # living pose: weight on the right leg, left knee relaxed, leaning in, right hand on the radio dial
+        pose.update({"spine03": (10, 0, 0), "spine01": (4, 0, 0), "neck01": (6, 0, 0), "head": (6, -30, 4),
+                     "upperleg01__L": (-8, 0, 4), "lowerleg01__L": (16, 0, 0),
+                     "upperarm01__R": (42, 0, -6), "lowerarm01__R": (22, 0, 0), "wrist__R": (-15, 0, 0),
+                     "lowerarm01__L": (-18, 0, -12)})
+        face = dict(brows="up", look=(-0.3, -0.3))
     elif shot == "wall":
         hero.rig.location = (0.9, 1.4, 0)
         hero.rig.rotation_euler = (0, 0, R(160))  # back 3/4 to camera, looking at the wall
