@@ -316,3 +316,62 @@ def night_city_png(path, size=(1400, 800), seed=4):
     im = Image.blend(im, im.filter(ImageFilter.GaussianBlur(2.5)), 0.5)
     im.save(path)
     return path
+
+
+def tint_hero(hero_col):
+    """insert a multiply tint before every hero emission so scene light colours the flat 2D hero.
+    returns a setter: set_tint((r, g, b))"""
+    nodes = []
+    seen = set()
+    for o in hero_col.objects:
+        for sl in getattr(o, "material_slots", []):
+            m = sl.material
+            if not m or m.name in seen or not m.use_nodes:
+                continue
+            seen.add(m.name)
+            nt = m.node_tree
+            for em in [n for n in nt.nodes if n.type == "EMISSION"]:
+                inp = em.inputs["Color"]
+                if not inp.is_linked:
+                    continue
+                src = inp.links[0].from_socket
+                mx = nt.nodes.new("ShaderNodeMix")
+                mx.data_type = "RGBA"
+                mx.blend_type = "MULTIPLY"
+                mx.inputs["Factor"].default_value = 1.0
+                nt.links.new(src, mx.inputs["A"])
+                nt.links.new(mx.outputs["Result"], inp)
+                nodes.append(mx)
+
+    def set_tint(rgb):
+        for mx in nodes:
+            mx.inputs["B"].default_value = (rgb[0], rgb[1], rgb[2], 1.0)
+    set_tint((1, 1, 1))
+    return set_tint
+
+
+def mist_comp():
+    """depth fog in the compositor (a world volume in EEVEE absorbs all sunlight). returns set_mist(color, start, depth, amount)"""
+    sc = bpy.context.scene
+    sc.view_layers[0].use_pass_mist = True
+    ng = bpy.data.node_groups.new("comp", "CompositorNodeTree")
+    ng.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+    sc.compositing_node_group = ng
+    N, L = ng.nodes, ng.links
+    rl = N.new("CompositorNodeRLayers")
+    mx = N.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    amt = N.new("ShaderNodeMath")
+    amt.operation = "MULTIPLY"
+    L.new(rl.outputs["Mist"], amt.inputs[0])
+    L.new(amt.outputs[0], mx.inputs["Factor"])
+    L.new(rl.outputs["Image"], mx.inputs["A"])
+    out = N.new("NodeGroupOutput")
+    L.new(mx.outputs["Result"], out.inputs[0])
+
+    def set_mist(color, start, depth, amount=1.0):
+        ms = sc.world.mist_settings
+        ms.start, ms.depth, ms.falloff = start, depth, "QUADRATIC"
+        mx.inputs["B"].default_value = C(color) if isinstance(color, str) else color
+        amt.inputs[1].default_value = amount
+    return set_mist

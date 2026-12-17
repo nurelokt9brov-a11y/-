@@ -110,7 +110,7 @@ def city_wall(day=False):
         W.box("butt%d" % i, (10, 14, 250), (i * 36, 305, 125), wallm)
     # floodlights wash the wall face so it reads as a colossal lit structure at the end of the avenue
     for x in (-60, 0, 60):
-        W.light("AREA", (x, 250, 20), 3e6, (0.75, 0.82, 1.0), 40, target=(x, 330, 120))
+        W.light("AREA", (x, 250, 20), 3.5e5, (0.75, 0.82, 1.0), 40, target=(x, 330, 120))
     # warning lights on top + searchlights
     red = W.emis("warn", "#ff2a1a", 40)
     for i in range(-12, 13):
