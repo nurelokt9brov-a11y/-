@@ -469,6 +469,7 @@ def green_set():
         wings = []
         root = bpy.data.objects.new("bird%d" % i, None)
         bpy.context.scene.collection.objects.link(root)
+        root.scale = (3, 3, 3)
         for sd in (-1, 1):
             o = W.box("bw%d%d" % (i, sd), (0.9, 0.3, 0.04), (0, 0, 0), bmat)
             for v in o.data.vertices:
@@ -497,19 +498,19 @@ def green_set():
     # the distant structure beyond the mountains (final)
     stm = W.emis("structm", "#bfe8ff", 0.0)
     smat = W.pbr("structb", "#2c3038", rough=0.4, metal=0.8)
-    bpy.ops.mesh.primitive_torus_add(major_radius=260, minor_radius=16, location=(120, 4200, 380))
+    bpy.ops.mesh.primitive_torus_add(major_radius=260, minor_radius=16, location=(120, 4200, 760))
     ring = bpy.context.object
     ring.rotation_euler = (R(90), 0, 0)
     G["sobjs"] = [ring]
     ring.data.materials.append(smat)
-    G["sobjs"].append(W.cyl("spire", 18, 700, (120, 4200, 350), smat, verts=16))
+    G["sobjs"].append(W.cyl("spire", 18, 1100, (120, 4200, 550), smat, verts=16))
     G["slights"] = []
     for k in range(24):
         a = k / 24 * 2 * math.pi
         m = bpy.data.materials.get("sl%d" % (k % 8)) or W.emis("sl%d" % (k % 8), "#bfe8ff", 0.0)
-        G["sobjs"].append(W.box("sl%d" % k, (14, 14, 14), (120 + math.cos(a) * 260, 4180, 380 + math.sin(a) * 260), m))
+        G["sobjs"].append(W.box("sl%d" % k, (14, 14, 14), (120 + math.cos(a) * 260, 4180, 760 + math.sin(a) * 260), m))
     for k in range(8):
-        G["sobjs"].append(W.box("spl%d" % k, (24, 24, 24), (120, 4180, 80 + k * 80), bpy.data.materials["sl%d" % k]))
+        G["sobjs"].append(W.box("spl%d" % k, (24, 24, 24), (120, 4180, 300 + k * 110), bpy.data.materials["sl%d" % k]))
     sd = W.cyl("sundisk", 160, 1, (-300, 6000, 200), W.emis("sunm", "#ffd9a0", 8), rot=(R(90), 0, 0), verts=32)
     G["sun"] = W.light("SUN", (0, 0, 100), 4.0, (1.0, 0.96, 0.88), rot=(R(50), 0, R(150)))
 
@@ -910,7 +911,7 @@ def shots_for(ch):
         add(41.7, 45.8, "green", cam_abs((-24, 150, 12), (-22, 154, 12), (0, 166, 1), (0, 170, 1), 35), F(pos=(0, 164, 0), yaw=180, act="walk"), tod="day")
         add(45.8, 48.9, "green", cam_abs((34, 312, th(34, 312) + 1.5), (35, 313, th(35, 313) + 1.6), (20, 330, th(20, 330) + 40), (20, 330, th(20, 330) + 41), 22),
             None, tod="day")
-        add(48.9, 51.5, "green", cam_abs((5, 290, th(5, 290) + 22), (5.5, 291, th(5, 290) + 22), (20, 330, th(20, 330) + 42.5), (20, 330, th(20, 330) + 42.5), 90),
+        add(48.9, 51.5, "green", cam_abs((44, 312, th(20, 330) + 34), (45, 313, th(20, 330) + 34.5), (20, 330, th(20, 330) + 41), (20, 330, th(20, 330) + 41), 50),
             None, tod="day")
         add(51.5, 55.6, "green", cam_rel(-2.4, -2.0, side=0.6, z=0.35, gz=0.5, lens=28, ahead=200),
             F(pos=(0, 286, 0), yaw=190, act="stand", tint=GREEN_DAY), tod="day")
@@ -983,7 +984,7 @@ def shots_for(ch):
 
     elif ch == "ch6":
         pz = None  # filled at render time (platform height)
-        add(0.0, 4.4, "green", cam_abs((214, 1210, th(214, 1210) + 0.6), (215, 1212, th(215, 1212) + 0.6), (205, 1240, th(205, 1240) + 2), (209, 1246, th(209, 1246) + 2), 45),
+        add(0.0, 4.4, "green", cam_rel(0.6, 1.2, side=-3.6, z=-0.2, gz=-0.3, lens=35),
             F(pos=(196, 1228, th(196, 1228)), yaw=yaw_to(1, 1.2), act="walk", tint=DUSK, ground=True), tod="dusk", title="CHAPTER 6|THE NORTHERN TOWER")
         add(4.4, 7.6, "green", cam_abs((150, 1150, th(150, 1150) + 5), (156, 1160, th(156, 1160) + 8), (260, 1300, th(*NT) + 40), (260, 1300, th(*NT) + 42), 28),
             None, tod="dusk")
@@ -1020,7 +1021,7 @@ def shots_for(ch):
         add(12.4, 13.5, "green", cam_abs((-30, 100, 22), (-28, 104, 22), (-220, 520, 30), (-230, 520, 28), 50), None, tod="day")
         add(13.5, 14.5, "green", cam_abs((river_x(600) + 30, 560, th(river_x(600), 560) + 14), (river_x(600) + 30, 566, th(river_x(600), 566) + 14),
                                           (river_x(700), 700, th(river_x(700), 700)), (river_x(710), 710, th(river_x(710), 710)), 35), None, tod="day")
-        add(14.5, 15.7, "green", cam_abs((0, 1500, 120), (5, 1510, 122), (0, 2800, 260), (10, 2800, 260), 35), None, tod="day")
+        add(14.5, 15.7, "green", cam_abs((0, 1450, 330), (5, 1460, 332), (0, 2900, 330), (10, 2900, 330), 35), None, tod="day")
         add(15.7, 16.8, "green", cam_abs((0, -30, 1.6), (0, -28, 1.6), (10, 100, 55), (14, 100, 57), 30), None, tod="day")
         add(16.8, 19.5, "city", cam_abs((4, 8, 7), (3.5, 11, 7.5), (-1, 46, 28), (-1, 46, 28), 28), None, tod="day", crowd="stand", screens="sci")
         add(19.5, 25.6, "city", cam_abs((-1, 30, 26), (-1, 35, 28), (-1, 46, 30), (-1, 46, 30), 35), None, tod="day", crowd="stand", screens="sci")
@@ -1049,7 +1050,7 @@ def shots_for(ch):
             F(pos=(NT[0] + 0.6, NT[1] + 1.4, "P"), yaw=yaw_to(1, 1.4), act="reach", rt=(0.5, 2.5), tint=DAWN), tod="sunrise", device="voice")
         add(66.4, 69.6, "green", cam_abs((NT[0] - 7, NT[1] - 5, "P3"), (NT[0] - 7.5, NT[1] - 5.5, "P3.3"), (NT[0], NT[1] + 2, "P1.2"), (NT[0], NT[1] + 2, "P1.2"), 30),
             F(pos=(NT[0] + 0.6, NT[1] + 1.4, "P"), yaw=yaw_to(1, 1.4), act="stand", tint=DAWN), tod="sunrise", device="off")
-        add(69.6, 76.1, "green", cam_abs((NT[0] - 2, NT[1] + 4, "P2"), (NT[0] - 2, NT[1] + 4.5, "P2.2"), (120, 4200, 520), (120, 4200, 540), 40, 50), None,
+        add(69.6, 76.1, "green", cam_abs((NT[0] - 2, NT[1] + 4, "P2"), (NT[0] - 2, NT[1] + 4.5, "P2.2"), (120, 4200, 760), (120, 4200, 780), 40, 50), None,
             tod="sunrise", struct="ramp", mist=("#f0b88c", 400, 9000, 0.45))
         add(76.1, 80.0, "black", None, None, endcard=True)
     return S
