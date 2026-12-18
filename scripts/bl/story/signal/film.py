@@ -486,7 +486,14 @@ def green_set():
         x, y = NT[0] + math.cos(a) * r_, NT[1] + math.sin(a) * r_
         if y < -40:
             continue
-        o = W.cyl("gl%d" % i, 0.9, 0.9, (x, y, th(x, y) + 1.2), lm[min(5, int(r_ / 220))], verts=6)
+        k_ = min(5, int(r_ / 220))
+        o = W.cyl("gl%d" % i, 0.9, 0.9, (x, y, th(x, y) + 1.2), lm[k_], verts=6)
+        G.setdefault("glows", []).append((o, k_))
+    if os.environ.get("GLOWDBG"):
+        for k in range(6):
+            for n in lm[k].node_tree.nodes:
+                if n.type == "EMISSION":
+                    n.inputs[0].default_value = (1, 0, 1, 1)
     # pulse rings from the towers (chapter 6)
     G["rings"] = []
     for i, top in enumerate(G["towers"] + [G["ntop"]]):
@@ -548,8 +555,11 @@ def green_update(t, ex):
         on = (math.sin(t * 3.3 + k * 2.1) > 0.2) or ex.get("tod") == "day" and False
         set_emit("blink" + m, 60 if on else 2)
     lights = ex.get("lights", 0.0)  # 0..6 waves on
+    dbg = bool(os.environ.get("GLOWDBG"))
     for k in range(6):
-        set_emit("glow%d" % k, 25 * clamp(lights - k))
+        set_emit("glow%d" % k, 60 if dbg else 25 * clamp(lights - k))
+    for o, k in G.get("glows", []):
+        o.hide_render = not dbg and clamp(lights - k) <= 0
     rings = ex.get("rings", 0.0)
     for i, (o, off) in enumerate(G["rings"]):
         if rings <= 0:
