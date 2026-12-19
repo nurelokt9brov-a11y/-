@@ -454,6 +454,10 @@ def green_set():
     red = bpy.data.materials.get("warnout") or W.emis("warnout", "#ff2a1a", 40)
     for i in range(-30, 31):
         W.box("owl%d" % i, (2, 2, 2), (i * 40, -62, 262), red)
+    if not os.environ.get("NOEXIT"):
+        import exitset
+        exitset.retexture(th, river_x)
+        exitset.build_exit(th)
     # ruins of a modern city in the distance, overgrown
     rmat = W.pbr("ruin", "#6c706c", "#4f5a4c", rough=0.95, scale=0.15, bump=0.5)
     for i in range(80):
