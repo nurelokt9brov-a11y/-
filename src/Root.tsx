@@ -34,6 +34,7 @@ import { KingTest, KINGTEST_FRAMES } from "./ep5/KingTest";
 import { ServantTest, SERVANTTEST_FRAMES } from "./ep5/ServantTest";
 import { Ep5Short, SHORT_FRAMES } from "./ep5/Short";
 import { StickTest } from "./ep5/StickTest";
+import { Ep7Test, EP7_TEST_FRAMES } from "./ep7/Test";
 import { Ep3Cast, Ep3Mira } from "./ep3/three/Cast";
 import { Ep3Part2, P2_FRAMES } from "./ep3/Part2";
 import { Ep3Part3, P3_FRAMES } from "./ep3/Part3";
@@ -109,5 +110,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="ServantTest" component={ServantTest} durationInFrames={SERVANTTEST_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Ep5Short" component={Ep5Short} durationInFrames={SHORT_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="StickTest" component={StickTest} durationInFrames={30} fps={30} width={1080} height={1920} />
+    <Composition id="Ep7Test" component={Ep7Test} durationInFrames={EP7_TEST_FRAMES} fps={30} width={1080} height={1920} />
   </>
 );
