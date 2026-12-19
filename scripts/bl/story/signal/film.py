@@ -195,7 +195,11 @@ def city_set():
     W.panel("gatelight", 38, 48, (0, 309.8, 24), W.emis("gatelight", "#fff1d6", 25))
     W.box("gate", (40, 1.5, 50), (0, 308.9, 25), W.pbr("gatem", "#3e4045", "#2c2e32", rough=0.6, metal=0.7, scale=0.5, bump=0.3))
     W.light("SUN", (0, 0, 60), 0.0, (1.0, 0.95, 0.85), rot=(R(40), 0, R(200))).name = "daysun"
-    G["crowd"] = crowd(150, avoid=(1.0, 0, 30))
+    if os.environ.get("OLDCROWD"):
+        G["crowd"] = crowd(150, avoid=(1.0, 0, 30))
+    else:
+        import citizens
+        G["crowd"] = citizens.build_crowd(int(os.environ.get("NCROWD", "110")), avoid=(1.0, 0, 30))
     G["lamps"] = [o for o in bpy.data.objects if o.type == "LIGHT" and o.data.type in ("POINT", "SPOT")]
 
 
@@ -213,6 +217,8 @@ def city_tod(mode):
 
 
 def crowd_update(t, mode="walk", gather=None):
+    if G["crowd"] and "rig" in G["crowd"][0]:
+        return crowd_update2(t, mode, gather)
     for c in G["crowd"]:
         r = c["root"]
         if mode == "walk":
@@ -230,6 +236,34 @@ def crowd_update(t, mode="walk", gather=None):
             r.rotation_euler = (0, R(1.5 * math.sin(t * 0.8 + c["ph"])), R(look))
             for lg in c["legs"]:
                 lg.rotation_euler = (0, 0, 0)
+
+
+def crowd_update2(t, mode="walk", gather=None):
+    for c in G["crowd"]:
+        r = c["rig"]
+        r.scale = (c["sc"],) * 3
+        if mode == "walk" and not c["idle"]:
+            y = c["y"] + c["dir"] * c["sp"] * t
+            y = -6 + (y + 6) % 131
+            ph = c["ph"] + t * c["sp"] / WALK_V * (2 * math.pi / WALK_T)
+            r.location = (c["x"], y, 0)
+            r.rotation_euler = (0, 0, R(180 if c["dir"] > 0 else 0))
+            __import__("human").pose(r, **walk_pose(ph, 0.85))
+        else:
+            if mode == "walk":  # a few people stand and chat on the avenue
+                r.location = (c["x"], c["y"], 0)
+                yaw = 90 if c["x"] < 0 else -90
+                yaw += c["face"]
+            else:  # gathered, facing the screens / the wall (+y)
+                r.location = (c["x"], c["y"] * 0.55 + 8, 0)
+                look = c["face"] * (1 - gather) if gather is not None else c["face"]
+                yaw = 180 + look
+            r.rotation_euler = (0, 0, R(yaw))
+            d = H.relaxed(34, -38)
+            sw = math.sin(t * 0.8 + c["ph"])
+            d["spine03"] = (2, 1.5 * sw, 0)
+            d["head"] = (4 if mode != "walk" else 0, 0, 6 * math.sin(t * 0.5 + c["ph"] * 2))
+            __import__("human").pose(r, **d)
 
 
 def tunnel_set():
