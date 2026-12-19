@@ -40,8 +40,8 @@ KAI = dict(
     clothes=["clothes/male_casualsuit06/male_casualsuit06", "clothes/shoes06/shoes06"],
     shirt=(0.16, 0.36, 0.78),
     hair_tint=(0.42, 0.27, 0.16),
-    arms_down=27,
-    legs_in=8.5,
+    arms_down=36,
+    legs_in=6,
 )
 
 
