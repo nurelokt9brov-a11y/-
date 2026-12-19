@@ -114,6 +114,9 @@ DECIM = {"fir_sapling": 0.06, "boulder_01": 0.15, "concrete_road_barrier": 0.2, 
 
 
 def place(aid, loc, rot_z=0.0, scale=1.0, name=None):
+    only = os.environ.get("EXIT_ONLY")
+    if only is not None and aid not in only.split(","):
+        return None
     col = proto(aid)
     e = bpy.data.objects.new(name or ("I_" + aid), None)
     e.instance_type = "COLLECTION"
