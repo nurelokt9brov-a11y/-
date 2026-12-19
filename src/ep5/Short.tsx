@@ -105,7 +105,7 @@ const sceneAt = (t: number, s: Shot): Out => {
   switch (s.id) {
     case "napkin": {
       // the king flicks his napkin up; camera follows it down to his place at the table
-      const k1 = ip(t, [0, 0.7], [0, 1], eo), k2 = ip(t, [0.7, 2.6], [0, 1], io);
+      const k1 = ip(t, [0, 0.7], [0, 1], eo), k2 = ip(t, [0.7, 2.9], [0, 1], io);
       const up: P3 = lerp3([0.45, 1.35, -0.25], [0.2, 3.3, 0.3], k1);
       const np: P3 = t < 0.7 ? up : [0.2 - 0.2 * k2 + Math.sin(t * 3) * 0.12 * (1 - k2), 3.3 - (3.3 - (TABLE_Y + 0.02)) * k2, 0.3 + 0.15 * k2];
       const tilt = Math.sin(t * 3.2) * 0.5 * (1 - k2);
@@ -120,9 +120,10 @@ const sceneAt = (t: number, s: Shot): Out => {
     case "clock": {
       // the bell strikes ten: camera rises with the sound from the clock to the swinging bell
       const bell = t > 3.7 ? Math.sin((t - 3.7) * 7) * 0.32 * Math.exp(-(t - 3.7) * 0.7) : 0;
-      const k = ip(t, [3.7, 4.6], [0, 1], io);
+      const k = ip(t, [3.7, 5.0], [0, 1], io);
+      const push = ip(t, [2.9, 3.75], [0, 1], io);
       const node = <><Exterior night={0} t={t} bell={bell} shutter={0} /></>;
-      return { world: "ext", pos: lerp3([1.2, 9.4, 1.5], [2.2, 12.2, 3.2], k), tgt: lerp3([0, 9.6, -4.5], [0, 12.9, -6], k), fov: 40, node };
+      return { world: "ext", pos: lerp3(lerp3([1.6, 9.2, 3.2], [1.2, 9.4, 1.5], push), [2.2, 12.2, 3.2], k), tgt: lerp3([0, 9.6, -4.5], [0, 12.9, -6], k), fov: 40, node };
     }
     case "sit": {
       // king picks the napkin, sits down on "sits" (5.08); camera follows his head down
@@ -259,14 +260,14 @@ const sceneAt = (t: number, s: Shot): Out => {
       const sd = idx % 2 ? -1 : 1;
       const node = (<><DiningHall /><Crowd t={t} /><KingSeat t={t} pose={{ lookY: -0.7, headX: 0.25, smile: 1 }} />
         {kind === "soup"
-          ? [0, 1, 2, 3].map((i) => { const k = ip(t, [s.a + 0.05 + i * 0.25, s.a + 0.35 + i * 0.25], [0, 1], eo); return <group key={i} position={[-0.75 + i * 0.5 + (1 - k) * 1.6, TABLE_Y, 0.45]}><Dish kind="soup" t={t} /></group>; })
-          : (() => { const k = ip(t, [s.a + 0.02, s.a + 0.32], [0, 1], eo); const x = sd * (1 - k) * 1.3; return (<>
+          ? [0, 1, 2, 3].map((i) => { const k = ip(t, [s.a + 0.05 + i * 0.25, s.a + 0.5 + i * 0.25], [0, 1], io); return <group key={i} position={[-0.75 + i * 0.5 + (1 - k) * 1.6, TABLE_Y, 0.45]}><Dish kind="soup" t={t} /></group>; })
+          : (() => { const k = ip(t, [s.a + 0.02, s.a + 0.42], [0, 1], io); const x = sd * (1 - k) * 1.3; return (<>
               <group position={[x, TABLE_Y, 0.45]}><Dish kind={kind} t={t} /></group>
               {k < 1 && <group position={[x + sd * 0.42, TABLE_Y + 0.1, 0.45]}><mesh geometry={GEO.sph} material={MAT.white} scale={0.07} /><mesh geometry={GEO.cyl} material={MAT.ink} position={[sd * 0.3, 0, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.026, 0.5, 0.026]} /></group>}
             </>); })()}
       </>);
       if (kind === "soup") return { world: "hall", pos: [0, 1.75, 2.6], tgt: [0, 0.92, 0.45], fov: 40, node };
-      const k = ip(t, [s.a + 0.02, s.a + 0.32], [0, 1], eo);
+      const k = ip(t, [s.a + 0.02, s.a + 0.42], [0, 1], io);
       return { world: "hall", pos: [sd * 0.3 + sd * (1 - k) * 0.6, 1.42, 1.75], tgt: [sd * (1 - k) * 0.8, 0.95, 0.4], fov: 38, node };
     }
     case "egg": {
@@ -369,7 +370,11 @@ export const Ep5Short: React.FC = () => {
   const { width, height } = useVideoConfig();
   const t = f / 30;
   const s = shotAt(t);
-  const o = sceneAt(t, s);
+  const o0 = sceneAt(t, s);
+  // continuous slow push-in toward the subject (never a frozen frame); eased so cuts don't start with a jolt
+  const dz = 0.05 * (t - s.a) + 0.02 * Math.sin((t - s.a) * 1.3);
+  const dir = V(...o0.tgt).sub(V(...o0.pos)); const len = dir.length(); dir.normalize().multiplyScalar(Math.min(dz, len * 0.15));
+  const o = { ...o0, pos: [o0.pos[0] + dir.x, o0.pos[1] + dir.y, o0.pos[2] + dir.z] as P3 };
   const sky = o.world === "night" ? "#1b2550" : o.world === "ext" ? "#9fdcff" : "#f3e1c0";
   const endCard = ip(t, [52.7, 53.0], [0, 1], eo);
   const fadeOut = ip(t, [54.1, 54.5], [0, 1]);
