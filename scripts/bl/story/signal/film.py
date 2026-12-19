@@ -778,6 +778,14 @@ def mocap_walk(ph, a=1.0):
         else:
             q = rel[k]
         pose[k] = q
+    # soft, closed hands while walking (spread fingers read as claws)
+    for side, sg in (("L", -1), ("R", 1)):
+        for k in (2, 3, 4, 5):
+            pose[f"finger{k}-1.{side}"] = _euler_q((22 + 3 * k, 0, 0))
+            pose[f"finger{k}-2.{side}"] = _euler_q((34 + 3 * k, 0, 0))
+            pose[f"finger{k}-3.{side}"] = _euler_q((20, 0, 0))
+        pose[f"finger1-2.{side}"] = _euler_q((15, 0, sg * 10))
+        pose[f"wrist.{side}"] = _euler_q((-6, 0, sg * -8))
     off = O[i].lerp(O[j], f) * a
     pose["_off"] = off
     return pose
