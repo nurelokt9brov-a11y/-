@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="88 92 246 198" width="984" height="792">
+  <g stroke="#1b1726" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- eyes: black ovals cut flat on top (half-lidded) -->
+    <path d="M150 190 C150 214 176 214 176 190 Z" fill="#1b1726" stroke="none"/>
+    <path d="M238 190 C238 214 264 214 264 190 Z" fill="#1b1726" stroke="none"/>
+    <path d="M144 189 L182 189" stroke-width="7"/>
+    <path d="M232 189 L270 189" stroke-width="7"/>
+    <!-- brows: short thick dashes -->
+    <path d="M144 164 L182 160" stroke-width="10"/>
+    <path d="M232 160 L270 165" stroke-width="10"/>
+    <!-- smirk -->
+    <path d="M196 240 C206 248 222 246 230 236" stroke-width="6"/>
+  </g>
+</svg>
