@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 920" width="420" height="920">
+  <g stroke="#1b1726" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- legs: thin dark lines, slight bend, small feet -->
+    <path d="M182 520 C178 620 186 720 176 860 L150 866" stroke="#2c2a48" stroke-width="11"/>
+    <path d="M232 520 C240 630 226 740 236 858 L262 862" stroke="#2c2a48" stroke-width="11"/>
+    <!-- back arm: hand on hip -->
+    <path d="M300 330 C336 372 340 410 296 438" stroke="#1b1726" stroke-width="10"/>
+    <circle cx="292" cy="440" r="13" fill="#1b1726" stroke="none"/>
+    <!-- torso bean (livery) -->
+    <path d="M128 300 C126 262 168 252 208 252 C252 252 292 262 292 306 C298 380 300 470 286 516 C272 548 146 552 132 516 C116 470 122 380 128 300 Z" fill="#2f56c4" stroke-width="10"/>
+    <!-- soft side shade -->
+    <path d="M250 262 C286 270 292 300 292 320 C298 392 300 470 286 516 C276 538 250 544 236 545 C262 500 268 380 250 262 Z" fill="#244aa8" stroke="none"/>
+    <!-- gold trim: collar, front edge, buttons, waist -->
+    <path d="M150 262 C180 282 238 282 270 262" stroke="#f2b630" stroke-width="12"/>
+    <path d="M208 278 L206 540" stroke="#f2b630" stroke-width="7"/>
+    <g fill="#f2b630" stroke="#1b1726" stroke-width="3">
+      <circle cx="190" cy="320" r="8"/><circle cx="190" cy="370" r="8"/><circle cx="190" cy="420" r="8"/>
+      <circle cx="226" cy="320" r="8"/><circle cx="226" cy="370" r="8"/><circle cx="226" cy="420" r="8"/>
+    </g>
+    <!-- white cravat -->
+    <path d="M190 272 C196 300 220 300 226 272 Z" fill="#ffffff" stroke-width="5"/>
+    <!-- front arm hanging, holding a silver tray -->
+    <path d="M128 330 C96 372 92 420 104 460" stroke="#1b1726" stroke-width="10"/>
+    <circle cx="105" cy="466" r="13" fill="#1b1726" stroke="none"/>
+    <!-- head: wide white oval, wobbly hand-drawn edge -->
+    <path d="M88 194 C84 120 144 92 212 92 C282 92 336 122 334 192 C334 256 284 290 210 290 C138 290 90 262 88 194 Z" fill="#ffffff" stroke-width="11"/>
+    <path d="M312 150 C334 178 334 220 318 244 C302 266 278 278 256 283 C296 258 318 214 312 150 Z" fill="#e9ecf3" stroke="none"/>
+    <!-- eyes: black ovals cut flat on top (half-lidded) -->
+    <path d="M150 190 C150 214 176 214 176 190 Z" fill="#1b1726" stroke="none"/>
+    <path d="M238 190 C238 214 264 214 264 190 Z" fill="#1b1726" stroke="none"/>
+    <path d="M144 189 L182 189" stroke-width="7"/>
+    <path d="M232 189 L270 189" stroke-width="7"/>
+    <!-- brows: short thick dashes -->
+    <path d="M144 164 L182 160" stroke-width="10"/>
+    <path d="M232 160 L270 165" stroke-width="10"/>
+    <!-- smirk -->
+    <path d="M196 240 C206 248 222 246 230 236" stroke-width="6"/>
+  </g>
+</svg>
