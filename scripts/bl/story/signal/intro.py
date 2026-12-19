@@ -99,6 +99,9 @@ def city_set():
     W.light("SUN", (0, 0, 80), 0.0, (0.75, 0.85, 0.8), rot=(R(-58), 0, R(25))).name = "moon_out"  # from beyond the wall
 
 
+import film as FILM  # noqa: E402  (shared IK hands + station props)
+
+
 def station_set():
     TF.station()
     # clock digits switch 02:16 -> 02:17
@@ -106,6 +109,10 @@ def station_set():
     # radio speaker glow (lights up with the signal)
     W.light("POINT", (-0.45, 0.75, 1.02), 0.0, (1.0, 0.62, 0.25), 0.1).name = "radioglow"
     bpy.data.objects["radioglow"].data.energy = 0.0
+    dark = bpy.data.materials["darkmetal"]
+    W.box("kbtray", (0.62, 0.26, 0.025), (0.75, 0.865, 0.985), dark, bevel=0.004)
+    W.box("kbd", (0.46, 0.16, 0.022), (0.75, 0.84, 1.008), W.pbr("kbcase", "#2c2e33", rough=0.6, scale=4), bevel=0.004)
+    W.panel("kbkeys", 0.44, 0.14, (0.75, 0.84, 1.0195), W.emis("kbkeys", "#ffffff", 0.35, img=FILM.SC.keyboard_png())).rotation_euler = (0, 0, 0)
 
 
 def set_haze(density, color):
@@ -270,6 +277,13 @@ def frame(t, kind, hero, set_tint, cam):
         hero.rig.location = HERO_POS
         hero.rig.rotation_euler = (0, 0, R(yaw))
         hero.pose(**pose)
+        work = 1 - ease(span(t, 32.3, 32.9))
+        if work > 0.01:  # the hand really rests on a knob (no clipping into the rack)
+            for i in (2, 3, 4, 5):
+                hero.rig.pose.bones["finger%d-1.R" % i].rotation_euler = (R(30), 0, 0)
+                hero.rig.pose.bones["finger%d-2.R" % i].rotation_euler = (R(40), 0, 0)
+            hero.rig.pose.bones["wrist.R"].rotation_euler = (R(28), 0, R(14 + 24 * math.sin(t * 5.0)))
+        FILM.hand_ik(hero.rig, {"R": (Vector((0.63, 0.83, 1.15)), Vector((1.35, 0.35, 0.7)), work)} if work > 0.01 else {})
         hero.face(**face)
         set_tint(tint)
         bpy.context.view_layer.update()

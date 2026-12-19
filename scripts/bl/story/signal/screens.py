@@ -424,3 +424,23 @@ def keyboard_png():
     d.rounded_rectangle([w * 0.28, 16 + 4 * 66 - 6, w * 0.72, h - 8], 8, fill=(196, 192, 182), outline=(90, 88, 84), width=3)
     im.save(p)
     return p
+
+
+def sci3d(k, holo=True):
+    """frame k of the rendered 3D hologram scientist (sci_frames.py); green old-tape look when not holo"""
+    p, ok = cache("sci3d_%d_%d" % (k % 48, holo))
+    if ok:
+        return p
+    src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "assets", "gen", "sci", "sci_%03d.png" % (k % 48))
+    if not os.path.exists(src):
+        return scientist_png(k % 16, holo=holo)
+    im = Image.open(src).convert("RGB")
+    if not holo:
+        g = im.convert("L")
+        im = Image.merge("RGB", (g.point(lambda v: int(v * 0.45)), g, g.point(lambda v: int(v * 0.55))))
+        im = Image.blend(im, Image.effect_noise(im.size, 50).convert("RGB"), 0.1)
+    d = ImageDraw.Draw(im)
+    d.text((24, 16), "REC 01", font=F(34), fill=(200, 240, 255) if holo else (190, 255, 200))
+    im = crt(im, glow=0.35) if holo else crt(im)
+    im.save(p)
+    return p

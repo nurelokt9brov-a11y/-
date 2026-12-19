@@ -1276,7 +1276,7 @@ def term_img(key, tl, t):
         return SC.term(["FACILITY A  STATUS REPORT", "", "ABANDONED: 2174", "PERSONNEL: 41", ("ALL MISSING", (255, 90, 60))], "report",
                        title="OFFICIAL REPORT", font=44)
     if key == "sci_rec":
-        return SC.scientist_png(int(t * 8) % 16, holo=False)
+        return SC.sci3d(int(t * 12), holo=False)
     if key == "noise":
         return SC.facility_png("noise", 100 + int(t * 12) % 6) if tl < 0.4 else SC.plain((2, 6, 4), "termoff")
     if key == "coords":
@@ -1288,7 +1288,7 @@ def term_img(key, tl, t):
 
 def holo_img(key, tl, t):
     if key == "sci":
-        return SC.scientist_png(int(t * 8) % 16, holo=True)
+        return SC.sci3d(int(t * 12), holo=True)
     if key == "family":
         return SC.family_photo()
     if key == "parents":
@@ -1319,7 +1319,7 @@ def city_screen_img(key, tl, t):
         k = int(tl / 1.2) % 4
         return SC.still(stills[k], "gstill%d" % k)
     if key == "sci":
-        return SC.scientist_png(int(t * 8) % 16, holo=True)
+        return SC.sci3d(int(t * 12), holo=True)
     if key == "sci_off":
         return SC.plain((0, 0, 0), "black")
     return gov

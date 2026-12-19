@@ -196,18 +196,18 @@ class Scientist:
         """talking: mouth flaps, slow head nods, the right hand explains, little projector glitches"""
         R = H.relaxed(30, -20)
         g = 0.5 + 0.5 * math.sin(t * 0.9)
-        R["upperarm01__R"] = (-8 - 22 * g, 0, 34)
-        R["lowerarm01__R"] = (-62 - 18 * math.sin(t * 2.3), 0, 40)
+        R["upperarm01__R"] = (18 + 14 * g, 0, 32)
+        R["lowerarm01__R"] = (46 + 14 * math.sin(t * 2.3), 0, 26)
         R["wrist__R"] = (0, 0, 20 * math.sin(t * 1.7))
-        R["upperarm01__L"] = (0, 0, -40)
-        R["lowerarm01__L"] = (-14, 0, -14)
+        R["upperarm01__L"] = (6, 0, -36)
+        R["lowerarm01__L"] = (24, 0, -14)
         R["neck01"] = (3 * math.sin(t * 1.3), 4 * math.sin(t * 0.7), 0)
         R["head"] = (4 * math.sin(t * 2.1) + 2, 6 * math.sin(t * 0.55), 2 * math.sin(t * 0.8))
         R["spine03"] = (0, 2 * math.sin(t * 0.5), 0)
         self.h.pose(**R)
         m = abs(math.sin(t * 9.0)) * (0.5 + 0.5 * math.sin(t * 2.7)) if (t % 3.1) < 2.6 else 0.0
         m = round(min(1.0, m) * 4) / 4
-        blink = 1.0 if (t % 3.7) < 0.12 else 0.0
+        blink = 1.0 if (t % 3.7) > 3.58 else 0.0
         key = (m, blink)
         if key != self._face_key:
             self._face_key = key
