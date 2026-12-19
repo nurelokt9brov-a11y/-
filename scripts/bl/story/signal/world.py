@@ -375,3 +375,53 @@ def mist_comp():
         mx.inputs["B"].default_value = C(color) if isinstance(color, str) else color
         amt.inputs[1].default_value = amount
     return set_mist
+
+
+def split_ink():
+    """Freestyle only sees what is in its view layer and builds a view map of ALL that geometry, which blows
+    up memory with scanned props. Render the ink on its own view layer holding just the hero collection and
+    lay the lines over the main image in the compositor."""
+    sc = bpy.context.scene
+    main = sc.view_layers[0]
+    wc = bpy.data.collections.get("world") or bpy.data.collections.new("world")
+    if wc.name not in sc.collection.children:
+        sc.collection.children.link(wc)
+    for o in list(sc.collection.objects):
+        wc.objects.link(o)
+        sc.collection.objects.unlink(o)
+    ls0 = main.freestyle_settings.linesets[0]
+    ink = sc.view_layers.get("ink") or sc.view_layers.new("ink")
+    main.use_freestyle = False
+    ink.use_freestyle = True
+    ink.freestyle_settings.as_render_pass = True
+    ink.freestyle_settings.crease_angle = main.freestyle_settings.crease_angle
+    ls = ink.freestyle_settings.linesets[0] if ink.freestyle_settings.linesets else ink.freestyle_settings.linesets.new("ink")
+    for k in ("select_by_visibility", "select_by_edge_types", "select_silhouette", "select_border", "select_crease",
+              "select_by_collection", "collection_negation"):
+        setattr(ls, k, getattr(ls0, k))
+    ls.collection = ls0.collection
+    ls.linestyle = ls0.linestyle
+    ink.samples = 1
+    ink_exclude()
+    ng = sc.compositing_node_group
+    N, L = ng.nodes, ng.links
+    out = next(n for n in N if n.type == "GROUP_OUTPUT")
+    last = out.inputs[0].links[0].from_socket
+    rl = N.new("CompositorNodeRLayers")
+    rl.layer = "ink"
+    ao = N.new("CompositorNodeAlphaOver")
+    print("ALPHAOVER", [i.name for i in ao.inputs])
+    ins = [i for i in ao.inputs if i.type == "RGBA"]
+    L.new(last, ins[0])
+    L.new(rl.outputs["Freestyle"], ins[1])
+    L.new(ao.outputs[0], out.inputs[0])
+
+
+def ink_exclude():
+    """in the ink layer keep only the hero collection (and whatever is parented under it)"""
+    sc = bpy.context.scene
+    ink = sc.view_layers.get("ink")
+    if not ink:
+        return
+    for lc in ink.layer_collection.children:
+        lc.exclude = lc.collection.name != "hero"

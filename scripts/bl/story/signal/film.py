@@ -1406,6 +1406,8 @@ def build(set_name, scale, taa):
         hero = W.make_hero(col)
         set_tint = W.tint_hero(col)
         G["hero_objs"] = list(col.objects)
+    if not os.environ.get("NOSPLIT"):
+        W.split_ink()
     return hero, set_tint, cam
 
 

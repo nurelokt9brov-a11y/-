@@ -143,16 +143,16 @@ def proto_size(aid):
 
 def retexture(th, river_x):
     """swap the flat procedural materials of the green world for scanned textures"""
-    grass = tex_mat("grass_t", "leafy_grass", size=2.5, tint=(0.82, 0.95, 0.7, 1), bump=0.6, macro=0.35)
+    grass = tex_mat("grass_t", "leafy_grass", size=2.5, tint=(0.7, 0.8, 0.6, 1), bump=0.6, macro=0.35)
     ter = bpy.data.objects["terrain"]
     ter.data.materials.clear()
     ter.data.materials.append(grass)
-    dirt = tex_mat("dirt_t", "gravel_concrete_03", size=2.0, tint=(0.95, 0.88, 0.78, 1), bump=0.8, macro=0.2)
+    dirt = tex_mat("dirt_t", "gravel_concrete_03", size=2.0, tint=(0.62, 0.58, 0.52, 1), bump=0.8, macro=0.25)
     for o in bpy.data.objects:
         if o.name.startswith("pth") and o.type == "MESH":
             o.data.materials.clear()
             o.data.materials.append(dirt)
-    wall = tex_mat("wall_t", "precast_concrete_wall", size=6.0, tint=(0.9, 0.9, 0.92, 1), bump=1.0, macro=0.25)
+    wall = tex_mat("wall_t", "precast_concrete_wall", size=7.0, tint=(0.52, 0.53, 0.56, 1), bump=1.0, macro=0.3)
     for n in ("owL", "owR", "owT"):
         o = bpy.data.objects[n]
         o.data.materials.clear()
@@ -164,8 +164,9 @@ def build_exit(th):
     """detail around the small door in the outer wall (door centre x=0, outer face y=-60)"""
     rnd = random.Random(17)
     wall = bpy.data.materials["wall_t"]
-    rust = tex_mat("rust_t", "rusty_metal_02", size=1.5, bump=0.8)
-    floor = tex_mat("tfloor_t", "concrete_floor_worn_001", size=3.0, bump=0.7)
+    rust = tex_mat("rust_t", "metal_plate", size=2.0, tint=(0.32, 0.34, 0.33, 1), bump=0.8, macro=0.2)
+    leafm = tex_mat("leaf_t", "painted_metal_shutter", size=2.5, tint=(0.45, 0.48, 0.46, 1), bump=0.8)
+    floor = tex_mat("tfloor_t", "concrete_floor_worn_001", size=3.0, tint=(0.45, 0.45, 0.47, 1), bump=0.7)
     gravel = bpy.data.materials["dirt_t"]
     # pilasters and ledges break the flat face (outer face of the wall is y = -60)
     for i in range(-40, 41):
@@ -183,7 +184,7 @@ def build_exit(th):
     W.box("dframeT", (6.4, 1.0, 0.8), (0, -59.6, 5.2), rust)
     W.box("dhazL", (0.06, 0.5, 4.6), (-2.48, -59.25, 2.3), hz)
     W.box("dhazR", (0.06, 0.5, 4.6), (2.48, -59.25, 2.3), hz)
-    W.box("dleaf", (4.8, 0.35, 4.6), (-5.6, -59.0, 2.3), rust)
+    W.box("dleaf", (4.8, 0.3, 4.5), (-5.4, -59.2, 2.25), leafm)
     W.box("dtrack", (12, 0.25, 0.25), (-2.5, -59.1, 4.75), rust)
     # tunnel mouth: walls, ceiling, worn floor, fluorescent strips going into the dark
     W.box("tmL", (0.3, 40, 4.6), (-2.65, -80, 2.3), floor)

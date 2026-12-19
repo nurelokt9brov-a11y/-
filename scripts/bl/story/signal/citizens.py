@@ -215,6 +215,7 @@ def set_ink(on):
     elif not on and inside:
         hero_col.children.unlink(col)
         sc.collection.children.link(col)
+    W.ink_exclude()
 
 
 def cull(cam_obj, maxd=90.0):
