@@ -139,7 +139,7 @@ const SHOTS: Shot[] = [
   { w: 138, scene: "paris", cam: [[-0.2, 1.5, 1.45], [-0.42, 1.38, 0.4], 30], actors: (c) => A(LUSTIG, L.p, 0.25, { face: "sly", blink: c.blink(1), rSh: [1.3, -0.05], rEl: 0.25, mouth: talk(c.t, W(138), W(142)), headY: 0.1 }, { rHand: <group rotation={[1.3, 0, 0]}><Paper text="SALE" /></group> }) },
 ];
 // Split every shot into cuts of ≤ 0.95 s with a new angle each time (remark 41).
-const VAR: [number, number][] = [[1, 0], [0.62, 0.3], [0.85, -0.32], [0.55, -0.12]];
+const VAR: [number, number][] = [[1, 0], [0.8, 0.22], [0.9, -0.24], [0.74, -0.1]];
 const CUTS = (() => { const o: { s: Shot; a: number; b: number; v: number }[] = [];
   SHOTS.forEach((s, i) => { const a = i === 0 ? 0 : W(s.w); const b = i + 1 < SHOTS.length ? W(SHOTS[i + 1].w) : EP7_FULL_SECONDS; const n = Math.max(1, Math.ceil((b - a) / 0.95)); for (let k = 0; k < n; k++) o.push({ s, a: a + (b - a) * k / n, b: a + (b - a) * (k + 1) / n, v: (s.move ? 0 : k % VAR.length) }); });
   return o; })();
@@ -154,11 +154,12 @@ export const Ep7Full: React.FC = () => {
   const blink = (k: number) => ((Math.floor(t * 30) + k * 41) % 97 < 4 ? 1 : 0);
   const ctx: Ctx = { t, lt: t - cut.a, d: cut.b - cut.a, blink };
   const [p0, g0, fov0] = cut.s.cam; const [sc, rot] = VAR[cut.v];
-  const tg = V(g0[0], g0[1], g0[2]); const off = V(p0[0], p0[1], p0[2]).sub(tg).multiplyScalar(sc).applyAxisAngle(V(0, 1, 0), rot);
+  const tg = V(g0[0], g0[1] > 0.8 && g0[1] < 1.7 ? Math.max(g0[1] + 0.12, 1.35) : g0[1], g0[2]); const off = V(p0[0], p0[1], p0[2]).sub(tg).multiplyScalar(sc).applyAxisAngle(V(0, 1, 0), rot);
   const u = (t - cut.a) / (cut.b - cut.a);
   // continuous motion inside every cut: slow push-in (or the shot's own move), never frozen (remark 30)
   const mv = cut.s.move ? V(cut.s.move[0], cut.s.move[1], cut.s.move[2]).multiplyScalar(Math.max(0, t - (cut.s.w === 0 ? 0 : W(cut.s.w))) * 0.5) : V(0, 0, 0);
-  const pos = tg.clone().add(off.multiplyScalar(1 - 0.08 * u)).add(mv);
+  off.multiplyScalar(1 - 0.08 * u); if (off.length() < 1.85) off.setLength(1.85);
+  const pos = tg.clone().add(off).add(mv);
   const fov = fov0 * (1 - 0.04 * u) * (1 - 0.06 * ip(t - cut.a, [0, 0.12], [1, 0], eo));
   const out = cut.s.scene !== "hotel";
   const world = cut.s.scene === "paris" ? <><Paris t={t} /><Tower /></> : cut.s.scene === "cafe" ? <Cafe /> : <Hotel />;
