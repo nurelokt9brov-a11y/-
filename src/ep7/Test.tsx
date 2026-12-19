@@ -4,7 +4,7 @@ import { AbsoluteFill, interpolate, Easing, useCurrentFrame, staticFile, delayRe
 import { ThreeCanvas } from "@remotion/three";
 import * as THREE from "three";
 import { Cam, Env } from "../ep3/three/Scene2";
-import { EffectComposer, N8AO, DepthOfField, Vignette, Noise } from "@react-three/postprocessing";
+import { EffectComposer, N8AO, DepthOfField, Vignette, Noise, HueSaturation, BrightnessContrast } from "@react-three/postprocessing";
 import { Tower, Paris, Cafe, Hotel, tex } from "./Sets7";
 import { Drawn, DLook, HULL_THIN, INK } from "./Drawn";
 
@@ -54,7 +54,7 @@ export const Ep7Test: React.FC = () => {
     const k = ip(t, [0, 3.2], [0, 1]);
     const shake = Math.sin(t * 2 * Math.PI * 1.6) * 0.25 * ip(t, [3.6, 3.9, 4.6, 4.8], [0, 1, 1, 0]);
     const bow = ip(t, [4.55, 4.85, 5.3], [0, 1, 0.6]);
-    world = (<><Paris t={t} /><Tower />
+    world = (<><Paris t={t} /><Tower />{[[DEALERS[1], -2.6, -7, 0.55], [DEALERS[2], 2.4, -11, -0.5], [DEALERS[4], -1.2, -15, 0.45]].map(([lk, x0, z, v]: any, i) => { const ph = t * 6 + i; return <Drawn key={`w${i}`} look={lk} position={[x0 + v * t, 0, z]} rotationY={Math.sign(v) * Math.PI / 2} pose={{ face: "smirk", blink: blink(9 + i), lHip: Math.sin(ph) * 0.35, rHip: -Math.sin(ph) * 0.35, lKn: Math.max(0, -Math.sin(ph)) * 0.5, rKn: Math.max(0, Math.sin(ph)) * 0.5, lSh: [-Math.sin(ph) * 0.3, 0.12], rSh: [Math.sin(ph) * 0.3, -0.12], y: -Math.abs(Math.cos(ph)) * 0.015 }} />; })}
       <Drawn look={LUSTIG} position={[-0.42, 0, 0.4]} rotationY={0.55} pose={{ face: "sly", blink: blink(1), rSh: [1.2, -0.05], rEl: 0.25, lSh: [0.1, 0.3], headY: 0.2 }} rHand={<group rotation={[1.2, 0, 0]}><Paper text="SOLD" /></group>} />
       <Drawn look={POISSON} position={[0.45, 0, 0.35]} rotationY={-0.55} pose={{ face: "happy", blink: blink(2), lean: bow * 0.35, headX: bow * 0.2, lSh: [1.15, 0.05], lEl: 0.3, rSh: [0.2, -0.3], y: shake * 0.03, mouth: t > 4.5 && t < 5.1 ? 0.7 : 0 }} />
     </>);
@@ -79,19 +79,21 @@ export const Ep7Test: React.FC = () => {
   }
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <ThreeCanvas width={1080} height={1920} shadows gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.0 }} camera={{ fov: 40, near: 0.05, far: 900 }}>
+      <ThreeCanvas width={1080} height={1920} shadows gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.15 }} camera={{ fov: 40, near: 0.05, far: 900 }}>
         <color attach="background" args={[sky]} />
-        {out && <fog attach="fog" args={["#cfe3f2", 45, 420]} />}
+        {out && <fog attach="fog" args={["#bfe0fb", 70, 520]} />}
         <Env />
         <Cam pos={pos} tgt={tgt} fov={fov} />
-        <hemisphereLight args={out ? ["#d6ecff", "#8a7a5a", 1.1] : ["#ffe2b8", "#5a3020", 0.7]} />
-        <directionalLight position={out ? [-12, 22, 14] : [-3, 6, 5]} intensity={out ? 2.4 : 1.1} color={out ? "#fff1d8" : "#ffd6a0"} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-10} shadow-camera-right={10} shadow-camera-top={10} shadow-camera-bottom={-10} shadow-camera-far={80} shadow-bias={-0.0004} shadow-normalBias={0.02} />
+        <hemisphereLight args={out ? ["#cfe8ff", "#9a8a5a", 1.35] : ["#ffe6c0", "#7a4428", 1.15]} />
+        <directionalLight position={out ? [-12, 22, 14] : [-3, 6, 5]} intensity={out ? 2.8 : 1.7} color={out ? "#fff0d0" : "#ffd9a8"} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-10} shadow-camera-right={10} shadow-camera-top={10} shadow-camera-bottom={-10} shadow-camera-far={80} shadow-bias={-0.0004} shadow-normalBias={0.02} />
         {world}
         <EffectComposer multisampling={4}>
-          <N8AO aoRadius={0.6} intensity={1.4} distanceFalloff={0.8} />
+          <N8AO aoRadius={0.6} intensity={1.1} distanceFalloff={0.8} />
+          <HueSaturation saturation={0.28} />
+          <BrightnessContrast brightness={0.02} contrast={0.1} />
           <DepthOfField target={tgt} worldFocusRange={2.2} bokehScale={3.5} />
           <Noise opacity={0.025} />
-          <Vignette eskil={false} offset={0.3} darkness={0.45} />
+          <Vignette eskil={false} offset={0.3} darkness={0.3} />
         </EffectComposer>
       </ThreeCanvas>
       <Caption t={t} />

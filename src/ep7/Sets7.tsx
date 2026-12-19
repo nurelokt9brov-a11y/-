@@ -16,31 +16,31 @@ const noise = (x: CanvasRenderingContext2D, w: number, h: number, n: number, col
 // ---------- textures (cached) ----------
 let TX: any = null;
 const T = () => (TX ??= {
-  grass: tex(512, 512, (x) => { x.fillStyle = "#6fa646"; x.fillRect(0, 0, 512, 512); noise(x, 512, 512, 9000, ["#5d9a3a", "#86b958", "#7aaf4c", "#4f8a33", "#94c463"], [2, 6], 3); }, [60, 60]),
+  grass: tex(512, 512, (x) => { x.fillStyle = "#5fb23a"; x.fillRect(0, 0, 512, 512); noise(x, 512, 512, 9000, ["#4fa32e", "#7fcc4e", "#6cbf40", "#3f9228", "#97d660"], [2, 6], 3); }, [60, 60]),
   gravel: tex(512, 512, (x) => { x.fillStyle = "#d9c9a3"; x.fillRect(0, 0, 512, 512); noise(x, 512, 512, 12000, ["#c9b58a", "#e8dcbc", "#b8a47c", "#f0e6cc"], [1.5, 4], 5); }, [3, 30]),
   facade: tex(512, 1024, (x) => {
-    x.fillStyle = "#e6d8bb"; x.fillRect(0, 0, 512, 1024); noise(x, 512, 1024, 3000, ["#d8c8a6", "#efe4cc", "#d2c09c"], [3, 10], 7);
+    x.fillStyle = "#f2dcb0"; x.fillRect(0, 0, 512, 1024); noise(x, 512, 1024, 3000, ["#e6cc9c", "#f8e8c8", "#e2c690"], [3, 10], 7);
     x.strokeStyle = "rgba(150,128,96,0.35)"; x.lineWidth = 2; for (let y = 0; y < 1024; y += 26) { x.beginPath(); x.moveTo(0, y); x.lineTo(512, y); x.stroke(); }
     const floors = 6, fh = 1024 / floors;
     for (let f = 0; f < floors; f++) { const y0 = f * fh;
       if (f === floors - 1) { // ground floor: shop fronts
-        x.fillStyle = "#2f4a3e"; x.fillRect(0, y0 + 20, 512, fh - 20); for (let i = 0; i < 3; i++) { x.fillStyle = "#3d5866"; x.fillRect(20 + i * 166, y0 + 40, 130, fh - 50); x.fillStyle = "rgba(255,255,255,0.18)"; x.fillRect(26 + i * 166, y0 + 46, 30, fh - 62); x.fillStyle = ["#b8323c", "#2f56c4", "#d9a13a"][i]; x.fillRect(10 + i * 166, y0 + 16, 150, 22); }
+        x.fillStyle = "#1f6b4f"; x.fillRect(0, y0 + 20, 512, fh - 20); for (let i = 0; i < 3; i++) { x.fillStyle = "#e9b765"; x.fillRect(20 + i * 166, y0 + 40, 130, fh - 50); x.fillStyle = "rgba(255,255,255,0.18)"; x.fillRect(26 + i * 166, y0 + 46, 30, fh - 62); x.fillStyle = ["#b8323c", "#2f56c4", "#d9a13a"][i]; x.fillRect(10 + i * 166, y0 + 16, 150, 22); }
         continue; }
       for (let i = 0; i < 4; i++) { const wx = 36 + i * 120, wy = y0 + 30, ww = 64, wh = fh - 62;
         x.fillStyle = "#c9b791"; x.fillRect(wx - 8, wy - 10, ww + 16, wh + 18);
-        x.fillStyle = "#33424f"; x.fillRect(wx, wy, ww, wh); x.fillStyle = "rgba(190,215,235,0.35)"; x.fillRect(wx + 4, wy + 4, ww / 2 - 6, wh - 8);
+        x.fillStyle = "#2f5f86"; x.fillRect(wx, wy, ww, wh); x.fillStyle = "rgba(200,230,255,0.45)"; x.fillRect(wx + 4, wy + 4, ww / 2 - 6, wh - 8);
         x.fillStyle = "#e9e2d0"; x.fillRect(wx + ww / 2 - 2, wy, 4, wh); x.fillRect(wx, wy + wh * 0.45, ww, 4);
-        if (f === 1 || f === 4) { x.fillStyle = "#1e1e22"; x.fillRect(wx - 12, wy + wh - 8, ww + 24, 6); for (let k = 0; k < 10; k++) x.fillRect(wx - 10 + k * 9, wy + wh - 30, 2, 24); x.fillRect(wx - 12, wy + wh - 32, ww + 24, 3); }
+        if (f === 1 || f === 4) { x.fillStyle = "#4fa83a"; x.fillRect(wx - 8, wy + wh - 22, ww + 16, 14); x.fillStyle = "#e0384a"; for (let k = 0; k < 7; k++) { x.beginPath(); x.arc(wx - 4 + k * 12, wy + wh - 22, 5, 0, 7); x.fill(); } x.fillStyle = "#1e1e22"; x.fillRect(wx - 12, wy + wh - 8, ww + 24, 6); for (let k = 0; k < 10; k++) x.fillRect(wx - 10 + k * 9, wy + wh - 30, 2, 24); x.fillRect(wx - 12, wy + wh - 32, ww + 24, 3); }
       }
       if (f === 1 || f === 4) { x.fillStyle = "#1e1e22"; x.fillRect(0, y0 + fh - 10, 512, 5); }
     }
   }),
-  slate: tex(256, 256, (x) => { x.fillStyle = "#5e6b7c"; x.fillRect(0, 0, 256, 256); x.strokeStyle = "rgba(30,35,45,0.5)"; x.lineWidth = 2; for (let y = 0; y < 256; y += 16) { x.beginPath(); x.moveTo(0, y); x.lineTo(256, y); x.stroke(); for (let k = (y / 16) % 2 ? 0 : 12; k < 256; k += 24) { x.beginPath(); x.moveTo(k, y); x.lineTo(k, y + 16); x.stroke(); } } noise(x, 256, 256, 600, ["#6d7a8b", "#4f5a69"], [2, 8], 9); }, [3, 1]),
-  sky: tex(16, 512, (x) => { const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, "#3f86d6"); g.addColorStop(0.42, "#86bdf0"); g.addColorStop(0.5, "#d8ecfb"); g.addColorStop(1, "#d8ecfb"); x.fillStyle = g; x.fillRect(0, 0, 16, 512); }),
+  slate: tex(256, 256, (x) => { x.fillStyle = "#4f6a8e"; x.fillRect(0, 0, 256, 256); x.strokeStyle = "rgba(30,35,45,0.5)"; x.lineWidth = 2; for (let y = 0; y < 256; y += 16) { x.beginPath(); x.moveTo(0, y); x.lineTo(256, y); x.stroke(); for (let k = (y / 16) % 2 ? 0 : 12; k < 256; k += 24) { x.beginPath(); x.moveTo(k, y); x.lineTo(k, y + 16); x.stroke(); } } noise(x, 256, 256, 600, ["#6d7a8b", "#4f5a69"], [2, 8], 9); }, [3, 1]),
+  sky: tex(16, 512, (x) => { const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, "#2a78e4"); g.addColorStop(0.4, "#62acf6"); g.addColorStop(0.5, "#cbe7ff"); g.addColorStop(1, "#cbe7ff"); x.fillStyle = g; x.fillRect(0, 0, 16, 512); }),
   pavers: tex(512, 512, (x) => { x.fillStyle = "#8f8a80"; x.fillRect(0, 0, 512, 512); const r = rnd(11); for (let j = 0; j < 16; j++) for (let i = 0; i < 8; i++) { const o = j % 2 ? 32 : 0; const c = 170 + Math.floor(r() * 40); x.fillStyle = `rgb(${c},${c - 6},${c - 16})`; x.fillRect(i * 64 + o + 2, j * 32 + 2, 60, 28); } noise(x, 512, 512, 3000, ["#9a948a", "#cfc8ba"], [1, 3], 12); }, [6, 6]),
   wood: tex(256, 512, (x) => { x.fillStyle = "#6a3f24"; x.fillRect(0, 0, 256, 512); const r = rnd(4); for (let i = 0; i < 70; i++) { x.strokeStyle = `rgba(${40 + r() * 30},${20 + r() * 15},10,${0.3 + r() * 0.4})`; x.lineWidth = 1 + r() * 3; x.beginPath(); const xx = r() * 256; x.moveTo(xx, 0); x.bezierCurveTo(xx + 10, 170, xx - 10, 340, xx + 5, 512); x.stroke(); } }),
-  parquet: tex(512, 512, (x) => { const r = rnd(21); for (let j = -2; j < 18; j++) for (let i = -2; i < 10; i++) { const c = 0.85 + r() * 0.3; x.save(); x.translate(i * 64 + (j % 2) * 32, j * 32); x.rotate(Math.PI / 4 * (j % 2 ? 1 : -1)); x.fillStyle = `rgb(${Math.floor(150 * c)},${Math.floor(96 * c)},${Math.floor(56 * c)})`; x.fillRect(0, 0, 70, 22); x.strokeStyle = "rgba(50,28,14,0.6)"; x.lineWidth = 2; x.strokeRect(0, 0, 70, 22); x.restore(); } }, [5, 5]),
-  damask: tex(256, 256, (x) => { x.fillStyle = "#7b1f2c"; x.fillRect(0, 0, 256, 256); x.fillStyle = "#93303d"; for (const [cx, cy] of [[64, 64], [192, 192], [192, 64], [64, 192]]) { const p = new Path2D(`M${cx} ${cy - 50} C${cx + 34} ${cy - 20} ${cx + 34} ${cy + 20} ${cx} ${cy + 50} C${cx - 34} ${cy + 20} ${cx - 34} ${cy - 20} ${cx} ${cy - 50}Z`); x.fill(p); } x.fillStyle = "#6a1824"; for (const [cx, cy] of [[64, 64], [192, 192], [192, 64], [64, 192]]) { x.beginPath(); x.ellipse(cx, cy, 10, 22, 0, 0, 7); x.fill(); } }, [8, 3]),
+  parquet: tex(512, 512, (x) => { const r = rnd(21); for (let j = -2; j < 18; j++) for (let i = -2; i < 10; i++) { const c = 1.05 + r() * 0.3; x.save(); x.translate(i * 64 + (j % 2) * 32, j * 32); x.rotate(Math.PI / 4 * (j % 2 ? 1 : -1)); x.fillStyle = `rgb(${Math.floor(150 * c)},${Math.floor(96 * c)},${Math.floor(56 * c)})`; x.fillRect(0, 0, 70, 22); x.strokeStyle = "rgba(50,28,14,0.6)"; x.lineWidth = 2; x.strokeRect(0, 0, 70, 22); x.restore(); } }, [5, 5]),
+  damask: tex(256, 256, (x) => { x.fillStyle = "#94233a"; x.fillRect(0, 0, 256, 256); x.fillStyle = "#a8344a"; for (const [cx, cy] of [[64, 64], [192, 192], [192, 64], [64, 192]]) { const p = new Path2D(`M${cx} ${cy - 50} C${cx + 34} ${cy - 20} ${cx + 34} ${cy + 20} ${cx} ${cy + 50} C${cx - 34} ${cy + 20} ${cx - 34} ${cy - 20} ${cx} ${cy - 50}Z`); x.fill(p); } x.fillStyle = "#c89a48"; for (const [cx, cy] of [[64, 64], [192, 192], [192, 64], [64, 192]]) { x.beginPath(); x.ellipse(cx, cy, 10, 22, 0, 0, 7); x.fill(); } }, [8, 3]),
   panel: tex(512, 256, (x) => { x.fillStyle = "#4a2a18"; x.fillRect(0, 0, 512, 256); for (let i = 0; i < 4; i++) { x.fillStyle = "#5a3520"; x.fillRect(i * 128 + 14, 24, 100, 208); x.strokeStyle = "#2e1a0e"; x.lineWidth = 6; x.strokeRect(i * 128 + 14, 24, 100, 208); x.strokeStyle = "#7a4a2c"; x.lineWidth = 2; x.strokeRect(i * 128 + 22, 32, 84, 192); } }, [6, 1]),
   stripes: tex(256, 64, (x) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? "#f3ece0" : "#b3262f"; x.fillRect(i * 32, 0, 32, 64); } }, [6, 1]),
   rattan: tex(128, 128, (x) => { x.fillStyle = "#c99a5b"; x.fillRect(0, 0, 128, 128); x.strokeStyle = "#8a5f2e"; x.lineWidth = 3; for (let i = -128; i < 256; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 128, 128); x.stroke(); x.beginPath(); x.moveTo(i + 128, 0); x.lineTo(i, 128); x.stroke(); } }, [2, 2]),
@@ -75,7 +75,7 @@ const towerGeo = () => (TOWER ??= (() => {
 })());
 export const Tower: React.FC<{ position?: [number, number, number] }> = ({ position = [0, 0, -35] }) => {
   const g = towerGeo();
-  const M = useMemo(() => ({ iron: std({ color: "#7d5c44", roughness: 0.72, metalness: 0.35 }), deck: std({ color: "#6e5240", roughness: 0.8, metalness: 0.2 }), cabin: std({ color: "#d8c9a8", roughness: 0.6 }), glass: std({ color: "#ffe9a8", emissive: new THREE.Color("#5a4420"), roughness: 0.3 }) }), []);
+  const M = useMemo(() => ({ iron: std({ color: "#9a5f3a", roughness: 0.65, metalness: 0.3 }), deck: std({ color: "#6e5240", roughness: 0.8, metalness: 0.2 }), cabin: std({ color: "#d8c9a8", roughness: 0.6 }), glass: std({ color: "#ffe9a8", emissive: new THREE.Color("#5a4420"), roughness: 0.3 }) }), []);
   const deck = (y: number, h: number) => { const w = wo(y) + 0.7; return <group position={[0, y, 0]}><mesh material={M.deck} castShadow><boxGeometry args={[w * 2, h, w * 2]} /></mesh>{[[0, 1], [0, -1], [1, 0], [-1, 0]].map(([a, b], i) => <mesh key={i} material={M.iron} position={[a * (w - 0.05), h / 2 + 0.5, b * (w - 0.05)]}><boxGeometry args={[a ? 0.08 : w * 2, 1, a ? w * 2 : 0.08]} /></mesh>)}</group>; };
   return (
     <group position={position}>
@@ -91,14 +91,15 @@ export const Tower: React.FC<{ position?: [number, number, number] }> = ({ posit
 export const Sky: React.FC = () => { const m = useMemo(() => new THREE.MeshBasicMaterial({ map: T().sky, side: THREE.BackSide, fog: false, depthWrite: false }), []); return <mesh material={m} scale={600} renderOrder={-1}><sphereGeometry args={[1, 32, 16]} /></mesh>; };
 const Cloud: React.FC<{ p: [number, number, number]; s: number }> = ({ p, s }) => { const m = useMemo(() => new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: new THREE.Color("#c9d6e6"), roughness: 1, fog: false }), []); return <group position={p} scale={s}>{[[0, 0, 0, 1.3], [1.4, -0.3, 0.2, 1], [-1.5, -0.35, 0, 0.95], [0.6, 0.6, -0.3, 0.9], [-0.6, 0.4, 0.3, 0.85]].map(([x, y, z, r], i) => <mesh key={i} material={m} position={[x, y, z]} scale={[r * 1.2, r * 0.8, r]}><sphereGeometry args={[1, 20, 14]} /></mesh>)}</group>; };
 export const Tree: React.FC<{ p: [number, number, number]; s?: number; seed?: number }> = ({ p, s = 1, seed = 1 }) => {
-  const M = useMemo(() => ({ trunk: std({ color: "#5b4130", roughness: 0.9 }), leaf: [std({ color: "#4f8f3a", roughness: 0.85 }), std({ color: "#5fa246", roughness: 0.85 }), std({ color: "#457f33", roughness: 0.85 })] }), []);
+  const M = useMemo(() => ({ trunk: std({ color: "#5b4130", roughness: 0.9 }), leaf: [std({ color: "#45a832", roughness: 0.8 }), std({ color: "#62c244", roughness: 0.8 }), std({ color: "#38952a", roughness: 0.8 })] }), []);
   const r = rnd(seed * 97 + 5); const blobs = Array.from({ length: 7 }, () => [(r() - 0.5) * 1.6, 2.6 + r() * 1.6, (r() - 0.5) * 1.6, 0.8 + r() * 0.5]);
   return <group position={p} scale={s}><mesh material={M.trunk} position={[0, 1.3, 0]} castShadow><cylinderGeometry args={[0.12, 0.2, 2.6, 8]} /></mesh>{blobs.map(([x, y, z, rr], i) => <mesh key={i} material={M.leaf[i % 3]} position={[x, y, z]} scale={rr} castShadow><icosahedronGeometry args={[1, 2]} /></mesh>)}</group>;
 };
 const Building: React.FC<{ p: [number, number, number]; w: number; d: number; h: number; ry?: number }> = ({ p, w, d, h, ry = 0 }) => {
-  const M = useMemo(() => ({ wall: std({ map: T().facade, roughness: 0.85 }), roof: std({ map: T().slate, roughness: 0.6, metalness: 0.1 }), chim: std({ color: "#b86a4a", roughness: 0.9 }) }), []);
+  const M = useMemo(() => ({ wall: std({ map: T().facade, roughness: 0.85 }), roof: std({ map: T().slate, roughness: 0.6, metalness: 0.1 }), chim: std({ color: "#c8603a", roughness: 0.9 }), ledge: std({ color: "#f6e6c4", roughness: 0.8 }) }), []);
   return <group position={p} rotation={[0, ry, 0]}>
     <mesh material={M.wall} position={[0, h / 2, 0]} castShadow receiveShadow><boxGeometry args={[w, h, d]} /></mesh>
+    {[h * 5 / 6, h].map((y) => <mesh key={y} material={M.ledge} position={[0, y, 0]} castShadow><boxGeometry args={[w + 0.5, 0.35, d + 0.5]} /></mesh>)}
     <mesh material={M.roof} position={[0, h + 1.4, 0]} rotation={[0, Math.PI / 4, 0]} scale={[w * 0.707, 1, d * 0.707]}><cylinderGeometry args={[0.72, 1.02, 2.8, 4, 1]} /></mesh>
     {[-0.3, 0.3].map((k) => <mesh key={k} material={M.chim} position={[w * k, h + 2.9, d * 0.2]}><boxGeometry args={[0.6, 1.4, 0.6]} /></mesh>)}
   </group>;
@@ -142,12 +143,12 @@ export const BistroTable: React.FC<{ p: [number, number, number]; cup?: boolean 
   return <group position={p}><mesh material={M.top} position={[0, 0.74, 0]} castShadow receiveShadow><cylinderGeometry args={[0.36, 0.36, 0.03, 32]} /></mesh><mesh material={M.iron} position={[0, 0.37, 0]}><cylinderGeometry args={[0.025, 0.03, 0.72, 8]} /></mesh><mesh material={M.iron} position={[0, 0.02, 0]}><cylinderGeometry args={[0.22, 0.24, 0.04, 16]} /></mesh>
     {cup && <group position={[0.14, 0.76, 0.08]}><mesh material={M.cup} position={[0, 0.003, 0]}><cylinderGeometry args={[0.07, 0.07, 0.008, 20]} /></mesh><mesh material={M.cup} position={[0, 0.035, 0]}><cylinderGeometry args={[0.04, 0.032, 0.06, 16]} /></mesh><mesh material={M.coffee} position={[0, 0.064, 0]}><cylinderGeometry args={[0.036, 0.036, 0.004, 16]} /></mesh></group>}
   </group>; };
-const Planter: React.FC<{ p: [number, number, number] }> = ({ p }) => { const M = useMemo(() => ({ box: std({ map: T().wood, color: "#b58a5a", roughness: 0.8 }), leaf: std({ color: "#4f8f3a", roughness: 0.85 }), flower: std({ color: "#d8434f", roughness: 0.7 }) }), []);
+const Planter: React.FC<{ p: [number, number, number] }> = ({ p }) => { const M = useMemo(() => ({ box: std({ map: T().wood, color: "#b58a5a", roughness: 0.8 }), leaf: std({ color: "#4f8f3a", roughness: 0.85 }), flower: std({ color: "#ff3d5a", roughness: 0.7 }) }), []);
   return <group position={p}><mesh material={M.box} position={[0, 0.25, 0]} castShadow><boxGeometry args={[1.0, 0.5, 0.4]} /></mesh>{[-0.3, 0, 0.3].map((x, i) => <mesh key={x} material={M.leaf} position={[x, 0.62, 0]} scale={[0.26, 0.24 + i * 0.03, 0.2]}><icosahedronGeometry args={[1, 2]} /></mesh>)}{[-0.35, -0.1, 0.15, 0.35].map((x) => <mesh key={x} material={M.flower} position={[x, 0.78, 0.12]} scale={0.05}><sphereGeometry args={[1, 8, 6]} /></mesh>)}</group>; };
 
 export const Cafe: React.FC = () => {
-  const M = useMemo(() => ({ floor: std({ map: T().pavers, roughness: 0.9 }), wall: std({ map: T().facade, roughness: 0.85 }), green: std({ color: "#24493b", roughness: 0.55 }), glass: std({ color: "#2a3640", roughness: 0.08, metalness: 0.7 }), gold: std({ color: "#d9a640", roughness: 0.35, metalness: 0.8 }), awning: std({ map: T().stripes, roughness: 0.8, side: THREE.DoubleSide }), chalk: std({ map: T().chalk, roughness: 0.9 }), easel: std({ color: "#5a3a22", roughness: 0.8 }), warm: std({ color: "#ffd38a", emissive: new THREE.Color("#a0702a"), roughness: 0.5 }) }), []);
-  const sign = useMemo(() => std({ map: tex(512, 96, (x) => { x.fillStyle = "#24493b"; x.fillRect(0, 0, 512, 96); x.fillStyle = "#e8c06a"; x.font = "bold 64px serif"; x.textAlign = "center"; x.fillText("C A F É", 256, 72); }), roughness: 0.5 }), []);
+  const M = useMemo(() => ({ floor: std({ map: T().pavers, roughness: 0.9 }), wall: std({ map: T().facade, roughness: 0.85 }), green: std({ color: "#17775a", roughness: 0.5 }), glass: std({ color: "#3a6a8a", roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.55 }), gold: std({ color: "#d9a640", roughness: 0.35, metalness: 0.8 }), awning: std({ map: T().stripes, roughness: 0.8, side: THREE.DoubleSide }), chalk: std({ map: T().chalk, roughness: 0.9 }), easel: std({ color: "#5a3a22", roughness: 0.8 }), warm: std({ color: "#9a6238", emissive: new THREE.Color("#5a3016"), roughness: 0.7 }), bottleG: std({ color: "#1f9a52", roughness: 0.2 }), bottleR: std({ color: "#c0283a", roughness: 0.2 }), bottleY: std({ color: "#f0b030", roughness: 0.2 }), bulb: std({ color: "#fff3c8", emissive: new THREE.Color("#ffc860"), emissiveIntensity: 0.9 }) }), []);
+  const sign = useMemo(() => std({ map: tex(512, 96, (x) => { x.fillStyle = "#17775a"; x.fillRect(0, 0, 512, 96); x.fillStyle = "#e8c06a"; x.font = "bold 64px serif"; x.textAlign = "center"; x.fillText("C A F É", 256, 72); }), roughness: 0.5 }), []);
   return (
     <group>
       <Sky />
@@ -155,7 +156,10 @@ export const Cafe: React.FC = () => {
       {/* building: stone upper floors, green shop front with big windows */}
       <mesh material={M.wall} position={[0, 9, -3.4]} receiveShadow><boxGeometry args={[24, 18, 0.6]} /></mesh>
       <mesh material={M.green} position={[0, 1.75, -3.0]} receiveShadow><boxGeometry args={[24, 3.5, 0.3]} /></mesh>
-      {[-6, -3, 0, 3, 6].map((x) => <group key={x} position={[x, 1.6, -2.84]}><mesh material={M.glass}><boxGeometry args={[2.3, 2.6, 0.04]} /></mesh><mesh material={M.warm} position={[0, -0.2, -0.05]}><boxGeometry args={[2.2, 1.6, 0.02]} /></mesh><mesh material={M.green} position={[0, 0, 0.03]}><boxGeometry args={[0.06, 2.6, 0.04]} /></mesh><mesh material={M.green} position={[0, 0.5, 0.03]}><boxGeometry args={[2.3, 0.06, 0.04]} /></mesh></group>)}
+      {[-6, -3, 0, 3, 6].map((x) => <group key={x} position={[x, 1.6, -2.66]}><mesh material={M.glass}><boxGeometry args={[2.3, 2.6, 0.04]} /></mesh><mesh material={M.green} position={[0, 0, 0.03]}><boxGeometry args={[0.06, 2.6, 0.04]} /></mesh><mesh material={M.green} position={[0, 0.5, 0.03]}><boxGeometry args={[2.3, 0.06, 0.04]} /></mesh></group>)}
+      {[-6, -3, 0, 3, 6].map((x) => <group key={`s${x}`} position={[x, 0, -2.76]}><mesh material={M.warm} position={[0, 1.55, -0.07]}><boxGeometry args={[2.25, 2.5, 0.02]} /></mesh>{[1.2, 1.9].map((y) => <group key={y}><mesh material={M.easel} position={[0, y, 0]}><boxGeometry args={[2.1, 0.04, 0.12]} /></mesh>{Array.from({ length: 7 }, (_, i) => <mesh key={i} material={[M.bottleG, M.bottleR, M.bottleY][(i + Math.round(x)) % 3]} position={[-0.9 + i * 0.3, y + 0.13, 0]}><cylinderGeometry args={[0.035, 0.045, 0.22, 8]} /></mesh>)}</group>)}</group>)}
+      {Array.from({ length: 25 }, (_, i) => { const x = -9 + i * 0.75; return <mesh key={`b${i}`} material={M.bulb} position={[x, 2.72 - Math.abs(Math.sin(i * 1.57)) * 0.12, -1.25]} scale={0.045}><sphereGeometry args={[1, 8, 6]} /></mesh>; })}
+      <mesh material={M.easel} position={[0, 2.68, -1.25]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.005, 0.005, 19, 4]} /></mesh>
       <mesh material={sign} position={[0, 3.25, -2.83]}><planeGeometry args={[3.2, 0.6]} /></mesh>
       <mesh material={M.gold} position={[0, 3.25, -2.84]}><boxGeometry args={[3.35, 0.72, 0.02]} /></mesh>
       <mesh material={M.awning} position={[0, 3.55, -2.1]} rotation={[0.45, 0, 0]} castShadow><planeGeometry args={[24, 1.9]} /></mesh>
@@ -193,6 +197,7 @@ export const Hotel: React.FC = () => {
         <mesh material={M.gold} position={[0, 5.0, 0.15]}><cylinderGeometry args={[0.04, 0.04, 2.2, 8]} /></mesh>
       </group>)}
       <group position={[0, 2.75, -3.8]}><mesh material={M.gold}><boxGeometry args={[1.5, 1.1, 0.08]} /></mesh><mesh material={M.paint} position={[0, 0, 0.045]}><planeGeometry args={[1.3, 0.9]} /></mesh></group>
+      {[-4.2, -1.4, 1.4, 4.2].map((x) => <group key={`sc${x}`} position={[x, 2.4, -3.6]}><mesh material={M.gold}><cylinderGeometry args={[0.05, 0.08, 0.25, 8]} /></mesh><mesh material={M.bulb} position={[0, 0.2, 0]} scale={[0.08, 0.12, 0.08]}><sphereGeometry args={[1, 10, 8]} /></mesh><pointLight position={[0, 0.3, 0.3]} intensity={1.6} distance={4} decay={1.5} color="#ffcf8a" /></group>)}
       {/* long dining table */}
       <mesh material={M.cloth} position={[0, 0.74, -0.3]} castShadow receiveShadow><boxGeometry args={[1.3, 0.05, 3.7]} /></mesh>
       <mesh material={M.cloth} position={[0, 0.45, -0.3]}><boxGeometry args={[1.32, 0.6, 3.72]} /></mesh>
