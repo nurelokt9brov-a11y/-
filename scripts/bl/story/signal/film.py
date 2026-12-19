@@ -495,13 +495,10 @@ def green_set():
     for sx in (-1, 1):
         for sy in (-1, 1):
             W.cyl("pleg%d%d" % (sx, sy), 0.25, 12, (NT[0] + sx * 4, NT[1] + sy * 4, z0 + 6), st, verts=8)
-    W.box("cabinet", (1.3, 0.7, 1.7), (NT[0] + 1.6, NT[1] + 3.2, pz + 0.85), W.pbr("cab", "#3c4a3f", "#2c362e", rough=0.6, metal=0.6))
-    W.panel("devscr", 0.7, 0.45, (NT[0] + 1.6, NT[1] + 2.84, pz + 1.15), W.emis("devscr", "#88ffaa", 1.4,
-            img=SC.term(["SAT LINK: READY", "TOWERS: 9", "", "[ TRANSMIT ]"], "dev0", font=60)))
-    W.box("devbtn", (0.18, 0.06, 0.18), (NT[0] + 1.6, NT[1] + 2.83, pz + 0.7), W.emis("devbtn", "#ff4020", 3))
-    W.cyl("bigdish", 2.2, 0.3, (NT[0] - 2.5, NT[1] + 2.5, pz + 2.6), st, rot=(R(60), 0, R(200)), verts=32)
-    W.cyl("dishpost", 0.15, 2.4, (NT[0] - 2.5, NT[1] + 2.5, pz + 1.2), st, verts=8)
-    W.light("POINT", (NT[0] + 1.6, NT[1] + 2.4, pz + 1.3), 0.0, (0.45, 1.0, 0.6), 0.3).name = "devglow"
+    import towerdev
+    towerdev.dish("bigdish", (NT[0] - 2.5, NT[1] + 2.5, pz + 2.6), 2.0, W.pbr("dishm", "#d8dcde", rough=0.4, metal=0.2, scale=2),
+                  tilt=R(-30), yaw=R(200), post=2.6, post_mat=st)
+    G["dev"] = towerdev.build(NT, pz, (NT[0] - 2.5, NT[1] + 2.5, pz))
     # the research facility
     fz = th(-40, 700)
     fac = W.pbr("facility", "#8a8c86", "#6e706a", rough=0.85, scale=0.6, bump=0.3)
@@ -932,6 +929,14 @@ def hero_at(sh, t, tl):
             pose["upperarm01__R"] = (3 + 62 * r, 0, 34 - 20 * r)
             pose["lowerarm01__R"] = (-38 + 58 * r, 0, 12)
             pose["wrist__R"] = (-10 * r, 0, 0)
+            if G.get("dev") and hs.get("btn"):
+                pose["wrist__R"] = (55 * r, 0, 0)  # palm forward, fingers up  # the palm lands on the big red button
+                b = G["dev"]["button"]
+                push = 0.03 * clamp((tl - 0.5) / 0.3) if hs.get("press") else 0.0
+                for i in (2, 3, 4, 5):
+                    pose["finger%d-1__R" % i] = (12, 0, 0)
+                    pose["finger%d-2__R" % i] = (14, 0, 0)
+                pose["_ik"] = {"R": (b + Vector((0.02, -0.11 + push, -0.07)), b + Vector((0.6, -0.4, -0.7)), r)}
         elif act == "hold":  # a hand at the chest (emotional)
             pose["upperarm01__R"] = (28, 0, 30)
             pose["lowerarm01__R"] = (95, 0, 30)
@@ -1184,13 +1189,13 @@ def shots_for(ch):
             None, tod="dusk")
         add(7.6, 9.8, "green", cam_abs((NT[0] + 6, NT[1] - 7, th(*NT) + 2), (NT[0] + 6, NT[1] - 7, th(*NT) + 2.2), (NT[0], NT[1], th(*NT) + 60), (NT[0], NT[1], th(*NT) + 64), 20),
             None, tod="dusk")
-        add(9.8, 12.1, "green", cam_abs((NT[0] + 1.0, NT[1] + 1.2, "P1.5"), (NT[0] + 1.1, NT[1] + 1.5, "P1.5"), (NT[0] + 1.6, NT[1] + 2.84, "P1.1"), (NT[0] + 1.6, NT[1] + 2.84, "P1.1"), 35),
+        add(9.8, 12.1, "green", cam_abs((NT[0] + 0.1, NT[1] - 0.2, "P1.7"), (NT[0] + 0.5, NT[1] + 0.6, "P1.6"), (NT[0] + 1.2, NT[1] + 3.0, "P1.5"), (NT[0] + 1.4, NT[1] + 3.0, "P1.45"), 24),
             None, tod="dusk")
-        add(12.1, 16.3, "green", cam_abs((NT[0] - 1.5, NT[1] - 1.5, "P1.7"), (NT[0] - 1.3, NT[1] - 1.2, "P1.7"), (NT[0] + 1.6, NT[1] + 2.6, "P1.1"), (NT[0] + 1.6, NT[1] + 2.6, "P1.1"), 30),
-            F(pos=(NT[0] + 1.3, NT[1] + 1.6, "P"), yaw=yaw_to(0.2, 1), act="reach", rt=(1.5, 3.0), tint=DUSK, face=[(0, dict(eyes="open", brows="up"))]),
+        add(12.1, 16.3, "green", cam_abs((NT[0] - 1.5, NT[1] - 1.5, "P1.7"), (NT[0] - 1.3, NT[1] - 1.2, "P1.7"), (NT[0] + 1.6, NT[1] + 2.6, "P1.4"), (NT[0] + 1.6, NT[1] + 2.6, "P1.4"), 30),
+            F(pos=(NT[0] + 1.45, NT[1] + 2.3, "P"), yaw=yaw_to(0.1, 1), act="reach", rt=(1.5, 3.0), btn=True, tint=DUSK, face=[(0, dict(eyes="open", brows="up"))]),
             tod="dusk", device=0.2)
-        add(16.3, 18.8, "green", cam_abs((NT[0] + 2.7, NT[1] + 1.2, "P1.5"), (NT[0] + 2.65, NT[1] + 1.35, "P1.5"), (NT[0] + 1.5, NT[1] + 2.84, "P0.9"), (NT[0] + 1.5, NT[1] + 2.84, "P0.9"), 30),
-            F(pos=(NT[0] + 1.3, NT[1] + 1.6, "P"), yaw=yaw_to(0.2, 1), act="reach", rt=(-1, 0), tint=DUSK), tod="dusk", device="press")
+        add(16.3, 18.8, "green", cam_abs((NT[0] + 2.7, NT[1] + 1.2, "P1.5"), (NT[0] + 2.65, NT[1] + 1.35, "P1.5"), (NT[0] + 1.5, NT[1] + 2.84, "P1.3"), (NT[0] + 1.5, NT[1] + 2.84, "P1.3"), 30),
+            F(pos=(NT[0] + 1.45, NT[1] + 2.3, "P"), yaw=yaw_to(0.1, 1), act="reach", rt=(-1, 0), btn=True, press=True, tint=DUSK), tod="dusk", device="press")
         add(18.8, 21.6, "green", cam_abs((NT[0] - 1, NT[1] - 3.6, "P2.5"), (NT[0] - 1.5, NT[1] - 3.9, "P3.5"), (NT[0] - 300, NT[1] - 700, 0), (NT[0] - 310, NT[1] - 690, 0), 24),
             None, tod="dusk", lights="ramp", device=1)
         add(21.6, 25.0, "green", cam_abs((60, 260, 30), (70, 270, 32), (0, 600, 30), (0, 610, 30), 24), None, tod="dusk", lights=6, rings=1)
