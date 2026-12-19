@@ -68,7 +68,7 @@ const GEO = {
   lid: new THREE.CircleGeometry(0.102, 32, 0, Math.PI), brow: new THREE.PlaneGeometry(0.11, 0.026), lash: new THREE.PlaneGeometry(0.04, 0.014),
   mouthO: G.circle(0.075), teeth: new THREE.PlaneGeometry(0.1, 0.03), mouthC: G.cap(0.012, 0.075), smile: G.torus(0.055, 0.013, Math.PI * 0.75),
   cheek: G.circle(0.045), glass: G.torus(0.1, 0.012), stache: G.cap(0.035, 0.13),
-  hairTop: G.hairCap(0, Math.PI * 2, Math.PI * 0.34), hairBack: G.hairCap(Math.PI * 1.02, Math.PI * 0.96, Math.PI * 0.62),
+  hairTop: G.hairCap(0, Math.PI * 2, Math.PI * 0.34), hairBack: G.hairCap(0, Math.PI * 2, Math.PI * 0.4),
   spike: new THREE.ConeGeometry(0.1, 0.24, 12), lock: G.cap(0.1, 0.36), tail: G.cap(0.08, 0.3), bun: new THREE.SphereGeometry(0.15, 24, 18),
   capTop: new THREE.SphereGeometry(HR + 0.03, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), peak: new THREE.CylinderGeometry(0.22, 0.22, 0.025, 24, 1, false, -Math.PI / 2, Math.PI),
   tie: new THREE.ConeGeometry(0.05, 0.3, 4), pocket: new THREE.BoxGeometry(0.26, 0.12, 0.04), string: G.cap(0.01, 0.14),
@@ -87,12 +87,14 @@ export type Look = {
   hair: "spiky" | "ponytail" | "bun" | "side" | "bald"; hairColor: string;
   hood?: boolean; bare?: boolean; skirt?: string; tie?: string; cap?: string; band?: string;
   glasses?: boolean; stache?: string; lashes?: boolean; big?: number; height?: number;
+  headS?: number; leg?: number; browW?: number; // teen proportions: smaller head, longer legs, thicker brows
 };
 const HEAD_Y = 1.56;
 
 export const Person: React.FC<{ look: Look; pose?: Pose; position?: V3; rotationY?: number; scale?: number }> = ({ look: L, pose = {}, position, rotationY = 0, scale = 1 }) => {
   const p: Required<Pose> = { y: 0, bend: 0, headX: 0, headY: 0, headZ: 0, lSh: [0, 0, 0.14], rSh: [0, 0, -0.14], lEl: 0.15, rEl: 0.15, lElZ: 0, rElZ: 0, lHip: 0, rHip: 0, lKn: 0, rKn: 0, mouth: 0, smile: 0, blink: 0, lookX: 0, lookY: 0, brow: 0, ...pose };
   const big = L.big ?? 1;
+  const hs = L.headS ?? 1, leg = L.leg ?? 1, lift = 0.64 * (leg - 1);
   const torso = L.bare ? GEO.chest : big > 1 ? GEO.shirtBig : GEO.shirt;
   const armC = L.bare ? L.skin : L.top;
   const Arm = ({ sd }: { sd: 1 | -1 }) => {
@@ -110,7 +112,7 @@ export const Person: React.FC<{ look: Look; pose?: Pose; position?: V3; rotation
     );
   };
   const Leg = ({ sd }: { sd: 1 | -1 }) => (
-    <group position={[0.1 * sd * big, 0.64, 0]} rotation={[sd === 1 ? p.lHip : p.rHip, 0, 0]}>
+    <group position={[0.1 * sd * big, 0.64 * leg, 0]} rotation={[sd === 1 ? p.lHip : p.rHip, 0, 0]} scale={[1, leg, 1]}>
       <P g={GEO.thigh} c={L.skirt ? L.skin : L.legs} p={[0, -0.11, 0]} s={L.skirt ? 0.8 : [big, 1, big]} />
       <group position={[0, -0.26, 0]} rotation={[sd === 1 ? p.lKn : p.rKn, 0, 0]}>
         <P g={GEO.shin} c={L.skirt ? L.legs : L.legs} p={[0, -0.14, 0]} s={L.skirt ? 0.8 : 1} />
@@ -133,6 +135,7 @@ export const Person: React.FC<{ look: Look; pose?: Pose; position?: V3; rotation
         {L.skirt ? (
           <group><P g={GEO.skirt} c={L.skirt} p={[0, 0.46, 0]} w="m" /><Leg sd={1} /><Leg sd={-1} /></group>
         ) : (<><Leg sd={1} /><Leg sd={-1} /></>)}
+        <group position={[0, lift, 0]}>
         {/* belt / waistband */}
         <P g={G.cyl} c={L.skirt ?? L.legs} p={[0, 0.63, 0]} s={[0.205 * big, 0.08, 0.205 * big]} />
         <group rotation={[p.bend, 0, 0]}>
@@ -151,7 +154,7 @@ export const Person: React.FC<{ look: Look; pose?: Pose; position?: V3; rotation
           {L.tie && <P g={GEO.tie} c={L.tie} p={[0, 0.98, 0.25 * big]} r={[0.08, Math.PI / 4, Math.PI]} s={[1, 1, 0.5]} />}
           <Arm sd={1} /><Arm sd={-1} />
           {/* head */}
-          <group position={[0, HEAD_Y, 0]} rotation={[p.headX, p.headY, p.headZ]}>
+          <group position={[0, HEAD_Y - (1 - hs) * HR * 0.8, 0]} rotation={[p.headX, p.headY, p.headZ]} scale={hs}>
             <P g={G.head} c={L.skin} w="l" />
             {([1, -1] as const).map((sd) => { const e = eye(sd); return (
               <group key={sd} position={e.pos} rotation={e.rot}>
@@ -162,7 +165,7 @@ export const Person: React.FC<{ look: Look; pose?: Pose; position?: V3; rotation
                   <mesh geometry={GEO.glint} material={flat("#ffffff")} position={[0.012, 0.014, 0.001]} />
                 </group>
                 {lid > 0.02 && <mesh geometry={GEO.lid} material={flat(L.skin)} position={[0, 0.1 - lid * 0.1, 0.006]} scale={[1, -1 * (0.2 + lid), 1]} />}
-                <mesh geometry={GEO.brow} material={flat(INK)} position={[0, 0.135, 0.01]} rotation={[0, 0, sd * (0.12 + p.brow * 0.35)]} />
+                <mesh geometry={GEO.brow} material={flat(INK)} position={[0, 0.135, 0.01]} rotation={[0, 0, sd * (0.12 + p.brow * 0.35)]} scale={[1.1, L.browW ?? 1, 1]} />
                 {L.lashes && [0, 1].map((k) => <mesh key={k} geometry={GEO.lash} material={flat(INK)} position={[sd * (0.07 + k * 0.025), 0.06 + k * 0.02, 0.008]} rotation={[0, 0, sd * (0.5 + k * 0.4)]} />)}
                 <mesh geometry={GEO.cheek} material={flat("#f4a7a7", { transparent: true, opacity: L.lashes ? 0.6 : 0.4, depthWrite: false })} position={[sd * 0.03, -0.14, 0.004]} scale={[1.2, 0.7, 1]} />
                 {L.glasses && <mesh geometry={GEO.glass} material={toon(INK)} position={[0, 0, 0.03]} />}
@@ -186,7 +189,7 @@ export const Person: React.FC<{ look: Look; pose?: Pose; position?: V3; rotation
             {/* hair */}
             {L.hair === "spiky" && <>
               <P g={GEO.hairTop} c={hc} r={[-0.25, 0, 0]} />
-              <P g={GEO.hairBack} c={hc} r={[-0.1, 0, 0]} />
+              <P g={GEO.hairBack} c={hc} r={[-0.85, 0, 0]} />
               {[[-0.16, 0.3, 0.16, 0.5, -0.5], [0, 0.36, 0.2, 0.55, 0], [0.16, 0.3, 0.16, 0.5, 0.5], [-0.1, 0.36, -0.05, 0.1, -0.35], [0.1, 0.37, -0.06, 0.1, 0.35], [0, 0.32, -0.22, -0.5, 0]].map(([x, y, z, rx, rz], i) =>
                 <P key={i} g={GEO.spike} c={hc} p={[x, y, z]} r={[rx, 0, rz]} />)}
             </>}
@@ -211,13 +214,14 @@ export const Person: React.FC<{ look: Look; pose?: Pose; position?: V3; rotation
             {L.cap && <><P g={GEO.capTop} c={L.cap} p={[0, 0.02, 0]} r={[-0.15, 0, 0]} /><P g={GEO.peak} c={L.cap} p={[0, 0.16, 0.29]} r={[0.15, 0, 0]} /></>}
           </group>
         </group>
+        </group>
       </group>
     </group>
   );
 };
 
 // ---------- cast ----------
-export const HERO: Look = { name: "KAI · 16", skin: "#fbe8d8", top: "#2f6fd6", topTrim: "#2559b0", legs: "#3b4a6b", shoe: "#e23b3b", hair: "spiky", hairColor: "#22232e", hood: true, band: "#e23b3b", height: 1.12 };
+export const HERO: Look = { name: "KAI · 16", skin: "#fbe8d8", top: "#2f6fd6", topTrim: "#2559b0", legs: "#3b4a6b", shoe: "#e23b3b", hair: "spiky", hairColor: "#22232e", hood: true, band: "#e23b3b", height: 1.06, headS: 0.86, leg: 1.22, browW: 1.6 };
 export const HERO_100: Look = { ...HERO, name: "KAI · 100× MODE", bare: true, skin: "#f6dcc6" };
 export const DRIVER: Look = { name: "BUS DRIVER", skin: "#e8b98f", top: "#f2c84b", topTrim: "#2b3f7a", legs: "#2b3f7a", shoe: "#2a2228", hair: "bald", hairColor: "#3a2618", cap: "#2b3f7a", stache: "#3a2618", big: 1.25, height: 1.08 };
 export const MIA: Look = { name: "MIA · 16", skin: "#fbe8d8", top: "#f3a6c4", topTrim: "#ffffff", legs: "#fbe8d8", shoe: "#ffffff", hair: "ponytail", hairColor: "#7a4524", skirt: "#5b4bb8", lashes: true, height: 0.98 };
@@ -294,6 +298,75 @@ export const Ep6Cast: React.FC = () => {
   );
 };
 
+// ---------- Kai: turnaround + 100x mode ----------
+const Studio: React.FC<{ cam: V3; tgt: V3; fov: number; children: React.ReactNode }> = ({ cam, tgt, fov, children }) => (
+  <ThreeCanvas width={1920} height={1080} shadows gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.0 }} camera={{ fov, near: 0.05, far: 200 }}>
+    <color attach="background" args={["#bfe6ff"]} />
+    <Cam pos={cam} tgt={tgt} fov={fov} />
+    <hemisphereLight args={["#e6f4ff", "#c9a57a", 1.35]} />
+    <directionalLight position={[-4, 7, 8]} intensity={1.45} color="#fff0d6" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-8} shadow-camera-right={8} shadow-camera-top={8} shadow-camera-bottom={-8} shadow-bias={-0.0005} />
+    <directionalLight position={[4, 3, -4]} intensity={0.6} color="#bfe3ff" />
+    <mesh geometry={G.plane} material={toon("#d9d3c7")} rotation={[-Math.PI / 2, 0, 0]} scale={[40, 20, 1]} receiveShadow />
+    {children}
+    <EffectComposer multisampling={4}>
+      <N8AO aoRadius={0.35} intensity={0.9} distanceFalloff={0.5} />
+      <Vignette eskil={false} offset={0.35} darkness={0.25} />
+    </EffectComposer>
+  </ThreeCanvas>
+);
+const Label: React.FC<{ x: number; y: number; t: string; size?: number; color?: string }> = ({ x, y, t, size = 30, color = "#fff" }) => (
+  <div style={{ position: "absolute", left: x - 450, width: 900, top: y, textAlign: "center", fontFamily: "CastFont", fontSize: size, color, WebkitTextStroke: `${Math.round(size / 4.5)}px #17131c`, paintOrder: "stroke fill" }}>{t}</div>
+);
+const KX = [-3.5, -2.1, -0.7, 0.7, 2.1, 3.5];
+const KAI_VIEWS: { look: Look; rot: number; pose: Pose; t: string }[] = [
+  { look: HERO, rot: 0, pose: { smile: 1 }, t: "FRONT" },
+  { look: HERO, rot: 0.75, pose: { smile: 1, lookX: -0.5 }, t: "3/4" },
+  { look: HERO, rot: Math.PI / 2, pose: {}, t: "SIDE" },
+  { look: HERO, rot: Math.PI, pose: {}, t: "BACK" },
+  { look: HERO_100, rot: 0, pose: { mouth: 0.5, brow: 0.6, lSh: [0, 0, 1.35], rSh: [0, 0, -1.35], lEl: 0, rEl: 0, lElZ: 1.7, rElZ: -1.7 }, t: "100× FRONT" },
+  { look: HERO_100, rot: 0.6, pose: { smile: 1, brow: 0.5, lookX: -0.4, lSh: [0, 0, 0.2], rSh: [0, 0, -1.35], rEl: 0, rElZ: -1.7 }, t: "100× 3/4" },
+];
+export const KaiSheet: React.FC = () => {
+  useFont();
+  return (
+    <AbsoluteFill>
+      <Studio cam={[0, 1.25, 9.4]} tgt={[0, 1.0, 0]} fov={28}>
+        {KAI_VIEWS.map((v, i) => <Person key={i} look={v.look} pose={v.pose} position={[KX[i], 0, 0]} rotationY={v.rot} />)}
+      </Studio>
+      <AbsoluteFill>
+        <Label x={960} y={36} t="KAI · 16 · TOPVERSE HERO" size={62} color="#f2c84b" />
+        {KAI_VIEWS.map((v, i) => <Label key={i} x={960 + KX[i] * 232} y={905} t={v.t} />)}
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+const FACES: { t: string; pose: Pose }[] = [
+  { t: "HAPPY", pose: { smile: 1, brow: -0.1 } },
+  { t: "SHOCKED", pose: { mouth: 1, brow: -0.6, lookY: 0.4 } },
+  { t: "FOCUSED", pose: { brow: 0.7, lookX: 0.4, blink: 0.3 } },
+  { t: "SCARED", pose: { mouth: 0.45, brow: -0.9, lookX: -0.6, lookY: -0.2 } },
+  { t: "STRAINING", pose: { mouth: 0.7, brow: 0.9, blink: 0.55 } },
+  { t: "CALM / COOL", pose: { brow: 0.2, blink: 0.4 } },
+];
+export const KaiFaces: React.FC = () => {
+  useFont();
+  return (
+    <AbsoluteFill>
+      <Studio cam={[0, 1.66, 7.6]} tgt={[0, 1.52, 0]} fov={24}>
+        {FACES.map((f, i) => <Person key={i} look={HERO} pose={f.pose} position={[(i - 2.5) * 0.95, 0, 0]} />)}
+      </Studio>
+      <AbsoluteFill>
+        <Label x={960} y={36} t="KAI · FACES" size={62} color="#f2c84b" />
+        {FACES.map((f, i) => <Label key={i} x={960 + (i - 2.5) * 322} y={235} t={f.t} />)}
+      </AbsoluteFill>
+    </AbsoluteFill>
+  );
+};
+
 export const Ep6Root: React.FC = () => (
-  <Composition id="Ep6Cast" component={Ep6Cast} durationInFrames={1} fps={30} width={1920} height={1080} />
+  <>
+    <Composition id="Ep6Cast" component={Ep6Cast} durationInFrames={1} fps={30} width={1920} height={1080} />
+    <Composition id="KaiSheet" component={KaiSheet} durationInFrames={1} fps={30} width={1920} height={1080} />
+    <Composition id="KaiFaces" component={KaiFaces} durationInFrames={1} fps={30} width={1920} height={1080} />
+  </>
 );
