@@ -98,8 +98,19 @@ def proto(aid, scale=1.0):
         col.objects.link(o)
         if o.parent is None:
             o.scale = (o.scale[0] * scale, o.scale[1] * scale, o.scale[2] * scale)
+    r = DECIM.get(aid)
+    if r:
+        for o in new:
+            if o.type == "MESH" and len(o.data.polygons) > 2000:
+                d = o.modifiers.new("dec", "DECIMATE")
+                d.ratio = r
+                with bpy.context.temp_override(object=o, active_object=o, selected_objects=[o]):
+                    bpy.ops.object.modifier_apply(modifier=d.name)
     _PROTO[aid] = col
     return col
+
+
+DECIM = {"fir_sapling": 0.06, "boulder_01": 0.15, "concrete_road_barrier": 0.2, "grass_medium_01": 0.5, "flood_lights": 0.3}
 
 
 def place(aid, loc, rot_z=0.0, scale=1.0, name=None):
@@ -217,13 +228,13 @@ def build_exit(th):
             x = rnd.choice((-1, 1)) * rnd.uniform(4, 30)
             y = rnd.uniform(-58, -30)
             place("boulder_01", (x, y, th(x, y) - 0.2), rot_z=rnd.uniform(0, 6.28), scale=rnd.uniform(0.5, 1.6))
-        for k in range(420):
-            x = rnd.uniform(-45, 45)
-            y = rnd.uniform(-58, 10)
+        for k in range(int(os.environ.get('NGRASS', '160'))):
+            x = rnd.uniform(-25, 25)
+            y = rnd.uniform(-58, -20)
             if abs(x) < 1.6:
                 continue
             place("grass_medium_01", (x, y, th(x, y) - 0.02), rot_z=rnd.uniform(0, 6.28), scale=rnd.uniform(0.8, 1.6))
-        for k in range(10):
+        for k in range(6):
             x = rnd.choice((-1, 1)) * rnd.uniform(8, 35)
             y = rnd.uniform(-50, 0)
             place("fir_sapling", (x, y, th(x, y) - 0.05), rot_z=rnd.uniform(0, 6.28), scale=rnd.uniform(1.5, 2.6))
