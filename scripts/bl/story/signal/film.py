@@ -778,6 +778,17 @@ def mocap_walk(ph, a=1.0):
         else:
             q = rel[k]
         pose[k] = q
+    # upright chest and steady head: keep the captured twist / side sway, drop the walker's back arch
+    for k, lean in (("spine03", 2.0), ("spine01", 1.5), ("root", None)):
+        if k in pose:
+            e = pose[k].to_euler("XYZ")
+            if lean is not None:
+                e.x = math.radians(lean)
+                e.y *= 0.8
+                e.z *= 0.6
+            pose[k] = e.to_quaternion() if lean is not None else pose[k]
+    pose["neck01"] = _euler_q((3, 0, 0))
+    pose["head"] = _euler_q((4, 0, 0))
     # soft, closed hands while walking (spread fingers read as claws)
     for side, sg in (("L", -1), ("R", 1)):
         for k in (2, 3, 4, 5):
