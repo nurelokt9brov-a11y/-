@@ -140,10 +140,27 @@ def restricted(stage):
 
 def facility_png(name="facility", glitch=0):
     """damaged recording: a research facility outside the city (green, noisy)"""
-    p, ok = cache("%s_%d" % (name, glitch))
+    p, ok = cache("fac3_%s_%d" % (name, glitch))
     if ok:
         return p
     w, h = 1024, 768
+    base = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "..", "assets", "gen", "facility_%d.png" % (glitch % 3 if glitch < 100 else 0))
+    if glitch < 100 and os.path.exists(base):  # rendered 3D research complex (facility3d.py), aged like an old tape
+        im = Image.open(base).convert("RGB").resize((w, h))
+        im = Image.blend(im, Image.new("RGB", (w, h), (40, 90, 60)), 0.22)
+        d = ImageDraw.Draw(im)
+        d.rectangle([0, 0, w, 70], fill=(0, 0, 0))
+        d.text((30, 14), "REC 0417  FACILITY A - RESEARCH COMPLEX", font=F(36), fill=(220, 255, 220))
+        rnd = random.Random(glitch)
+        for _ in range(3 + glitch % 4):
+            y = rnd.randint(70, h - 30)
+            hh = rnd.randint(4, 22)
+            band = im.crop((0, y, w, y + hh))
+            im.paste(band, (rnd.randint(-40, 40), y))
+        im = Image.blend(im, Image.effect_noise((w, h), 60).convert("RGB"), 0.12)
+        im = crt(im)
+        im.save(p)
+        return p
     im = Image.new("RGB", (w, h))
     d = ImageDraw.Draw(im)
     for y in range(h):

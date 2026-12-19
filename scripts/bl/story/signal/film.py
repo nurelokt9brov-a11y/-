@@ -664,10 +664,14 @@ def lab_set():
         W.box("lj%d" % i, (rnd.uniform(0.3, 0.8),) * 2 + (rnd.uniform(0.2, 0.6),), (rnd.uniform(-1.2, 1.2) if i < 5 else rnd.uniform(-6, 6), rnd.uniform(2, 40), 0.2), dust,
               rot=(0, 0, rnd.uniform(0, 3)))
     # old photographs pinned on the corridor wall and the room wall
-    for i in range(9):
+    frame_m = W.pbr("lframe", "#1c1a18", rough=0.5, metal=0.3, scale=3)
+    for i in range(9):  # big framed prints, each under its own small lamp, so they read on a phone
         img = SC.facility_png("ph%d" % i, i) if i % 3 else SC.family_photo()
-        W.panel("photo%d" % i, 0.32, 0.24, (-1.54, 6 + i * 1.6, 1.5 + 0.1 * math.sin(i)), W.emis("phm%d" % i, "#ffffff", 0.5, img=img), face="+X",
-                rot_z=rnd.uniform(-0.1, 0.1))
+        y, z, rz = 6 + i * 1.6, 1.55 + 0.06 * math.sin(i), rnd.uniform(-0.04, 0.04)
+        W.box("phfr%d" % i, (0.03, 0.98, 0.76), (-1.535, y, z), frame_m, rot=(rz, 0, 0))
+        W.panel("photo%d" % i, 0.9, 0.68, (-1.515, y, z), W.emis("phm%d" % i, "#ffffff", 1.1, img=img), face="+X", rot_z=rz)
+        W.box("phlamp%d" % i, (0.12, 0.5, 0.05), (-1.45, y, z + 0.55), W.emis("phlm%d" % i, "#ffe2b8", 3))
+        W.light("SPOT", (-1.2, y, z + 0.75), 18, (1.0, 0.86, 0.66), 0.1, target=(-1.55, y, z - 0.1)).data.spot_size = math.radians(70)
     # central computer + hologram projector
     W.box("console", (2.4, 0.9, 1.0), (0, 36.2, 0.5), dk, bevel=0.02)
     W.panel("cscr", 1.4, 0.8, (0, 35.74, 1.45), W.emis("cscr", "#88ccff", 1.6, img=SC.plain((5, 8, 12), "dark")))
@@ -675,6 +679,10 @@ def lab_set():
     W.cyl("projector", 0.6, 0.12, (0, 33.3, 0.06), dk, verts=32)
     W.cyl("projglow", 0.45, 0.02, (0, 33.3, 0.13), W.emis("projm", "#7fd0ff", 0.0), verts=32)
     G["holo"] = W.panel("holo", 2.6, 2.6, (0, 33.3, 1.75), holo_mat("holom", SC.plain((0, 0, 0), "black")))
+    if not os.environ.get("NOSCI"):
+        import scientist
+        G["sci"] = scientist.Scientist()
+        G["sci"].show(False)
     W.light("POINT", (0, 32.6, 1.7), 0.0, (0.45, 0.75, 1.0), 0.8).name = "hololight"
     W.light("POINT", (0, 30, 2.8), 6, (0.6, 0.7, 0.9), 1.0)
     for i, (x, y) in enumerate(((-5, 27), (5, 30), (-4, 38), (4.5, 39))):  # emergency lights in the room
@@ -711,8 +719,17 @@ def lab_update(t, ex):
     for n in bpy.data.materials["holom"].node_tree.nodes:
         if n.type == "EMISSION":
             n.inputs[1].default_value = 2.2 * hv * (0.92 + 0.08 * math.sin(t * 31))
-    if "holoimg" in ex:
-        set_image("holom", ex["holoimg"])
+    sci = G.get("sci")
+    if sci and ex.get("holokey") == "sci":
+        sci.show(hv > 0.01)
+        sci.update(t, hv)
+        h.hide_render = True  # the 3D figure replaces the flat picture
+    else:
+        if sci:
+            sci.show(False)
+        h.hide_render = False
+        if "holoimg" in ex:
+            set_image("holom", ex["holoimg"])
     set_image("cscr", ex.get("cscr", SC.term(["PLAYING: REC 01"], "holo1", fg=(140, 200, 255), bg=(4, 8, 18), font=56)))
     set_emit("cscr", ex.get("cscr_on", 1.6))
 
@@ -1381,7 +1398,11 @@ def frame(sh, t, ch, hero, set_tint, cam, set_name):
         if isinstance(hv, tuple):
             e2["holo"] = lerp(hv[0], hv[1], ease(span(tl, 0.2, 1.4)))
         if "holoimg" in ex:
-            e2["holoimg"] = holo_img(ex["holoimg"], tl, t)
+            e2["holokey"] = ex["holoimg"]
+            if ex["holoimg"] != "sci" or not G.get("sci"):
+                e2["holoimg"] = holo_img(ex["holoimg"], tl, t)
+            else:
+                del e2["holoimg"]
         cs = ex.get("cscr")
         if cs == "boot":
             e2["cscr"] = SC.term(["CENTRAL COMPUTER", "BOOTING..."] + (["MEMORY OK", "HOLO MODULE OK"] if tl > 0.9 else []), "boot%d" % (tl > 0.9),
