@@ -89,7 +89,7 @@ const MATS = new WeakMap<object, any>();
 
 export const Drawn: React.FC<{ look: DLook; pose?: DPose; position?: [number, number, number]; rotationY?: number; scale?: number; rHand?: React.ReactNode; lHand?: React.ReactNode }> = ({ look, pose = {}, position, rotationY = 0, scale = 1, rHand, lHand }) => {
   const g = geo();
-  let M = MATS.get(look); if (!M) { M = { coat: toon(look.coat), trim: toon(look.trim ?? "#f2b630"), head: toon("#ffffff", 0.7), legs: new THREE.MeshBasicMaterial({ color: look.legs ?? "#2c2a48" }), hat: toon(look.hatColor ?? "#1d1a24", 0.2), tie: toon(look.tie ?? "#c8323c"), stache: toon("#1d1a24", 0.1) }; MATS.set(look, M); }
+  let M = MATS.get(look); if (!M) { M = { coat: toon(look.coat), trim: toon(look.trim ?? "#f2b630"), head: toon("#e9e9e9", 0.22), legs: new THREE.MeshBasicMaterial({ color: look.legs ?? "#2c2a48" }), hat: toon(look.hatColor ?? "#1d1a24", 0.2), tie: toon(look.tie ?? "#c8323c"), stache: toon("#1d1a24", 0.1) }; MATS.set(look, M); }
   const P: Required<DPose> = { y: 0, lean: 0, twist: 0, headX: 0, headY: 0, headZ: 0, lSh: [0.15, 0.32], rSh: [0.15, -0.32], lEl: 0.25, rEl: 0.25, lHip: 0, rHip: 0, lKn: 0, rKn: 0, face: "smirk", mouth: 0, blink: 0, look: 0, hatLift: 0, ...pose } as any;
   const fm = faceMat(P.face, Math.round(P.mouth * 5) / 5, P.blink, Math.round(P.look * 5) / 5);
   const Arm = ({ sd }: { sd: 1 | -1 }) => { // sd 1 = character's right (screen left in front view, x<0)
