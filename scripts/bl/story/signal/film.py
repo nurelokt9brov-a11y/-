@@ -462,7 +462,7 @@ def green_set():
     W.box("owL", (1200, 40, 260), (-602.5, -80, 130), wallm)
     W.box("owR", (1200, 40, 260), (602.5, -80, 130), wallm)
     W.box("owT", (5, 40, 255.5), (0, -80, 132.25), wallm)
-    W.box("odark", (5, 1, 4.5), (0, -99, 2.25), W.emis("odarkm", "#020202", 1))
+    W.box("odark", (5, 1, 4.5), (0, -99, 2.25), W.emis("odarkm", "#2a2c30", 1))
     red = bpy.data.materials.get("warnout") or W.emis("warnout", "#ff2a1a", 40)
     for i in range(-30, 31):
         W.box("owl%d" % i, (2, 2, 2), (i * 40, -62, 262), red)

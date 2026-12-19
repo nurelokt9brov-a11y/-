@@ -143,7 +143,7 @@ def proto_size(aid):
 
 def retexture(th, river_x):
     """swap the flat procedural materials of the green world for scanned textures"""
-    grass = tex_mat("grass_t", "leafy_grass", size=2.5, tint=(0.7, 0.8, 0.6, 1), bump=0.6, macro=0.35)
+    grass = tex_mat("grass_t", "leafy_grass", size=3.5, tint=(0.8, 1.0, 0.62, 1), bump=0.6, macro=0.5)
     ter = bpy.data.objects["terrain"]
     ter.data.materials.clear()
     ter.data.materials.append(grass)
