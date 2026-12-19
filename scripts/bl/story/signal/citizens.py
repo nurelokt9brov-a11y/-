@@ -218,7 +218,7 @@ def set_ink(on):
     W.ink_exclude()
 
 
-def cull(cam_obj, maxd=90.0):
+def cull(cam_obj, maxd=140.0):
     """hide crowd members behind the camera or far away (EEVEE on CPU pays for every vertex)"""
     import mathutils
     from bpy_extras.object_utils import world_to_camera_view
@@ -226,6 +226,7 @@ def cull(cam_obj, maxd=90.0):
     col = bpy.data.collections.get("crowd")
     if col is None:
         return
+    bpy.context.view_layer.update()  # rigs and camera were just moved this frame
     cp = cam_obj.matrix_world.translation
     for o in col.objects:
         if o.type != "ARMATURE":

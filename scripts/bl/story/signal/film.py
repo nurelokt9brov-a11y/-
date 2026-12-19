@@ -198,14 +198,15 @@ def city_set():
     W.box("s4back", (30.6, 1.0, 17.5), (-1, 161, 55), bpy.data.materials["scrframe"])
     W.panel("scr4", 30, 16.9, (-1, 160.4, 55), W.emis("scr4", "#ffffff", 1.6, img=gov))
     # the gate in the wall (opens in the final) + daylight behind it
-    W.panel("gatelight", 38, 48, (0, 309.8, 24), W.emis("gatelight", "#fff1d6", 25))
-    W.box("gate", (40, 1.5, 50), (0, 308.9, 25), W.pbr("gatem", "#3e4045", "#2c2e32", rough=0.6, metal=0.7, scale=0.5, bump=0.3))
+    import gateset
+    G["gate"] = gateset.build()
     W.light("SUN", (0, 0, 60), 0.0, (1.0, 0.95, 0.85), rot=(R(40), 0, R(200))).name = "daysun"
     if os.environ.get("OLDCROWD"):
         G["crowd"] = crowd(150, avoid=(1.0, 0, 30))
     else:
         import citizens
         G["crowd"] = citizens.build_crowd(int(os.environ.get("NCROWD", "110")), avoid=(1.0, 0, 30))
+        G["crowd_tint"] = W.tint_hero(bpy.data.collections["crowd"])
     G["lamps"] = [o for o in bpy.data.objects if o.type == "LIGHT" and o.data.type in ("POINT", "SPOT")]
 
 
@@ -1396,6 +1397,8 @@ def frame(sh, t, ch, hero, set_tint, cam, set_name):
         bpy.data.objects["radioglow"].data.energy = 6.0 * (dial - 0.4)
     elif set_name == "city":
         city_tod(ex.get("tod", "day"))
+        if G.get("crowd_tint"):  # the crowd is cel-shaded like the hero: scene light colours it the same way
+            G["crowd_tint"](DAY if ex.get("tod", "day") == "day" else (0.5, 0.55, 0.75))
         cm = ex.get("crowd", "walk")
         if cm == "walk":
             crowd_update(t, "walk")
@@ -1409,8 +1412,8 @@ def frame(sh, t, ch, hero, set_tint, cam, set_name):
             set_image(m, img)
             set_emit(m, 1.6)
         gt = ex.get("gate")
-        gz = 25 + (48 * ease(span(tl, *gt)) if gt else 0)
-        bpy.data.objects["gate"].location.z = gz
+        import gateset
+        gateset.update(G["gate"], ease(span(tl, *gt)) if gt else 0.0, t)
     elif set_name == "tunnel":
         op = ease(span(tl, 0.4, 2.6)) if ex.get("door") else 0.0
         bpy.data.objects["tdoor"].location.z = 1.7 + 3.5 * op
