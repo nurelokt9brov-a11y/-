@@ -12,7 +12,7 @@ import hero3 as H  # noqa: E402
 import test_frames as TF  # noqa: E402
 import screens as SC  # noqa: E402
 import bpy, bmesh  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Vector, Matrix  # noqa: E402
 from demo import ease, back, span, lerp, clamp  # noqa: E402
 
 R = math.radians
@@ -248,7 +248,12 @@ def crowd_update2(t, mode="walk", gather=None):
             ph = c["ph"] + t * c["sp"] / WALK_V * (2 * math.pi / WALK_T)
             r.location = (c["x"], y, 0)
             r.rotation_euler = (0, 0, R(180 if c["dir"] > 0 else 0))
-            __import__("human").pose(r, **walk_pose(ph, 0.85))
+            if MOCAP:
+                ps = mocap_walk(ph, 1.0)
+                r.location = Vector(r.location) + Matrix.Rotation(r.rotation_euler.z, 3, "Z") @ ps["_off"]
+                apply_pose(r, ps)
+            else:
+                __import__("human").pose(r, **walk_pose(ph, 0.85))
         else:
             if mode == "walk":  # a few people stand and chat on the avenue
                 r.location = (c["x"], c["y"], 0)
@@ -263,7 +268,7 @@ def crowd_update2(t, mode="walk", gather=None):
             sw = math.sin(t * 0.8 + c["ph"])
             d["spine03"] = (2, 1.5 * sw, 0)
             d["head"] = (4 if mode != "walk" else 0, 0, 6 * math.sin(t * 0.5 + c["ph"] * 2))
-            __import__("human").pose(r, **d)
+            apply_pose(r, d)
 
 
 def tunnel_set():
@@ -737,6 +742,60 @@ def walk_pose(ph, a=1.0):
 
 WALK_T = 1.05
 WALK_V = 1.15
+MOCAP = None
+_mc = os.environ.get("MOCAP_WALK", os.path.join(ROOT, "assets", "mocap", "out", "walk_07_01.json"))
+if os.path.exists(_mc) and not os.environ.get("NOMOCAP"):
+    import json as _json
+    from mathutils import Quaternion
+    MOCAP = _json.load(open(_mc))
+    MOCAP["Q"] = [{k: Quaternion(v) for k, v in fr["q"].items()} for fr in MOCAP["frames"]]
+    MOCAP["O"] = [Vector(fr["off"]) for fr in MOCAP["frames"]]
+    _ts = float(os.environ.get("MOCAP_TSCALE", "1.12"))  # a touch calmer than the captured stride
+    WALK_T = MOCAP["cycle_t"] * _ts
+    WALK_V = MOCAP["speed"] / _ts
+
+
+def _euler_q(e):
+    from mathutils import Euler
+    return Euler(tuple(math.radians(x) for x in e), "XYZ").to_quaternion()
+
+
+def mocap_walk(ph, a=1.0):
+    """captured walk cycle at phase ph (radians), blended toward the relaxed stance by (1-a)"""
+    Q, O = MOCAP["Q"], MOCAP["O"]
+    n = len(Q) - 1  # last frame == first step of next cycle
+    u = (ph / (2 * math.pi)) % 1.0 * n
+    i = int(u)
+    f = u - i
+    j = (i + 1) % n if i + 1 >= n else i + 1
+    rel = {k.replace("__", "."): _euler_q(v) for k, v in H.relaxed(34, -38).items()}
+    pose = {}
+    for k in set(Q[i]) | set(rel):
+        if k in Q[i]:
+            q = Q[i][k].slerp(Q[j][k], f)
+            if a < 1.0:
+                q = rel.get(k, Quaternion()).slerp(q, a)
+        else:
+            q = rel[k]
+        pose[k] = q
+    off = O[i].lerp(O[j], f) * a
+    pose["_off"] = off
+    return pose
+
+
+def apply_pose(rig, pose):
+    """pose values: Quaternion or (x, y, z) degrees; keys 'name' or 'name__L'"""
+    from mathutils import Quaternion
+    for pb in rig.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = (1, 0, 0, 0)
+    for n, v in pose.items():
+        if n.startswith("_"):
+            continue
+        pb = rig.pose.bones.get(n.replace("__", "."))
+        if pb is None:
+            continue
+        pb.rotation_quaternion = v if isinstance(v, Quaternion) else _euler_q(v)
 
 
 def hero_at(sh, t, tl):
@@ -765,8 +824,11 @@ def hero_at(sh, t, tl):
             dist += WALK_V * aa * tl / n
             ph += (0.35 + 0.65 * aa) * tl / n * 2 * math.pi / WALK_T
         pos = pos + fd * dist
-        pose = walk_pose(ph + hs.get("ph", 0), a)
-        pose["spine03"] = (pose["spine03"][0] + 1.2 * br, pose["spine03"][1], 0)
+        if MOCAP:
+            pose = mocap_walk(ph + hs.get("ph", 0), a)
+        else:
+            pose = walk_pose(ph + hs.get("ph", 0), a)
+            pose["spine03"] = (pose["spine03"][0] + 1.2 * br, pose["spine03"][1], 0)
     else:
         pose = H.relaxed(34, -38)
         pose.update({"upperleg01__L": (-6, 0, 4), "lowerleg01__L": (14, 0, 0), "spine05": (0, 0, 2.5 + sway),
@@ -1212,7 +1274,9 @@ def frame(sh, t, ch, hero, set_tint, cam, set_name):
                 pos.z = th(pos.x, pos.y) + 0.02
             hero.rig.location = pos
             hero.rig.rotation_euler = (0, 0, R(yaw))
-            hero.pose(**pose)
+            if "_off" in pose:
+                hero.rig.location = pos + Matrix.Rotation(R(yaw), 3, "Z") @ pose["_off"]
+            apply_pose(hero.rig, pose)
             hero.face(**face)
             set_tint(tint)
             for o in G["hero_objs"]:
