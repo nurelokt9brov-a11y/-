@@ -95,7 +95,7 @@ def recipes():
         r["foot." + s] = (("ankle" + s, "toe" + s), hip)
         r["upperarm01." + s] = (("sh" + s, "elbow" + s), sh)
         r["lowerarm01." + s] = (("elbow" + s, "wrist" + s), sh)
-        r["wrist." + s] = (("wrist" + s, "hand" + s), sh)
+        pass  # wrists stay relaxed (captured hand ends read as flexed, spread hands)
     return r
 
 
