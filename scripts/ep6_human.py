@@ -37,11 +37,12 @@ KAI = dict(
     hair="hair/short02/short02",
     brows="eyebrows/eyebrow001/eyebrow001",
     lashes="eyelashes/eyelashes01/eyelashes01",
-    clothes=["clothes/male_casualsuit06/male_casualsuit06", "clothes/shoes06/shoes06"],
-    shirt=(0.16, 0.36, 0.78),
+    clothes=["clothes/male_casualsuit06/male_casualsuit06", "clothes/shoes04/shoes04"],
+    shirt=(0.40, 0.52, 0.66),
+    pants=(0.09, 0.09, 0.10),
     hair_tint=(0.42, 0.27, 0.16),
-    arms_down=36,
-    legs_in=6,
+    arms_down=41,
+    legs_in=1.5,
 )
 
 
@@ -303,7 +304,7 @@ def pose(arm, rec):
 
 
 # ---------------- textures ----------------
-def shirt_texture(src, color, dst):
+def shirt_texture(src, color, dst, pants=None):
     from PIL import Image, ImageFilter
 
     im = np.asarray(Image.open(src).convert("RGB")).astype(np.float32) / 255
@@ -317,6 +318,11 @@ def shirt_texture(src, color, dst):
     base = np.where(logo, np.median(lum[~logo]), lum)
     base = np.asarray(Image.fromarray((base * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5))) / 255
     im[: int(h * 0.43)] = base[..., None] * np.array(color)[None, None] * 1.1
+    if pants:
+        low = im[int(h * 0.43):]
+        lum = low.mean(2)
+        lum = 0.6 * lum + 0.4 * np.median(lum)  # flatten the stone-wash fades
+        im[int(h * 0.43):] = lum[..., None] * np.array(pants)[None, None] * 2.2
     Image.fromarray((np.clip(im, 0, 1) * 255).astype(np.uint8)).save(dst)
     return dst
 
@@ -366,7 +372,7 @@ def build(rec, workdir):
             make_mesh(nm, pv, pvt, pf, mat, subsurf=0, weights=wts)
         else:
             if "casualsuit" in nm and rec.get("shirt"):
-                img = shirt_texture(img, rec["shirt"], os.path.join(workdir, nm + "_kai.png"))
+                img = shirt_texture(img, rec["shirt"], os.path.join(workdir, nm + "_kai.png"), rec.get("pants"))
             mat = tex_mat(nm, img, rough=0.85, normal=normal, spec=0.15)
             make_mesh(nm, pv, pvt, pf, mat, subsurf=1, weights=wts)
     pose(arm, rec)
@@ -386,10 +392,20 @@ def stage(foot, top):
     sc.view_settings.look = "AgX - Base Contrast"
     w = bpy.data.worlds.new("w")
     w.use_nodes = True
-    w.node_tree.nodes["Background"].inputs[0].default_value = (0.75, 0.85, 0.95, 1)
-    w.node_tree.nodes["Background"].inputs[1].default_value = 0.7
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.38, 0.62, 0.88, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 1.0
     sc.world = w
     H = top - foot
+    # floor like their studio: light blue, catches a soft shadow
+    bpy.ops.mesh.primitive_plane_add(size=60 * H, location=(0, 0, foot))
+    fl = bpy.context.active_object
+    fm = bpy.data.materials.new("floor")
+    fm.use_nodes = True
+    fb = fm.node_tree.nodes["Principled BSDF"]
+    fb.inputs["Base Color"].default_value = (0.42, 0.66, 0.92, 1)
+    fb.inputs["Roughness"].default_value = 0.9
+    fl.data.materials.append(fm)
+    fl.is_shadow_catcher = True
     tgt = bpy.data.objects.new("tgt", None)
     tgt.location = (0, 0, foot + H * 0.55)
     sc.collection.objects.link(tgt)
@@ -405,7 +421,7 @@ def stage(foot, top):
         ob.constraints.new("TRACK_TO").target = tgt
         return ob
 
-    light("key", (-0.6 * H, -1.0 * H, foot + 1.3 * H), 380 * H, 0.6 * H, (1, 0.96, 0.9))
+    light("key", (-1.3 * H, -0.7 * H, foot + 1.0 * H), 460 * H, 0.2 * H, (1, 0.96, 0.9))
     light("fill", (0.8 * H, -0.9 * H, foot + 0.9 * H), 150 * H, 0.8 * H, (0.85, 0.92, 1))
     light("rim", (0.3 * H, 0.9 * H, foot + 1.4 * H), 260 * H, 0.5 * H)
     cd = bpy.data.cameras.new("cam")
@@ -445,7 +461,7 @@ def backdrop(png):
     im = Image.open(png).convert("RGBA")
     w, h = im.size
     y = np.linspace(0, 1, h)[:, None, None]
-    c0, c1 = np.array([168, 210, 240]), np.array([120, 176, 226])
+    c0, c1 = np.array([112, 172, 220]), np.array([150, 208, 245])
     bg = (c0 * (1 - y) + c1 * y).repeat(w, 1).astype(np.uint8)
     out = Image.fromarray(bg, "RGB").convert("RGBA")
     out.alpha_composite(im)
