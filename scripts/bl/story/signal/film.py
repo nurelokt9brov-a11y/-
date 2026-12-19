@@ -683,6 +683,9 @@ def lab_set():
         import scientist
         G["sci"] = scientist.Scientist()
         G["sci"].show(False)
+    if not os.environ.get("NOHCITY"):
+        import holocity
+        G["hcity"] = holocity.HoloCity(label_mat=holo_mat("hclabel", SC.plain((0, 0, 0), "black")))
     W.light("POINT", (0, 32.6, 1.7), 0.0, (0.45, 0.75, 1.0), 0.8).name = "hololight"
     W.light("POINT", (0, 30, 2.8), 6, (0.6, 0.7, 0.9), 1.0)
     for i, (x, y) in enumerate(((-5, 27), (5, 30), (-4, 38), (4.5, 39))):  # emergency lights in the room
@@ -720,7 +723,14 @@ def lab_update(t, ex):
         if n.type == "EMISSION":
             n.inputs[1].default_value = 2.2 * hv * (0.92 + 0.08 * math.sin(t * 31))
     sci = G.get("sci")
-    if sci and ex.get("holokey") == "sci":
+    hc = G.get("hcity")
+    if hc:
+        hc.update(ex.get("holokey"), ex.get("_tl", 0.0), t, hv, set_image)
+    if hc and ex.get("holokey") in ("city_past", "wall_build", "isolate"):
+        h.hide_render = True
+        if sci:
+            sci.show(False)
+    elif sci and ex.get("holokey") == "sci":
         sci.show(hv > 0.01)
         sci.update(t, hv)
         h.hide_render = True  # the 3D figure replaces the flat picture
@@ -1399,7 +1409,8 @@ def frame(sh, t, ch, hero, set_tint, cam, set_name):
             e2["holo"] = lerp(hv[0], hv[1], ease(span(tl, 0.2, 1.4)))
         if "holoimg" in ex:
             e2["holokey"] = ex["holoimg"]
-            if ex["holoimg"] != "sci" or not G.get("sci"):
+            e2["_tl"] = tl
+            if ex["holoimg"] not in ("sci", "city_past", "wall_build", "isolate"):
                 e2["holoimg"] = holo_img(ex["holoimg"], tl, t)
             else:
                 del e2["holoimg"]

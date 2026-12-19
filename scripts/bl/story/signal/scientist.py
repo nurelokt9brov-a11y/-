@@ -38,7 +38,7 @@ def _face(mouth=0.0, blink=0.0, brows="calm"):
     return path
 
 
-def holo_mat(name, img=None, k=1.0):
+def holo_mat(name, img=None, k=1.0, lo=0.38, hi=1.6):
     """translucent blue projection: fresnel-bright edges, moving scanlines, optional texture lines"""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -79,8 +79,8 @@ def holo_mat(name, img=None, k=1.0):
     nt.links.new(sn.outputs[0], sl.inputs["Value"])
     # brightness = (0.35 + 1.1 * facing-edge) * scan * texture
     fr = N("ShaderNodeMapRange")
-    fr.inputs["To Min"].default_value = 0.38
-    fr.inputs["To Max"].default_value = 1.6
+    fr.inputs["To Min"].default_value = lo
+    fr.inputs["To Max"].default_value = hi
     nt.links.new(lw.outputs["Facing"], fr.inputs["Value"])
     b = N("ShaderNodeMath")
     b.operation = "MULTIPLY"
