@@ -368,14 +368,14 @@ def build(rec, workdir):
         normal = os.path.join(d, nm + "_normal.png")
         if rel.startswith(("hair", "eyebrows", "eyelashes")):
             tint = rec["hair_tint"] if rel.startswith("hair") else None
-            mat = tex_mat(nm, img, rough=0.5, alpha=True, normal=normal, tint=tint, spec=0.3)
+            mat = tex_mat(nm, img, rough=0.75, alpha=True, normal=normal, tint=tint, spec=0.15)
             make_mesh(nm, pv, pvt, pf, mat, subsurf=0, weights=wts)
         else:
             if "casualsuit" in nm and rec.get("shirt"):
                 img = shirt_texture(img, rec["shirt"], os.path.join(workdir, nm + "_kai.png"), rec.get("pants"))
             mat = tex_mat(nm, img, rough=0.85, normal=normal, spec=0.15)
             make_mesh(nm, pv, pvt, pf, mat, subsurf=1, weights=wts)
-    pose(arm, rec)
+    (rec.get("pose_fn") or pose)(arm, rec)
     bpy.context.view_layer.update()
     ys = shaped[:, 1]
     return float(ys[[i for f in body_faces for i in f[0]]].min()), float(ys.max())
