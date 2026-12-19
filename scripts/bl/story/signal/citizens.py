@@ -143,10 +143,17 @@ def instance(tpl, col, name):
 
 
 def build_crowd(n, avoid=None, seed=3, n_tpl=8):
-    hero_col = bpy.data.collections["hero"]  # ink + scene tint, like the hero
     col = bpy.data.collections.new("crowd")
-    hero_col.children.link(col)
+    hull = os.environ.get("CROWDINK", "hull") == "hull"
+    if hull:  # inverted-hull ink: far cheaper than Freestyle on 100+ bodies
+        bpy.context.scene.collection.children.link(col)
+    else:
+        bpy.data.collections["hero"].children.link(col)
     tpls = [template(i, SPECS[i % len(SPECS)], col) for i in range(n_tpl)]
+    if hull:
+        for tp in tpls:
+            for o in tp["meshes"]:
+                H.outline(o, 0.012 if o is tp["h"].head else 0.008)
     rnd = random.Random(seed)
     out = []
     for k, tp in enumerate(tpls):
