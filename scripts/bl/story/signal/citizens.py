@@ -144,7 +144,7 @@ def instance(tpl, col, name):
 
 def build_crowd(n, avoid=None, seed=3, n_tpl=8):
     col = bpy.data.collections.new("crowd")
-    hull = os.environ.get("CROWDINK", "hull") == "hull"
+    hull = os.environ.get("CROWDINK", "fs") == "hull"
     if hull:  # inverted-hull ink: far cheaper than Freestyle on 100+ bodies
         bpy.context.scene.collection.children.link(col)
     else:
@@ -171,3 +171,19 @@ def _member(rig, rnd, avoid, i):
         x += 1.8 if x > avoid[0] else -1.8
     return dict(rig=rig, x=x, y=y, dir=rnd.choice((-1, 1)), sp=rnd.uniform(0.95, 1.45), ph=rnd.uniform(0, 6.28),
                 face=rnd.uniform(-25, 25), idle=rnd.random() < 0.12, sc=rnd.uniform(0.94, 1.06))
+
+
+def set_ink(on):
+    """Freestyle ink on the crowd only when the camera is close enough for lines to read"""
+    col = bpy.data.collections.get("crowd")
+    hero_col = bpy.data.collections["hero"]
+    if col is None or os.environ.get("CROWDINK", "fs") == "hull":
+        return
+    sc = bpy.context.scene
+    inside = col.name in hero_col.children
+    if on and not inside:
+        sc.collection.children.unlink(col)
+        hero_col.children.link(col)
+    elif not on and inside:
+        hero_col.children.unlink(col)
+        sc.collection.children.link(col)

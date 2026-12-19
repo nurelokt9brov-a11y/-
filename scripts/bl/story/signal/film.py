@@ -1393,6 +1393,9 @@ def main():
         t0 = time.time()
         frame(sh, f / FPS, ch, hero, set_tint, cam, set_name)
         sc.render.filepath = path
+        if set_name == "city" and "crowd" in bpy.data.collections:
+            import citizens
+            citizens.set_ink(sc.camera.matrix_world.translation.z < 6.0)
         bpy.ops.render.render(write_still=True)
         print("FRAME", ch, f, sh["id"], round(time.time() - t0, 1), flush=True)
 
