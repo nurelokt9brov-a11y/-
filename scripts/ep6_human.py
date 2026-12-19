@@ -373,7 +373,7 @@ def build(rec, workdir):
         else:
             if "casualsuit" in nm and rec.get("shirt"):
                 img = shirt_texture(img, rec["shirt"], os.path.join(workdir, nm + "_kai.png"), rec.get("pants"))
-            mat = tex_mat(nm, img, rough=0.85, normal=normal, spec=0.15)
+            mat = tex_mat(nm, img, rough=0.85, normal=normal, spec=0.15, tint=rec.get("cloth_tint", {}).get(nm))
             make_mesh(nm, pv, pvt, pf, mat, subsurf=1, weights=wts)
     (rec.get("pose_fn") or pose)(arm, rec)
     bpy.context.view_layer.update()
