@@ -1396,6 +1396,7 @@ def main():
         if set_name == "city" and "crowd" in bpy.data.collections:
             import citizens
             citizens.set_ink(sc.camera.matrix_world.translation.z < 6.0)
+            citizens.cull(sc.camera)
         bpy.ops.render.render(write_still=True)
         print("FRAME", ch, f, sh["id"], round(time.time() - t0, 1), flush=True)
 

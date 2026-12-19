@@ -106,7 +106,35 @@ def template(i, sp, col):
             c.objects.unlink(o)
         col.objects.link(o)
     meshes = [o for o in new if o.type == "MESH"]
+    ratio = float(os.environ.get("CROWD_DECIM", "0.2"))
+    for o in meshes:
+        if o is h.head or o is h.neck or len(o.data.vertices) < 3000:
+            continue
+        _decimate(o, ratio)
+    for o in (h.head,):  # 64x32 sphere is overkill for a crowd head
+        _decimate(o, 0.35)
     return dict(rig=h.rig, meshes=meshes, h=h)
+
+
+def _decimate(o, ratio):
+    """bake shape keys + subsurf-free mesh down to a fraction of its faces; weights survive the collapse"""
+    vl = bpy.context.view_layer
+    for x in vl.objects:
+        x.select_set(False)
+    vl.objects.active = o
+    o.select_set(True)
+    if o.data.shape_keys:
+        bpy.ops.object.shape_key_remove(all=True, apply_mix=True)
+    for m in list(o.modifiers):
+        if m.type in ("SUBSURF", "MULTIRES"):
+            o.modifiers.remove(m)
+    d = o.modifiers.new("dec", "DECIMATE")
+    d.ratio = ratio
+    while o.modifiers[0] != d:
+        bpy.ops.object.modifier_move_up(modifier=d.name)
+    n0 = len(o.data.vertices)
+    bpy.ops.object.modifier_apply(modifier=d.name)
+    print("DECIM", o.name, n0, len(o.data.vertices))
 
 
 def _shade(hx):
@@ -187,3 +215,22 @@ def set_ink(on):
     elif not on and inside:
         hero_col.children.unlink(col)
         sc.collection.children.link(col)
+
+
+def cull(cam_obj, maxd=90.0):
+    """hide crowd members behind the camera or far away (EEVEE on CPU pays for every vertex)"""
+    import mathutils
+    from bpy_extras.object_utils import world_to_camera_view
+    sc = bpy.context.scene
+    col = bpy.data.collections.get("crowd")
+    if col is None:
+        return
+    cp = cam_obj.matrix_world.translation
+    for o in col.objects:
+        if o.type != "ARMATURE":
+            continue
+        p = o.matrix_world.translation + mathutils.Vector((0, 0, 1.0))
+        v = world_to_camera_view(sc, cam_obj, p)
+        vis = v.z > -1.0 and -0.25 < v.x < 1.25 and -0.6 < v.y < 1.6 and (p - cp).length < maxd
+        for c in o.children_recursive:
+            c.hide_render = not vis
