@@ -82,3 +82,12 @@ for i, e in enumerate(FACES):
 out.append("</svg>")
 open("art/ep7/emotions.svg", "w").write("".join(out))
 print("ok")
+
+# ---- export drawing parts for the Remotion 2D video ----
+import json
+parts = {"head": HEAD, "eyes": {}, "mouth": {}, "stache": stache(), "hats": {k: hat(k, "HATCOL") for k in ("top", "bowler", "hair", "cap")}}
+for k, v in FACES.items():
+    a = v.split(MO); parts["eyes"][k] = a[0] + (a[2] if len(a) > 2 else ""); parts["mouth"][k] = a[1] if len(a) > 1 else ""
+parts["suit"] = SUIT; parts["btns"] = btns("TRIM"); parts["tie"] = tie("TIECOL")
+open("src/ep7/art2d.json", "w").write(json.dumps(parts))
+print("parts ok")
