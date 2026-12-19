@@ -125,6 +125,12 @@ def station_set():
     for i in range(3):
         W.cyl("reel%d" % i, 0.09, 0.025, (1.25 + i * 0.05, 0.9, 0.81 + i * 0.026), W.pbr("reel", "#2a2a2e", rough=0.4, metal=0.5))
     W.light("POINT", (0.75, 0.2, 2.6), 8, (0.7, 0.78, 1.0), 0.6)  # soft fill on the hero
+    # keyboard tray on the front of the rack (the hero types here)
+    W.box("kbtray", (0.62, 0.26, 0.025), (0.75, 0.865, 0.985), dark, bevel=0.004)
+    kb = SC.keyboard_png() if hasattr(SC, "keyboard_png") else None
+    W.box("kbd", (0.46, 0.16, 0.022), (0.75, 0.84, 1.008), W.pbr("kbcase", "#2c2e33", rough=0.6, scale=4), bevel=0.004)
+    if kb:
+        W.panel("kbkeys", 0.44, 0.14, (0.75, 0.84, 1.0195), W.emis("kbkeys", "#ffffff", 0.35, img=kb)).rotation_euler = (0, 0, 0)
 
 
 def crowd(n=150, seed=3, avoid=None):
@@ -829,6 +835,31 @@ def mocap_walk(ph, a=1.0):
     return pose
 
 
+def hand_ik(rig, targets):
+    """hands that really touch things: IK on the forearm chain toward world-space wrist targets
+    targets = {"R": ((x, y, z) wrist, (x, y, z) elbow pole), "L": ...}; sides not listed are FK"""
+    ik = G.setdefault("ik", {})
+    for sd in ("L", "R"):
+        key = (rig.name, sd)
+        if key not in ik:
+            tg = bpy.data.objects.new("ikt_%s" % sd, None)
+            pl = bpy.data.objects.new("ikp_%s" % sd, None)
+            for o in (tg, pl):
+                bpy.context.scene.collection.objects.link(o)
+            c = rig.pose.bones["lowerarm02.%s" % sd].constraints.new("IK")
+            c.target, c.pole_target = tg, pl
+            c.chain_count = 4
+            c.use_tail = True
+            c.pole_angle = math.radians(-90)
+            ik[key] = (c, tg, pl)
+        c, tg, pl = ik[key]
+        if sd in targets:
+            tg.location, pl.location = targets[sd][0], targets[sd][1]
+            c.influence = targets[sd][2] if len(targets[sd]) > 2 else 1.0
+        else:
+            c.influence = 0.0
+
+
 def apply_pose(rig, pose):
     """pose values: Quaternion or (x, y, z) degrees; keys 'name' or 'name__L'"""
     from mathutils import Quaternion
@@ -879,15 +910,22 @@ def hero_at(sh, t, tl):
         pose = H.relaxed(34, -38)
         pose.update({"upperleg01__L": (-6, 0, 4), "lowerleg01__L": (14, 0, 0), "spine05": (0, 0, 2.5 + sway),
                      "spine03": (5 + 1.2 * br, 0, -2), "spine01": (1 + 0.8 * br, 0, -1.5), "neck01": (4, 0, 0)})
-        if act == "work":
+        if act == "work":  # right hand on a knob of the top rack unit, turning it
             knob = math.sin(t * 5.0) * 4
-            pose.update({"upperarm01__R": (40, 0, 30), "lowerarm01__R": (25, 0, 8 + knob), "wrist__R": (-10, knob, 0)})
-        elif act == "type":
+            pose.update({"upperarm01__R": (40, 0, 30), "lowerarm01__R": (25, 0, 8 + knob), "wrist__R": (28, 0, 14 + 6 * knob)})
+            for i in (2, 3, 4, 5):
+                pose["finger%d-1__R" % i] = (30, 0, 0)
+                pose["finger%d-2__R" % i] = (40, 0, 0)
+            pose["_ik"] = {"R": (Vector((0.63, 0.83, 1.15)), Vector((1.35, 0.35, 0.7)))}
+        elif act == "type":  # both hands on the keyboard tray in front of the rack
+            ik = {}
             for sd, sg in (("L", -1), ("R", 1)):
-                k = math.sin(t * 11 + (0 if sd == "L" else 1.7)) * 3
+                k = max(0.0, math.sin(t * 11 + (0 if sd == "L" else 1.7)))
                 pose[f"upperarm01__{sd}"] = (42, 0, sg * 26)
-                pose[f"lowerarm01__{sd}"] = (30 + k, 0, sg * 10)
-                pose[f"wrist__{sd}"] = (-14 + k, 0, 0)
+                pose[f"lowerarm01__{sd}"] = (30, 0, sg * 10)
+                pose[f"wrist__{sd}"] = (-8, 0, sg * 6)
+                ik[sd] = (Vector((0.75 + sg * 0.11, 0.765, 1.05 + 0.012 * k)), Vector((0.75 + sg * 0.6, 0.35, 0.7)))
+            pose["_ik"] = ik
             pose["spine03"] = (9 + br, 0, 0)
         elif act == "reach":
             r = ease(span(tl, *hs.get("rt", (0.3, 1.2))))
@@ -941,7 +979,7 @@ CLIPS = {
 DUR = {"ch1": 64.4, "ch2": 46.3, "ch3": 55.6, "ch4": 62.3, "ch5": 56.6, "ch6": 48.0, "final": 80.0}
 
 # station positions
-ST_RACK = (0.75, 0.42, 0)
+ST_RACK = (0.75, 0.45, 0)
 ST_FACE = (0.62, 0.52, 0)
 COOL = (0.72, 0.75, 0.88)
 TERM = (0.74, 0.95, 0.8)
@@ -1323,6 +1361,7 @@ def frame(sh, t, ch, hero, set_tint, cam, set_name):
             if "_off" in pose:
                 hero.rig.location = pos + Matrix.Rotation(R(yaw), 3, "Z") @ pose["_off"]
             apply_pose(hero.rig, pose)
+            hand_ik(hero.rig, pose.get("_ik", {}))
             hero.face(**face)
             set_tint(tint)
             for o in G["hero_objs"]:
@@ -1428,6 +1467,9 @@ def frame(sh, t, ch, hero, set_tint, cam, set_name):
         lab_update(t, e2)
     if sh["cam"] is not None:
         pos, tgt, lens = cam_place(sh, tl, hp, fd, pz)
+        if os.environ.get("CAMDBG"):  # debug view: x,y,z,tx,ty,tz,lens
+            v = [float(x) for x in os.environ["CAMDBG"].split(",")]
+            pos, tgt, lens = Vector(v[:3]), Vector(v[3:6]), v[6]
         pos = pos + Vector((math.sin(t * 0.9) * 0.012, math.sin(t * 0.7 + 2) * 0.008, math.sin(t * 1.3 + 1) * 0.008)) * (6 if set_name in ("city", "green") else 1)
         cam.set(pos, tgt, lens=lens, fstop=4.0 if set_name in ("station", "lab") else 11, shake=0)
 

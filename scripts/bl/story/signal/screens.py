@@ -404,3 +404,23 @@ def still(path, name, holo=False):
     im = crt(im, glow=0.2)
     im.save(p)
     return p
+
+
+def keyboard_png():
+    """top view of an old keyboard: rows of pale keys on a dark case"""
+    p, ok = cache("keyboard")
+    if ok:
+        return p
+    w, h = 1024, 320
+    im = Image.new("RGB", (w, h), (30, 32, 36))
+    d = ImageDraw.Draw(im)
+    rows = [14, 14, 13, 12]
+    kw = (w - 40) / 14.5
+    for r, n in enumerate(rows):
+        off = 20 + r * kw * 0.25
+        for i in range(n):
+            x0 = off + i * kw
+            d.rounded_rectangle([x0 + 4, 16 + r * 66, x0 + kw - 4, 16 + r * 66 + 56], 8, fill=(196, 192, 182), outline=(90, 88, 84), width=3)
+    d.rounded_rectangle([w * 0.28, 16 + 4 * 66 - 6, w * 0.72, h - 8], 8, fill=(196, 192, 182), outline=(90, 88, 84), width=3)
+    im.save(p)
+    return p
