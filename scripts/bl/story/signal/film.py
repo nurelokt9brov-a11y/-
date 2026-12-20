@@ -1205,7 +1205,7 @@ def shots_for(ch):
         add(30.5, 33.0, "station", cam_abs((-1.4, 0.4, 1.4), (-1.6, 0.1, 1.5), (-2.45, -0.6, 1.9), (-2.45, -0.6, 1.9), 30), None, scope="voice", dial=1)
         add(33.0, 36.3, "city", cam_abs((-1, 28, 24), (-1, 32, 26), (-1, 46, 30), (-1, 46, 30), 35), None, tod="night", screens="noise_warn", crowd="walk")
         add(36.3, 38.9, "city", cam_abs((2.5, -2, 1.6), (2.5, 2, 1.8), (0, 60, 20), (0, 90, 30), 22), None, tod="night", screens="warn", crowd="walk")
-        add(38.9, 41.8, "city", cam_abs((-1, 30, 26), (-1, 36, 28), (-1, 46, 30), (-1, 46, 30), 35), None, tod="night", screens="warn", crowd="walk")
+        add(38.9, 41.8, "city", cam_abs((-1, 29, 26), (-1, 33, 27), (-1, 46, 30), (-1, 46, 30), 35), None, tod="night", screens="warn", crowd="walk")
         add(41.8, 44.8, "green", cam_rel(-2.2, -1.9, side=0.6, z=0.35, gz=0.0, lens=35, ahead=300),
             F(pos=(NT[0] - 0.5, NT[1] - 3.2, "P"), yaw=yaw_to(-NT[0], -NT[1]), act="stand", tint=DUSK), tod="dusk", lights=6, rings=1)
         add(44.8, 48.0, "green", cam_rel(0.95, 0.75, side=0.3, lens=48),
