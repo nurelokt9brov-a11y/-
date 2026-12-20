@@ -6,7 +6,7 @@ import { ThreeCanvas } from "@remotion/three";
 import * as THREE from "three";
 import { EffectComposer, N8AO, DepthOfField, Vignette, Noise, HueSaturation, BrightnessContrast } from "@react-three/postprocessing";
 import { Cam, Env, std } from "../ep3/three/Scene2";
-import { tex, Sky } from "../ep7/Sets7";
+import { tex, Sky, Hotel } from "../ep7/Sets7";
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const rnd = (s: number) => { let a = s; return () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; };
@@ -42,14 +42,14 @@ const Liberty: React.FC<{ p: [number, number, number]; s?: number; ry?: number }
       <mesh material={M.cu} position={[0, 36.2, 0]}><cylinderGeometry args={[2.6, 2.5, 1.1, 24]} /></mesh>
       {Array.from({ length: 7 }, (_, i) => { const a = -Math.PI * 0.55 + i * Math.PI * 1.1 / 6 + Math.PI / 2; return <mesh key={i} material={M.cu} position={[Math.cos(a) * 3.6, 37.6, Math.sin(a) * 3.6]} rotation={[Math.sin(a) * 1.0, 0, -Math.cos(a) * 1.0]}><coneGeometry args={[0.45, 4.2, 6]} /></mesh>; })}
       {/* raised right arm with torch */}
-      <group position={[-4.2, 29, 0]} rotation={[0, 0, 0.18]}>
+      <group position={[-2.3, 27.5, 0]} rotation={[0, 0, 0.14]}>
         <mesh material={M.cu} position={[0, 7, 0]}><cylinderGeometry args={[1.0, 1.5, 14, 12]} /></mesh>
         <mesh material={M.cu} position={[0, 14.6, 0]}><sphereGeometry args={[1.3, 14, 10]} /></mesh>
         <mesh material={M.cu} position={[0, 16.4, 0]}><cylinderGeometry args={[1.6, 0.7, 3.2, 14]} /></mesh>
         <mesh material={M.gold} position={[0, 18.9, 0]} scale={[1.3, 2.2, 1.3]}><sphereGeometry args={[1, 14, 10]} /></mesh>
       </group>
       {/* left arm with tablet */}
-      <group position={[4.4, 22, 1.2]} rotation={[0.3, 0, 0.25]}>
+      <group position={[2.9, 23, 1.0]} rotation={[0.3, 0, 0.2]}>
         <mesh material={M.cu} position={[0, -3, 0]}><cylinderGeometry args={[0.9, 1.2, 8, 12]} /></mesh>
         <mesh material={M.cu} position={[0.5, 0, 1.4]} rotation={[0.2, 0, -0.3]}><boxGeometry args={[3.2, 7.2, 0.9]} /></mesh>
       </group>
@@ -57,7 +57,7 @@ const Liberty: React.FC<{ p: [number, number, number]; s?: number; ry?: number }
   </group>;
 };
 
-const EveSky: React.FC = () => { const m = useMemo(() => new THREE.MeshBasicMaterial({ map: tex(16, 512, (x) => { const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, "#1f3566"); g.addColorStop(0.3, "#4a6aa0"); g.addColorStop(0.44, "#d99a74"); g.addColorStop(0.5, "#f4c07a"); g.addColorStop(1, "#f4c07a"); x.fillStyle = g; x.fillRect(0, 0, 16, 512); }), side: THREE.BackSide, fog: false, depthWrite: false }), []); return <mesh material={m} scale={1500} renderOrder={-1}><sphereGeometry args={[1, 32, 16]} /></mesh>; };
+const EveSky: React.FC<{ stops?: string[] }> = ({ stops = ["#1f3566", "#4a6aa0", "#d99a74", "#f4c07a"] }) => { const m = useMemo(() => new THREE.MeshBasicMaterial({ map: tex(16, 512, (x) => { const g = x.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, stops[0]); g.addColorStop(0.3, stops[1]); g.addColorStop(0.44, stops[2]); g.addColorStop(0.5, stops[3]); g.addColorStop(1, stops[3]); x.fillStyle = g; x.fillRect(0, 0, 16, 512); }), side: THREE.BackSide, fog: false, depthWrite: false }), [stops.join()]); return <mesh material={m} scale={1500} renderOrder={-1}><sphereGeometry args={[1, 32, 16]} /></mesh>; };
 const Cloud: React.FC<{ p: number[]; s: number }> = ({ p, s }) => { const m = useMemo(() => new THREE.MeshStandardMaterial({ color: "#e8b8a0", emissive: new THREE.Color("#b07a62"), roughness: 1, fog: false }), []); return <group position={p as any} scale={[s * 1.6, s * 0.7, s]}>{[[0, 0, 0, 1.3], [1.4, -0.3, 0.2, 1], [-1.5, -0.35, 0, 0.95], [0.6, 0.5, -0.3, 0.9], [-0.6, 0.4, 0.3, 0.85], [2.4, -0.5, 0, 0.7]].map(([x, y, z, r], i) => <mesh key={i} material={m} position={[x, y, z]} scale={r}><sphereGeometry args={[1, 18, 12]} /></mesh>)}</group>; };
 const Skyline: React.FC<{ z: number; x0: number; x1: number; seed?: number }> = ({ z, x0, x1, seed = 1 }) => {
   const M = useMemo(() => std({ map: T().city, roughness: 0.9 }), []);
@@ -81,11 +81,12 @@ const Ship: React.FC<{ p: [number, number, number] }> = ({ p }) => {
   </group>;
 };
 
-const Harbor: React.FC = () => {
+const Harbor: React.FC<{ sky?: string[]; crane?: boolean }> = ({ sky, crane }) => {
   const M = useMemo(() => ({ water: std({ map: T().water, roughness: 0.15, metalness: 0.35, color: "#bfe0f0" }), planks: std({ map: T().planks, roughness: 0.85 }), post: std({ color: "#5a3c24", roughness: 0.9 }), rope: std({ color: "#b49a6a", roughness: 1 }), crate: std({ color: "#a77a46", roughness: 0.9 }), barrel: std({ color: "#7a4a28", roughness: 0.8 }), iron: std({ color: "#2a2a2e", roughness: 0.5, metalness: 0.6 }) }), []);
   const r = rnd(4);
   return <group>
-    <EveSky />
+    <EveSky stops={sky} />
+    {crane && <Crane />}{crane && <PoliceCar p={[2.5, 0, 6]} ry={-0.4} />}
     <mesh material={M.water} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.6, 0]} receiveShadow><planeGeometry args={[2000, 2000]} /></mesh>
     {/* pier */}
     <mesh material={M.planks} position={[0, -0.15, -2]} receiveShadow castShadow><boxGeometry args={[16, 0.3, 40]} /></mesh>
@@ -101,26 +102,134 @@ const Harbor: React.FC = () => {
   </group>;
 };
 
-type Plate = { world: React.ReactNode; pos: THREE.Vector3; tgt: THREE.Vector3; fov: number; focus: THREE.Vector3; range: number };
+
+// ---------- extra textures ----------
+let TX2: any = null;
+const T2 = () => (TX2 ??= {
+  brick: tex(512, 512, (x) => { x.fillStyle = "#5a2e22"; x.fillRect(0, 0, 512, 512); const r = rnd(12); for (let j = 0; j < 32; j++) for (let i = 0; i < 9; i++) { const c = 0.8 + r() * 0.4; x.fillStyle = `rgb(${Math.floor(150 * c)},${Math.floor(70 * c)},${Math.floor(50 * c)})`; x.fillRect(i * 60 + (j % 2) * 30 - 30, j * 16 + 1, 56, 13); } nz(x, 512, 512, 3000, ["#3a1e16", "#a06a50"], [1, 4], 13); }, [4, 2]),
+  winNight: tex(256, 512, (x) => { x.fillStyle = "#4a2a22"; x.fillRect(0, 0, 256, 512); const r = rnd(5); for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) { x.fillStyle = "#2a1a16"; x.fillRect(16 + i * 60, 20 + j * 62, 40, 44); x.fillStyle = r() > 0.45 ? `rgb(255,${190 + Math.floor(r() * 40)},${110 + Math.floor(r() * 40)})` : "#1a2232"; x.fillRect(20 + i * 60, 24 + j * 62, 32, 36); x.fillStyle = "#2a1a16"; x.fillRect(35 + i * 60, 24 + j * 62, 2, 36); } nz(x, 256, 512, 1500, ["#3a2018", "#6a3a2a"], [1, 4], 2); }, [1, 1]),
+  asphalt: tex(512, 512, (x) => { x.fillStyle = "#24262c"; x.fillRect(0, 0, 512, 512); nz(x, 512, 512, 9000, ["#1a1c20", "#34363c", "#2c2e34"], [1, 4], 21); }, [6, 30]),
+  papers: tex(256, 256, (x) => { x.fillStyle = "#efe6cf"; x.fillRect(0, 0, 256, 256); x.fillStyle = "#3a3230"; for (let i = 0; i < 12; i++) x.fillRect(24, 20 + i * 18, 200 - (i % 3) * 40, 6); }),
+  sign: tex(512, 128, (x) => { x.fillStyle = "#1a0e0e"; x.fillRect(0, 0, 512, 128); x.shadowColor = "#ff4a3a"; x.shadowBlur = 24; x.fillStyle = "#ff7a62"; x.font = "bold 84px Georgia"; x.textAlign = "center"; x.fillText("HOTEL", 256, 96); }),
+  sign2: tex(512, 128, (x) => { x.fillStyle = "#0e1418"; x.fillRect(0, 0, 512, 128); x.shadowColor = "#3ad0ff"; x.shadowBlur = 24; x.fillStyle = "#9ae6ff"; x.font = "bold 76px Georgia"; x.textAlign = "center"; x.fillText("JAZZ CLUB", 256, 92); }),
+});
+
+const Crane: React.FC = () => {
+  const M = useMemo(() => ({ y: std({ color: "#d9a326", roughness: 0.6, metalness: 0.3 }), d: std({ color: "#2a2a2e", roughness: 0.5, metalness: 0.6 }), cab: std({ color: "#b8862a", roughness: 0.6 }) }), []);
+  const lat = (len: number, n: number) => Array.from({ length: n }, (_, i) => <mesh key={i} material={M.y} position={[0, (i + 0.5) * len / n, 0]} rotation={[0, 0, i % 2 ? 0.7 : -0.7]}><boxGeometry args={[0.12, len / n * 1.3, 0.12]} /></mesh>);
+  return <group position={[-3, 0, -6]} rotation={[0, 0.6, 0]}>
+    <mesh material={M.d} position={[0, 0.6, 0]} castShadow><boxGeometry args={[4, 1.2, 6]} /></mesh>
+    {[-1.6, 1.6].map((x) => [-2.2, 0, 2.2].map((z) => <mesh key={`${x}${z}`} material={M.d} position={[x, 0.45, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.45, 0.45, 0.5, 16]} /></mesh>))}
+    <mesh material={M.cab} position={[0, 2.2, 1.4]} castShadow><boxGeometry args={[2.6, 2, 2.4]} /></mesh>
+    <group position={[0, 1.6, -1]} rotation={[-0.75, 0, 0]}>
+      {[-0.6, 0.6].map((x) => <mesh key={x} material={M.y} position={[x, 13, 0]} castShadow><boxGeometry args={[0.22, 26, 0.22]} /></mesh>)}
+      <group position={[0, 0, 0]}>{lat(26, 22)}</group>
+      <mesh material={M.d} position={[0, 26.2, 0]}><cylinderGeometry args={[0.5, 0.5, 1.6, 12]} /></mesh>
+    </group>
+    {/* cable + hook hanging from boom tip */}
+    <mesh material={M.d} position={[0, 12, -20.6]}><cylinderGeometry args={[0.04, 0.04, 9, 6]} /></mesh>
+    <mesh material={M.d} position={[0, 7.3, -20.6]} rotation={[0, 0, 0]}><torusGeometry args={[0.6, 0.15, 8, 16, Math.PI * 1.4]} /></mesh>
+  </group>;
+};
+
+const PoliceCar: React.FC<{ p: [number, number, number]; ry?: number }> = ({ p, ry = 0 }) => {
+  const M = useMemo(() => ({ b: std({ color: "#15181f", roughness: 0.35, metalness: 0.4 }), w: std({ color: "#e8e4da", roughness: 0.5 }), t: std({ color: "#111", roughness: 0.9 }), gl: std({ color: "#9ab8c8", roughness: 0.1, metalness: 0.5 }), red: std({ color: "#ff3a2a", emissive: new THREE.Color("#c01808"), roughness: 0.3 }), chrome: std({ color: "#ccc", roughness: 0.2, metalness: 0.9 }) }), []);
+  return <group position={p} rotation={[0, ry, 0]}>
+    <mesh material={M.b} position={[0, 0.75, 0]} castShadow><boxGeometry args={[1.8, 0.6, 4.2]} /></mesh>
+    <mesh material={M.w} position={[0, 0.76, 0]}><boxGeometry args={[1.82, 0.25, 1.8]} /></mesh>
+    <mesh material={M.b} position={[0, 1.35, -0.2]} castShadow><boxGeometry args={[1.6, 0.7, 2.0]} /></mesh>
+    <mesh material={M.gl} position={[0, 1.38, -0.2]}><boxGeometry args={[1.62, 0.45, 1.7]} /></mesh>
+    <mesh material={M.red} position={[0, 1.8, -0.2]}><sphereGeometry args={[0.16, 12, 8]} /></mesh>
+    <mesh material={M.chrome} position={[0, 0.6, 2.12]}><boxGeometry args={[1.7, 0.18, 0.08]} /></mesh>
+    {[-0.6, 0.6].map((x) => <mesh key={x} material={M.chrome} position={[x, 0.85, 2.1]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.17, 0.17, 0.1, 14]} /></mesh>)}
+    {[-0.9, 0.9].map((x) => [-1.3, 1.3].map((z) => <mesh key={`${x}${z}`} material={M.t} position={[x, 0.38, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.38, 0.38, 0.3, 18]} /></mesh>))}
+  </group>;
+};
+
+const PrintShop: React.FC = () => {
+  const M = useMemo(() => ({ brick: std({ map: T2().brick, roughness: 0.9 }), floor: std({ map: T().planks, roughness: 0.8, color: "#a08070" }), iron: std({ color: "#2b2e33", roughness: 0.45, metalness: 0.7 }), brass: std({ color: "#c89a48", roughness: 0.3, metalness: 0.8 }), paper: std({ map: T2().papers, roughness: 0.9 }), plain: std({ color: "#efe6cf", roughness: 0.9 }), wood: std({ color: "#6a4228", roughness: 0.8 }), shade: std({ color: "#2f5a3a", roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide }), bulb: std({ color: "#fff2c0", emissive: new THREE.Color("#ffcf70"), emissiveIntensity: 2 }), night: std({ color: "#1a2a4a", emissive: new THREE.Color("#0c1a36"), roughness: 0.2 }) }), []);
+  return <group>
+    <mesh material={M.floor} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[20, 20]} /></mesh>
+    <mesh material={M.brick} position={[0, 4, -4]} receiveShadow><boxGeometry args={[16, 8, 0.3]} /></mesh>
+    <mesh material={M.brick} position={[-6, 4, 2]} rotation={[0, Math.PI / 2, 0]} receiveShadow><boxGeometry args={[14, 8, 0.3]} /></mesh>
+    <mesh material={M.brick} position={[6, 4, 2]} rotation={[0, -Math.PI / 2, 0]} receiveShadow><boxGeometry args={[14, 8, 0.3]} /></mesh>
+    <group position={[3.2, 2.6, -3.82]}><mesh material={M.night}><boxGeometry args={[1.8, 2.2, 0.05]} /></mesh>{[0, 1].map((k) => <mesh key={k} material={M.wood} position={[0, 0, 0.05]} rotation={[0, 0, k * Math.PI / 2]}><boxGeometry args={[k ? 2.2 : 1.8, 0.07, 0.05]} /></mesh>)}</group>
+    {/* printing press */}
+    <group position={[-0.6, 0, -1.6]}>
+      <mesh material={M.iron} position={[0, 0.5, 0]} castShadow><boxGeometry args={[2.6, 1, 1.4]} /></mesh>
+      {[-1.1, 1.1].map((x) => <mesh key={x} material={M.iron} position={[x, 1.6, 0]} castShadow><boxGeometry args={[0.25, 2.2, 0.9]} /></mesh>)}
+      {[1.3, 1.75, 2.2].map((y, i) => <mesh key={y} material={i === 1 ? M.brass : M.iron} position={[0, y, 0]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.22, 0.22, 2.1, 20]} /></mesh>)}
+      <group position={[1.35, 1.75, 0]} rotation={[0, Math.PI / 2, 0]}><mesh material={M.iron}><torusGeometry args={[0.75, 0.06, 8, 32]} /></mesh>{[0, 1, 2, 3].map((k) => <mesh key={k} material={M.iron} rotation={[0, 0, k * Math.PI / 4]}><boxGeometry args={[1.5, 0.05, 0.05]} /></mesh>)}</group>
+      <mesh material={M.paper} position={[0, 1.02, 0.55]} rotation={[-1.2, 0, 0]}><planeGeometry args={[1.4, 0.9]} /></mesh>
+    </group>
+    {/* table with stacks of fake papers */}
+    <group position={[1.6, 0, 0.6]}>
+      <mesh material={M.wood} position={[0, 0.85, 0]} castShadow receiveShadow><boxGeometry args={[2.2, 0.08, 1.1]} /></mesh>
+      {[[-1, -0.5], [1, -0.5], [-1, 0.5], [1, 0.5]].map(([x, z], i) => <mesh key={i} material={M.wood} position={[x, 0.42, z]}><boxGeometry args={[0.08, 0.84, 0.08]} /></mesh>)}
+      {[[-0.6, 0, 8], [0.1, 0.1, 14], [0.7, -0.15, 5]].map(([x, z, n], i) => <group key={i} position={[x, 0.89, z]} rotation={[0, i * 0.3, 0]}>{Array.from({ length: n }, (_, k) => <mesh key={k} material={k === n - 1 ? M.paper : M.plain} position={[0, k * 0.012, 0]} rotation={[-Math.PI / 2, 0, k * 0.03]}><planeGeometry args={[0.42, 0.56]} /></mesh>)}</group>)}
+    </group>
+    {[[-4.5, -3], [-4.8, 0]].map(([x, z], i) => <group key={i} position={[x, 0, z]}>{[0, 1, 2].map((k) => <mesh key={k} material={M.wood} position={[0.1 * k, 0.35 + k * 0.7, 0]} castShadow><boxGeometry args={[0.9, 0.7, 0.9]} /></mesh>)}</group>)}
+    {/* hanging lamps */}
+    {[[-0.6, -1.2], [1.6, 0.8]].map(([x, z], i) => <group key={i} position={[x, 4.2, z]}><mesh material={M.iron} position={[0, 1.6, 0]}><cylinderGeometry args={[0.01, 0.01, 3.2, 4]} /></mesh><mesh material={M.shade}><coneGeometry args={[0.45, 0.35, 20, 1, true]} /></mesh><mesh material={M.bulb} position={[0, -0.12, 0]}><sphereGeometry args={[0.1, 12, 8]} /></mesh><pointLight position={[0, -0.3, 0]} intensity={14} distance={9} decay={1.7} color="#ffcf80" castShadow /></group>)}
+  </group>;
+};
+
+const Chicago: React.FC = () => {
+  const M = useMemo(() => ({ asph: std({ map: T2().asphalt, roughness: 0.25, metalness: 0.35 }), walk: std({ map: T().stone, roughness: 0.8, color: "#7a7880" }), brick: std({ map: T2().winNight, roughness: 0.85, emissive: new THREE.Color("#ffffff"), emissiveMap: T2().winNight, emissiveIntensity: 0.35 }), iron: std({ color: "#1a1c20", roughness: 0.5, metalness: 0.6 }), glow: std({ color: "#fff0c8", emissive: new THREE.Color("#ffd080"), emissiveIntensity: 2.5 }), sign: std({ map: T2().sign, emissive: new THREE.Color("#ffffff"), emissiveMap: T2().sign, emissiveIntensity: 1.4 }), sign2: std({ map: T2().sign2, emissive: new THREE.Color("#ffffff"), emissiveMap: T2().sign2, emissiveIntensity: 1.4 }), car: std({ color: "#3a1a1e", roughness: 0.3, metalness: 0.5 }), tire: std({ color: "#111", roughness: 0.9 }) }), []);
+  const r = rnd(9);
+  const blds = Array.from({ length: 7 }, (_, i) => i);
+  return <group>
+    <EveSky stops={["#05070f", "#0e1630", "#1c2440", "#262c44"]} />
+    <mesh material={M.asph} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[12, 200]} /></mesh>
+    {[-1, 1].map((sx) => <mesh key={sx} material={M.walk} position={[sx * 8, 0.1, 0]} receiveShadow><boxGeometry args={[4, 0.2, 200]} /></mesh>)}
+    {[-1, 1].map((sx) => blds.map((i) => { const h = 18 + r() * 16; return <mesh key={`${sx}${i}`} material={M.brick} position={[sx * 14, h / 2, 10 - i * 16]}><boxGeometry args={[8, h, 15.6]} /></mesh>; }))}
+    <mesh material={M.sign} position={[-9.9, 6, -6]} rotation={[0, Math.PI / 2, 0]}><boxGeometry args={[5, 1.25, 0.2]} /></mesh>
+    <mesh material={M.sign2} position={[9.9, 5, -20]} rotation={[0, -Math.PI / 2, 0]}><boxGeometry args={[5, 1.25, 0.2]} /></mesh>
+    {[4, -10, -24, -38].map((z, i) => [-1, 1].map((sx) => <group key={`${z}${sx}`} position={[sx * 6.6, 0, z + (sx > 0 ? 6 : 0)]}><mesh material={M.iron} position={[0, 2.2, 0]}><cylinderGeometry args={[0.06, 0.1, 4.4, 8]} /></mesh><mesh material={M.glow} position={[0, 4.5, 0]}><sphereGeometry args={[0.24, 14, 10]} /></mesh>{i < 3 && <pointLight position={[0, 4.2, 0]} intensity={18} distance={16} decay={1.6} color="#ffc070" />}</group>))}
+    <group position={[-4.8, 0, -4]} rotation={[0, 0.05, 0]}>
+      <mesh material={M.car} position={[0, 0.85, 0]} castShadow><boxGeometry args={[1.9, 0.7, 4.6]} /></mesh>
+      <mesh material={M.car} position={[0, 1.5, -0.3]} castShadow><boxGeometry args={[1.7, 0.7, 2.1]} /></mesh>
+      {[-0.95, 0.95].map((x) => [-1.5, 1.5].map((z) => <mesh key={`${x}${z}`} material={M.tire} position={[x, 0.42, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.42, 0.42, 0.3, 18]} /></mesh>))}
+      {[-0.6, 0.6].map((x) => <mesh key={x} material={M.glow} position={[x, 0.95, 2.32]}><sphereGeometry args={[0.14, 12, 8]} /></mesh>)}
+    </group>
+  </group>;
+};
+
+type Light = "eve" | "morning" | "night" | "indoor";
+type Plate = { world: React.ReactNode; pos: THREE.Vector3; tgt: THREE.Vector3; fov: number; focus: THREE.Vector3; range: number; light: Light; fogFar?: number };
+const MORNING = ["#5a8ac0", "#9cc0dc", "#e8e0cc", "#f2e6cc"];
 const PLATES: Plate[] = [
-  // 0: pier, Statue of Liberty far behind — Lustig arrives
-  { world: <Harbor />, pos: V(1, 1.5, 20), tgt: V(-6, 7, -80), fov: 46, focus: V(0, 1.5, 17), range: 4 },
-  // 1: low angle, looking up at the statue across the water
-  { world: <Harbor />, pos: V(0, 1.2, 12), tgt: V(-40, 52, -260), fov: 30, focus: V(-40, 52, -260), range: 500 },
+  { world: <Harbor />, pos: V(1, 1.5, 20), tgt: V(-6, 7, -80), fov: 46, focus: V(0, 1.5, 17), range: 4, light: "eve" },                       // 0 pier arrival
+  { world: <Harbor />, pos: V(0, 0.9, 12), tgt: V(-70, 70, -440), fov: 13, focus: V(-70, 70, -440), range: 600, light: "eve", fogFar: 4000 },                      // 1 looking up at the statue
+  { world: <PrintShop />, pos: V(2.6, 1.7, 4.6), tgt: V(-0.4, 1.3, -1.6), fov: 50, focus: V(0.8, 1.3, 1.2), range: 2.5, light: "indoor" },     // 2 print shop wide
+  { world: <PrintShop />, pos: V(1.0, 1.4, 2.4), tgt: V(1.6, 0.9, 0.5), fov: 44, focus: V(1.4, 1.0, 1.4), range: 1.2, light: "indoor" },        // 3 print shop close on papers
+  { world: <Hotel />, pos: V(0.2, 1.9, 5.2), tgt: V(0, 1.1, -1.2), fov: 48, focus: V(0, 1.0, 2.4), range: 2.5, light: "indoor" },              // 4 hotel meeting wide
+  { world: <Hotel />, pos: V(-2.4, 1.5, 2.6), tgt: V(1.5, 1.4, -2.5), fov: 44, focus: V(-1, 1.3, 1.2), range: 1.6, light: "indoor" },           // 5 hotel close / side
+  { world: <Harbor sky={MORNING} crane />, pos: V(4, 1.6, 22), tgt: V(-4, 7, -40), fov: 50, focus: V(2, 1.5, 15), range: 6, light: "morning" }, // 6 morning crane + police
+  { world: <Harbor sky={MORNING} crane />, pos: V(-1, 1.0, 14), tgt: V(-40, 40, -300), fov: 38, focus: V(0, 1.5, 10), range: 4, light: "morning" }, // 7 crane vs statue
+  { world: <Chicago />, pos: V(1.5, 1.6, 14), tgt: V(-1, 3, -30), fov: 50, focus: V(0, 1.5, 9), range: 5, light: "night" },                   // 8 chicago street
+  { world: <Chicago />, pos: V(-1.2, 1.4, 5), tgt: V(-8, 3.6, -8), fov: 46, focus: V(-3, 1.5, 1), range: 3, light: "night" },                // 9 chicago under the hotel sign
 ];
 export const EP8_PLATES = PLATES.length;
 
+const LIGHT: Record<Light, { bg: string; fog: [string, number, number]; hemi: [string, string, number]; sun: [number, number, number]; sunI: number; sunC: string; exp: number }> = {
+  eve: { bg: "#f4c07a", fog: ["#e7b48a", 60, 900], hemi: ["#8fa8d8", "#6a4a3a", 1.0], sun: [-60, 18, -120], sunI: 2.8, sunC: "#ffb070", exp: 0.9 },
+  morning: { bg: "#e8e0cc", fog: ["#d8dde0", 50, 800], hemi: ["#c8daf0", "#6a6a5a", 1.25], sun: [60, 40, 40], sunI: 2.2, sunC: "#fff2dc", exp: 0.88 },
+  night: { bg: "#0e1630", fog: ["#1a2236", 14, 110], hemi: ["#4a5a90", "#2a2028", 0.8], sun: [-20, 40, -30], sunI: 0.5, sunC: "#8aa0ff", exp: 1.15 },
+  indoor: { bg: "#1a1008", fog: ["#2a1a10", 8, 40], hemi: ["#ffd9a8", "#4a2a18", 0.75], sun: [-3, 6, 5], sunI: 1.1, sunC: "#ffd9a8", exp: 0.95 },
+};
+
 export const Ep8Plates: React.FC = () => {
-  const f = useCurrentFrame(); const P = PLATES[Math.min(f, PLATES.length - 1)];
+  const f = useCurrentFrame(); const P = PLATES[Math.min(f, PLATES.length - 1)]; const L = LIGHT[P.light]; const out = P.light === "eve" || P.light === "morning";
   return (
     <AbsoluteFill style={{ background: "#000" }}>
-      <ThreeCanvas width={1080} height={1920} shadows gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.9 }} camera={{ fov: 40, near: 0.1, far: 3000 }}>
-        <color attach="background" args={["#f4c07a"]} />
-        <fog attach="fog" args={["#e7b48a", 60, 900]} />
+      <ThreeCanvas width={1080} height={1920} shadows gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: L.exp }} camera={{ fov: 40, near: 0.05, far: 3000 }}>
+        <color attach="background" args={[L.bg]} />
+        <fog attach="fog" args={[L.fog[0], L.fog[1], P.fogFar ?? L.fog[2]]} />
         <Env />
         <Cam pos={P.pos} tgt={P.tgt} fov={P.fov} />
-        <hemisphereLight args={["#8fa8d8", "#6a4a3a", 1.0]} />
-        <directionalLight position={[-60, 18, -120]} intensity={2.8} color="#ffb070" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-40} shadow-camera-right={40} shadow-camera-top={40} shadow-camera-bottom={-40} shadow-camera-far={200} shadow-bias={-0.0004} shadow-normalBias={0.02} />
+        <hemisphereLight args={L.hemi} />
+        <directionalLight position={L.sun} intensity={L.sunI} color={L.sunC} castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={out ? -40 : -10} shadow-camera-right={out ? 40 : 10} shadow-camera-top={out ? 40 : 10} shadow-camera-bottom={out ? -40 : -10} shadow-camera-far={out ? 200 : 60} shadow-bias={-0.0004} shadow-normalBias={0.02} />
         {P.world}
         <EffectComposer multisampling={4}>
           <N8AO aoRadius={0.8} intensity={1.0} distanceFalloff={1} />
