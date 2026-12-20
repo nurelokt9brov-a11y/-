@@ -13,24 +13,24 @@ const W = (i: number) => (i <= 0 ? 0 : WORDS[Math.min(i, WORDS.length - 1)].s - 
 const cl = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const ip = (t: number, a: number[], b: number[], e = Easing.inOut(Easing.sin)) => interpolate(t, a, b, { ...cl, easing: e });
 const eo = Easing.out(Easing.cubic);
-const INK = "#1b1726";
+export const INK = "#1b1726";
 
 // ================= character =================
-type Look = { coat: string; shade: string; deco: "suit" | "btns" | "tie" | "none"; trim?: string; tie?: string; hat: "top" | "bowler" | "hair" | "cap" | "none"; hatCol: string; stache?: boolean; w?: number };
-type Emo = "smug" | "happy" | "angry" | "shock" | "laugh" | "nervous" | "greedy" | "sad";
-const LUSTIG: Look = { coat: "#6f7480", shade: "#5c616c", deco: "suit", hat: "top", hatCol: "#1d1a24", stache: true };
-const POISSON: Look = { coat: "#9a6a3e", shade: "#85582f", deco: "btns", trim: "#e8c56a", hat: "bowler", hatCol: "#4a3222", w: 1.08 };
-const D1: Look = { coat: "#3f8a4f", shade: "#337540", deco: "btns", trim: "#e8e1d0", hat: "bowler", hatCol: "#2a2a2a" };
-const D2: Look = { coat: "#b8323c", shade: "#9c2832", deco: "tie", tie: "#1d1a24", hat: "hair", hatCol: "#5a3420", stache: true };
-const D3: Look = { coat: "#3a6fd0", shade: "#2f5db4", deco: "tie", tie: "#f2b630", hat: "cap", hatCol: "#2b3a6a" };
-const D4: Look = { coat: "#7a3fa8", shade: "#66338e", deco: "btns", trim: "#f2b630", hat: "hair", hatCol: "#2a1d16" };
-const D5: Look = { coat: "#e07a2f", shade: "#c46624", deco: "tie", tie: "#2f56c4", hat: "bowler", hatCol: "#3a2618" };
-const POLICE: Look = { coat: "#1f3a8a", shade: "#182f72", deco: "btns", trim: "#f2c230", hat: "cap", hatCol: "#14204a", stache: true };
-const BOSS: Look = { coat: "#2b2b33", shade: "#202028", deco: "tie", tie: "#e8e1d0", hat: "bowler", hatCol: "#121216", w: 1.15 };
+export type Look = { coat: string; shade: string; deco: "suit" | "btns" | "tie" | "none"; trim?: string; tie?: string; hat: "top" | "bowler" | "hair" | "cap" | "none"; hatCol: string; stache?: boolean; w?: number };
+export type Emo = "smug" | "happy" | "angry" | "shock" | "laugh" | "nervous" | "greedy" | "sad";
+export const LUSTIG: Look = { coat: "#6f7480", shade: "#5c616c", deco: "suit", hat: "top", hatCol: "#1d1a24", stache: true };
+export const POISSON: Look = { coat: "#9a6a3e", shade: "#85582f", deco: "btns", trim: "#e8c56a", hat: "bowler", hatCol: "#4a3222", w: 1.08 };
+export const D1: Look = { coat: "#3f8a4f", shade: "#337540", deco: "btns", trim: "#e8e1d0", hat: "bowler", hatCol: "#2a2a2a" };
+export const D2: Look = { coat: "#b8323c", shade: "#9c2832", deco: "tie", tie: "#1d1a24", hat: "hair", hatCol: "#5a3420", stache: true };
+export const D3: Look = { coat: "#3a6fd0", shade: "#2f5db4", deco: "tie", tie: "#f2b630", hat: "cap", hatCol: "#2b3a6a" };
+export const D4: Look = { coat: "#7a3fa8", shade: "#66338e", deco: "btns", trim: "#f2b630", hat: "hair", hatCol: "#2a1d16" };
+export const D5: Look = { coat: "#e07a2f", shade: "#c46624", deco: "tie", tie: "#2f56c4", hat: "bowler", hatCol: "#3a2618" };
+export const POLICE: Look = { coat: "#1f3a8a", shade: "#182f72", deco: "btns", trim: "#f2c230", hat: "cap", hatCol: "#14204a", stache: true };
+export const BOSS: Look = { coat: "#2b2b33", shade: "#202028", deco: "tie", tie: "#e8e1d0", hat: "bowler", hatCol: "#121216", w: 1.15 };
 
-type Arms = "down" | "hip" | "up" | "fists" | "face" | "hold" | "point" | "clasp" | "shh" | "give" | "wave";
+export type Arms = "down" | "hip" | "up" | "fists" | "face" | "hold" | "point" | "clasp" | "shh" | "give" | "wave";
 // hand targets in drawing coords [rx, ry, bulgeR, lx, ly, bulgeL]; R = screen-left arm (shoulder 128,330), L = screen-right (292,330)
-const HANDS: Record<Arms, number[]> = {
+export const HANDS: Record<Arms, number[]> = {
   down: [104, 608, -30, 316, 608, 30], hip: [106, 604, -34, 296, 514, 60], up: [58, 112, -30, 362, 112, 30], fists: [114, 470, -50, 306, 470, 50],
   face: [140, 236, -60, 282, 236, 60], hold: [150, 440, -50, 272, 440, 50], point: [-40, 300, 10, 316, 600, 30], clasp: [204, 522, -70, 218, 522, 70],
   shh: [205, 250, -70, 316, 600, 30], give: [104, 600, -30, 430, 400, 30], wave: [104, 604, -30, 380, 90, 40],
@@ -38,10 +38,10 @@ const HANDS: Record<Arms, number[]> = {
 const handOnTop = (a: Arms) => a === "face" || a === "shh" || a === "up" || a === "wave";
 const armPath = (sx: number, sy: number, hx: number, hy: number, b: number) => { const mx = (sx + hx) / 2, my = (sy + hy) / 2; const dx = hy - sy, dy = -(hx - sx), L = Math.hypot(dx, dy) || 1; return `M${sx} ${sy} Q${mx + (dx / L) * b} ${my + (dy / L) * b} ${hx} ${hy}`; };
 
-type CharP = { lk: Look; emo: Emo; arms?: Arms; x: number; y: number; s?: number; talk?: number; blink?: boolean; walk?: number; lean?: number; flip?: boolean; prop?: React.ReactNode; propL?: React.ReactNode };
-const Char: React.FC<CharP> = ({ lk, emo, arms = "down", x, y, s = 0.5, talk = 0, blink, walk, lean = 0, flip, prop, propL }) => {
+export type CharP = { vol?: boolean; armsB?: Arms; am?: number; lk: Look; emo: Emo; arms?: Arms; x: number; y: number; s?: number; talk?: number; blink?: boolean; walk?: number; lean?: number; flip?: boolean; prop?: React.ReactNode; propL?: React.ReactNode };
+export const Char: React.FC<CharP> = ({ vol, armsB, am = 0, lk, emo, arms = "down", x, y, s = 0.5, talk = 0, blink, walk, lean = 0, flip, prop, propL }) => {
   const w = lk.w ?? 1;
-  let [rx, ry, rb, lx, ly, lb] = HANDS[arms];
+  let [rx, ry, rb, lx, ly, lb] = armsB ? HANDS[arms].map((v, i) => v + (HANDS[armsB][i] - v) * am) : HANDS[arms];
   const ph = walk ?? 0; const sw = walk !== undefined ? Math.sin(ph) : 0;
   if (walk !== undefined && arms === "down") { rx += sw * 60; lx -= sw * 60; ry -= Math.abs(sw) * 20; ly -= Math.abs(sw) * 20; }
   const legA = walk !== undefined ? sw * 22 : 0; const bob = walk !== undefined ? -Math.abs(Math.cos(ph)) * 14 : 0;
@@ -61,17 +61,19 @@ const Char: React.FC<CharP> = ({ lk, emo, arms = "down", x, y, s = 0.5, talk = 0
       <g transform={`rotate(${lean} 211 530)`}>
         <g transform={`translate(211,0) scale(${w},1) translate(-211,0)`} dangerouslySetInnerHTML={{ __html: `<path d="M128 300 C126 262 168 252 208 252 C252 252 292 262 292 306 C298 380 300 470 286 516 C272 548 146 552 132 516 C116 470 122 380 128 300 Z" fill="${lk.coat}" stroke-width="10"/><path d="M250 262 C286 270 292 300 292 320 C298 392 300 470 286 516 C276 538 250 544 236 545 C262 500 268 380 250 262 Z" fill="${lk.shade}" stroke="none"/>${deco}` }} />
         {!top && arms2}
-        <g transform={`rotate(${lean * 0.4} 211 290)`} dangerouslySetInnerHTML={{ __html: P.head + face + hat }} />
+        <g transform={`rotate(${lean * 0.4} 211 290)`} dangerouslySetInnerHTML={{ __html: P.head + (vol ? HEADVOL : "") + face + hat }} />
         {top && arms2}
       </g>
     </g>
   );
 };
 
+const HEADD = "M88 194 C84 120 144 92 212 92 C282 92 336 122 334 192 C334 256 284 290 210 290 C138 290 90 262 88 194 Z";
+const HEADVOL = `<defs><radialGradient id="hv" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.8" stop-color="#7a6a78" stop-opacity="0.28"/><stop offset="1" stop-color="#4a3a50" stop-opacity="0.45"/></radialGradient></defs><path d="${HEADD}" fill="url(#hv)" stroke="none"/><ellipse cx="150" cy="140" rx="30" ry="16" fill="#fff" opacity="0.55" stroke="none" transform="rotate(-25 150 140)"/>`;
 // ================= props =================
-const PaperProp: React.FC<{ text: string; s?: number; r?: number }> = ({ text, s = 1, r = -8 }) => <g transform={`rotate(${r}) scale(${s})`}><rect x={-60} y={-150} width={120} height={160} rx={6} fill="#fbf4e2" stroke={INK} strokeWidth={6} /><text x={0} y={-112} fontSize={text.length > 6 ? 17 : 24} fontWeight={900} textAnchor="middle" fill={INK} fontFamily="Georgia, serif" stroke="none">{text}</text>{[0, 1, 2, 3].map((i) => <rect key={i} x={-44} y={-90 + i * 18} width={88 - (i % 2) * 20} height={5} fill={INK} stroke="none" />)}<circle cx={30} cy={-14} r={12} fill="#b8323c" stroke="none" /></g>;
-const SuitcaseProp: React.FC = () => <g><rect x={-60} y={10} width={120} height={84} rx={10} fill="#8a5426" stroke={INK} strokeWidth={6} /><path d="M-20 12 L-20 -2 L20 -2 L20 12" stroke={INK} strokeWidth={7} fill="none" /><rect x={-50} y={44} width={100} height={8} fill="#6a3e1a" stroke="none" /><rect x={-42} y={20} width={12} height={10} fill="#e8c56a" stroke={INK} strokeWidth={3} /><rect x={30} y={20} width={12} height={10} fill="#e8c56a" stroke={INK} strokeWidth={3} /></g>;
-const CashProp: React.FC = () => <g transform="rotate(-10)">{[0, 1, 2].map((i) => <g key={i} transform={`translate(${i * 6},${-i * 16})`}><rect x={-50} y={-14} width={100} height={30} rx={4} fill="#7cc566" stroke={INK} strokeWidth={5} /><rect x={-10} y={-14} width={20} height={30} fill="#f2e6c0" stroke={INK} strokeWidth={3} /></g>)}</g>;
+export const PaperProp: React.FC<{ text: string; s?: number; r?: number }> = ({ text, s = 1, r = -8 }) => <g transform={`rotate(${r}) scale(${s})`}><rect x={-60} y={-150} width={120} height={160} rx={6} fill="#fbf4e2" stroke={INK} strokeWidth={6} /><text x={0} y={-112} fontSize={text.length > 6 ? 17 : 24} fontWeight={900} textAnchor="middle" fill={INK} fontFamily="Georgia, serif" stroke="none">{text}</text>{[0, 1, 2, 3].map((i) => <rect key={i} x={-44} y={-90 + i * 18} width={88 - (i % 2) * 20} height={5} fill={INK} stroke="none" />)}<circle cx={30} cy={-14} r={12} fill="#b8323c" stroke="none" /></g>;
+export const SuitcaseProp: React.FC = () => <g><rect x={-60} y={10} width={120} height={84} rx={10} fill="#8a5426" stroke={INK} strokeWidth={6} /><path d="M-20 12 L-20 -2 L20 -2 L20 12" stroke={INK} strokeWidth={7} fill="none" /><rect x={-50} y={44} width={100} height={8} fill="#6a3e1a" stroke="none" /><rect x={-42} y={20} width={12} height={10} fill="#e8c56a" stroke={INK} strokeWidth={3} /><rect x={30} y={20} width={12} height={10} fill="#e8c56a" stroke={INK} strokeWidth={3} /></g>;
+export const CashProp: React.FC = () => <g transform="rotate(-10)">{[0, 1, 2].map((i) => <g key={i} transform={`translate(${i * 6},${-i * 16})`}><rect x={-50} y={-14} width={100} height={30} rx={4} fill="#7cc566" stroke={INK} strokeWidth={5} /><rect x={-10} y={-14} width={20} height={30} fill="#f2e6c0" stroke={INK} strokeWidth={3} /></g>)}</g>;
 
 // ================= sets (drawn) =================
 const Sky: React.FC<{ w: number; h: number; top?: string; bot?: string }> = ({ w, h, top = "#2f8cf0", bot = "#bfe6ff" }) => <><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={top} /><stop offset="1" stopColor={bot} /></linearGradient></defs><rect x={-2000} y={-2000} width={w + 4000} height={h + 2000} fill="url(#sky)" /></>;

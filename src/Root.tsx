@@ -37,6 +37,8 @@ import { StickTest } from "./ep5/StickTest";
 import { Ep7Test, EP7_TEST_FRAMES } from "./ep7/Test";
 import { Ep7Full, EP7_FULL_FRAMES, FPS7 } from "./ep7/Full";
 import { Ep7Drawn, EP7_2D_FRAMES, FPS2D } from "./ep7/Draw2D";
+import { Ep8Plates, EP8_PLATES } from "./ep8/Plates";
+import { Ep8Test } from "./ep8/Test8";
 import { Ep3Cast, Ep3Mira } from "./ep3/three/Cast";
 import { Ep3Part2, P2_FRAMES } from "./ep3/Part2";
 import { Ep3Part3, P3_FRAMES } from "./ep3/Part3";
@@ -115,5 +117,7 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Ep7Test" component={Ep7Test} durationInFrames={EP7_TEST_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Ep7Full" component={Ep7Full} durationInFrames={EP7_FULL_FRAMES} fps={FPS7} width={1080} height={1920} />
     <Composition id="Ep7Drawn" component={Ep7Drawn} durationInFrames={EP7_2D_FRAMES} fps={FPS2D} width={1080} height={1920} />
+    <Composition id="Ep8Plates" component={Ep8Plates} durationInFrames={EP8_PLATES} fps={30} width={1080} height={1920} />
+    <Composition id="Ep8Test" component={Ep8Test} durationInFrames={120} fps={60} width={1080} height={1920} />
   </>
 );
