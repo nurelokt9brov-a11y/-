@@ -260,6 +260,8 @@ def render_frames(out_dir, frames):
         path = os.path.join(out_dir, "f%04d.png" % f)
         if os.environ.get("SKIP_DONE") and os.path.exists(path):
             continue
+        if f % int(os.environ.get("STEP", "1")):
+            continue
         sc.frame_set(f)
         sc.render.filepath = path
         bpy.ops.render.render(write_still=True)
