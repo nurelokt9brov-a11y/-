@@ -1254,7 +1254,7 @@ def shots_for(ch):
         add(58.9, 62.5, "green", cam_rel(0.9, 0.7, side=0.3, lens=48),
             F(pos=(NT[0] + 0.6, NT[1] + 1.4, "P"), yaw=yaw_to(1, 1.4), act="hold", tint=DAWN, face=[(0, dict(eyes="wide", brows="up")), (1.5, dict(eyes="open", brows="sad", mouth=0.1))]),
             tod="sunrise", device="voice")
-        add(62.5, 66.4, "green", cam_abs((NT[0] - 1.0, NT[1] + 0.3, "P1.6"), (NT[0] - 0.6, NT[1] + 0.8, "P1.6"), (NT[0] + 1.4, NT[1] + 2.8, "P1.1"), (NT[0] + 1.4, NT[1] + 2.8, "P1.1"), 32),
+        add(62.5, 66.4, "green", cam_abs((NT[0] - 1.9, NT[1] - 0.6, "P2.0"), (NT[0] - 1.5, NT[1] - 0.1, "P1.95"), (NT[0] + 1.0, NT[1] + 2.4, "P1.35"), (NT[0] + 1.0, NT[1] + 2.4, "P1.35"), 28),
             F(pos=(NT[0] + 0.6, NT[1] + 1.4, "P"), yaw=yaw_to(1, 1.4), act="reach", rt=(0.5, 2.5), tint=DAWN), tod="sunrise", device="voice")
         add(66.4, 69.6, "green", cam_abs((NT[0] - 7, NT[1] - 5, "P3"), (NT[0] - 7.5, NT[1] - 5.5, "P3.3"), (NT[0], NT[1] + 2, "P1.2"), (NT[0], NT[1] + 2, "P1.2"), 30),
             F(pos=(NT[0] + 0.6, NT[1] + 1.4, "P"), yaw=yaw_to(1, 1.4), act="stand", tint=DAWN), tod="sunrise", device="off")
