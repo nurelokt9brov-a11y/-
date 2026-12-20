@@ -334,7 +334,7 @@ def shot11(f0, f1):
     # part A (f0..f0+38): wheels drop onto the upside-down deck, close up
     wheels = [c for c in board.children if "wheel" in c.name or "truck" in c.name]
     ride_start = f0 + 40
-    F.key(board, f0, location=(0, 60, 4), rotation_euler=(math.pi, 0, -math.pi / 2))
+    F.key(board, f0, location=(0, 60, 0.12), rotation_euler=(math.pi, 0, -math.pi / 2))
     for w in wheels:
         z = w.location.z
         F.key(w, f0, location=(w.location.x, w.location.y, z - 3.0))
@@ -342,19 +342,24 @@ def shot11(f0, f1):
     keyvis(arm, [(f0, False), (ride_start, True)])
     # part B: Kai rides past camera (rolls @ ~930)
     yaw = -math.pi / 2
-    F.key(board, ride_start - 1, location=(0, 60, 4), rotation_euler=(math.pi, 0, yaw))
+    F.key(board, ride_start - 1, location=(0, 60, 0.12), rotation_euler=(math.pi, 0, yaw))
     for f, y in ((ride_start, 30.0), (930, -2.0), (f1, -18.0)):
         F.key(arm, f, location=(0, y, rig_z), rotation_euler=(0, 0, yaw))
         F.key(board, f, location=(0, y, 1.0), rotation_euler=(0, 0, yaw))
     F.key_pose(arm, ride_start, lambda a: F.ride(a))
     F.key_pose(arm, f1, lambda a: F.ride(a, crouch=1.15))
+    # glue the board under his feet on every frame (separate curves drift apart)
+    sc0 = bpy.context.scene
+    for f in range(ride_start, f1 + 1):
+        sc0.frame_set(f)
+        F.key(board, f, location=(0, arm.location.y, 1.0), rotation_euler=(0, 0, yaw))
     F.teal_studio(floor_z=0.0)
     cam, cd, aim = F.camera(lens=26)
     # close on the deck for the wheels, then low side camera as he rolls past
-    F.key(cam, f0, location=(-4, 50, 8))
-    F.key(cam, ride_start - 1, location=(-4, 50, 8))
-    F.key(aim, f0, location=(0, 60, 4))
-    F.key(aim, ride_start - 1, location=(0, 60, 4))
+    F.key(cam, f0, location=(-4, 52, 6))
+    F.key(cam, ride_start - 1, location=(-4, 52, 6))
+    F.key(aim, f0, location=(0, 60, 0.6))
+    F.key(aim, ride_start - 1, location=(0, 60, 0.6))
     sc = bpy.context.scene
     for f in range(ride_start, f1 + 1, 3):
         sc.frame_set(f)
