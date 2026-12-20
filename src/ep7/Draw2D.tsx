@@ -38,8 +38,8 @@ export const HANDS: Record<Arms, number[]> = {
 const handOnTop = (a: Arms) => a === "face" || a === "shh" || a === "up" || a === "wave";
 const armPath = (sx: number, sy: number, hx: number, hy: number, b: number) => { const mx = (sx + hx) / 2, my = (sy + hy) / 2; const dx = hy - sy, dy = -(hx - sx), L = Math.hypot(dx, dy) || 1; return `M${sx} ${sy} Q${mx + (dx / L) * b} ${my + (dy / L) * b} ${hx} ${hy}`; };
 
-export type CharP = { crouch?: number; handL?: number[]; handR?: number[]; tilt?: number; vol?: boolean; armsB?: Arms; am?: number; lk: Look; emo: Emo; arms?: Arms; x: number; y: number; s?: number; talk?: number; blink?: boolean; walk?: number; lean?: number; flip?: boolean; prop?: React.ReactNode; propL?: React.ReactNode };
-export const Char: React.FC<CharP> = ({ crouch = 0, handL, handR, tilt = 0, vol, armsB, am = 0, lk, emo, arms = "down", x, y, s = 0.5, talk = 0, blink, walk, lean = 0, flip, prop, propL }) => {
+export type CharP = { crouch?: number; handL?: number[]; handR?: number[]; tilt?: number; vol?: boolean; armsB?: Arms; am?: number; lk: Look; emo: Emo; arms?: Arms; x: number; y: number; s?: number; talk?: number; blink?: boolean; walk?: number; lean?: number; flip?: boolean; prop?: React.ReactNode; propL?: React.ReactNode; shoes?: "holes" | "shine" };
+export const Char: React.FC<CharP> = ({ crouch = 0, handL, handR, tilt = 0, vol, armsB, am = 0, lk, emo, arms = "down", x, y, s = 0.5, talk = 0, blink, walk, lean = 0, flip, prop, propL, shoes }) => {
   const w = lk.w ?? 1;
   let [rx, ry, rb, lx, ly, lb] = armsB ? HANDS[arms].map((v, i) => v + (HANDS[armsB][i] - v) * am) : HANDS[arms];
   if (handR) [rx, ry, rb] = handR; if (handL) [lx, ly, lb] = handL;
@@ -54,15 +54,19 @@ export const Char: React.FC<CharP> = ({ crouch = 0, handL, handR, tilt = 0, vol,
   const hat = lk.hat === "none" ? "" : (P.hats as any)[lk.hat].replace(/HATCOL/g, lk.hatCol);
   const top = handOnTop(arms);
   const arms2 = <>{arm(128, 330, rx, ry, rb, prop)}{arm(292, 330, lx, ly, lb, propL)}</>;
+  const shoe = (tx: number, ty: number, d: number) => !shoes ? null : <g>
+    <path d={`M${tx - d * 8} ${ty - 16} C${tx + d * 30} ${ty - 20} ${tx + d * 40} ${ty - 4} ${tx + d * 36} ${ty + 6} L${tx - d * 22} ${ty + 6} C${tx - d * 26} ${ty - 4} ${tx - d * 22} ${ty - 14} ${tx - d * 8} ${ty - 16} Z`} fill={shoes === "shine" ? "#16141a" : "#4a3626"} stroke={INK} strokeWidth={6} />
+    {shoes === "shine" ? <path d={`M${tx + d * 4} ${ty - 10} L${tx + d * 22} ${ty - 9}`} stroke="#ffffff" strokeWidth={4} opacity={0.7} /> : <><ellipse cx={tx + d * 16} cy={ty - 6} rx={7} ry={5} fill="#e8dcc0" stroke={INK} strokeWidth={3} /><ellipse cx={tx - d * 4} cy={ty + 1} rx={5} ry={3} fill="#e8dcc0" stroke="none" /></>}
+  </g>;
   return (
     <g transform={`translate(${x},${y + bob * s}) scale(${(flip ? -1 : 1) * s},${s}) translate(-211,-866)`} stroke={INK} strokeLinecap="round" strokeLinejoin="round" fill="none">
       <ellipse cx={211} cy={872} rx={130} ry={16} fill="#000" opacity={0.14} stroke="none" />
       {crouch > 0.01 ? <>
-        <path d={`M182 ${520 + 250 * crouch} L${182 - 80 * crouch} ${690 + 20 * crouch} L176 860 L150 866`} stroke="#2c2a48" strokeWidth={11} />
-        <path d={`M232 ${520 + 250 * crouch} L${232 + 40 * crouch} ${700 + 150 * crouch} L${236 + 70 * crouch} 858 L${262 + 70 * crouch} 862`} stroke="#2c2a48" strokeWidth={11} />
+        <path d={`M182 ${520 + 250 * crouch} L${182 - 80 * crouch} ${690 + 20 * crouch} L176 860 L150 866`} stroke="#2c2a48" strokeWidth={11} />{shoe(158, 862, -1)}
+        <path d={`M232 ${520 + 250 * crouch} L${232 + 40 * crouch} ${700 + 150 * crouch} L${236 + 70 * crouch} 858 L${262 + 70 * crouch} 862`} stroke="#2c2a48" strokeWidth={11} />{shoe(252 + 70 * crouch, 860, 1)}
       </> : <>
-      <g transform={`rotate(${legA} 182 520)`}><path d="M182 520 C178 620 186 720 176 860 L150 866" stroke="#2c2a48" strokeWidth={11} /></g>
-      <g transform={`rotate(${-legA} 232 520)`}><path d="M232 520 C240 630 226 740 236 858 L262 862" stroke="#2c2a48" strokeWidth={11} /></g></>}
+      <g transform={`rotate(${legA} 182 520)`}><path d="M182 520 C178 620 186 720 176 860 L150 866" stroke="#2c2a48" strokeWidth={11} />{shoe(158, 862, -1)}</g>
+      <g transform={`rotate(${-legA} 232 520)`}><path d="M232 520 C240 630 226 740 236 858 L262 862" stroke="#2c2a48" strokeWidth={11} />{shoe(252, 860, 1)}</g></>}
       <g transform={`translate(0,${250 * crouch}) rotate(${lean} 211 530)`}>
         <g transform={`translate(211,0) scale(${w},1) translate(-211,0)`} dangerouslySetInnerHTML={{ __html: `<path d="M128 300 C126 262 168 252 208 252 C252 252 292 262 292 306 C298 380 300 470 286 516 C272 548 146 552 132 516 C116 470 122 380 128 300 Z" fill="${lk.coat}" stroke-width="10"/><path d="M250 262 C286 270 292 300 292 320 C298 392 300 470 286 516 C276 538 250 544 236 545 C262 500 268 380 250 262 Z" fill="${lk.shade}" stroke="none"/>${deco}` }} />
         {!top && arms2}
