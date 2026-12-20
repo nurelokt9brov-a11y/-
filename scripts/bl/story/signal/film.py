@@ -457,6 +457,14 @@ def green_set():
         e.scale = (s, s, s)
         e.location = (x, y, th(x, y) - 0.3)
         bpy.context.scene.collection.objects.link(e)
+    # keep the ch4 opening view (camera -> hero -> lab door) clear of trees
+    import mathutils as _mu
+    a_, b_ = _mu.Vector((-14, 655)), _mu.Vector((-40, 692))
+    for o in [o for o in bpy.context.scene.collection.objects if o.name.startswith(("tree", "ntree"))]:
+        q = _mu.Vector(o.location[:2])
+        t_ = max(0.0, min(1.0, (q - a_).dot(b_ - a_) / (b_ - a_).length_squared))
+        if (q - (a_ + (b_ - a_) * t_)).length < 9.0:
+            bpy.data.objects.remove(o)
     # the city wall seen from outside, with the small door the hero came through
     wallm = W.pbr("owall", "#5d5f63", "#4a4c50", rough=0.9, scale=0.08, bump=0.4)
     W.box("owL", (1200, 40, 260), (-602.5, -80, 130), wallm)
@@ -994,7 +1002,7 @@ GREEN_DAY = (1.0, 0.98, 0.92)
 DUSK = (0.95, 0.72, 0.66)
 DAWN = (1.0, 0.8, 0.62)
 HOLO = (0.62, 0.8, 1.08)
-LAB = (0.95, 0.66, 0.5)
+LAB = (0.97, 0.9, 0.84)
 
 
 def cam_abs(p0, p1, g0, g1, l0, l1=None):
@@ -1040,7 +1048,7 @@ def shots_for(ch):
             tod="day", crowd="walk", tilt=True)
         add(25.35, 26.7, "city", cam_abs((2, 60, 18), (2.5, 62, 18.5), (-7.6, 72, 22), (-7.6, 72, 22), 35), None, tod="day", crowd="walk")
         add(26.7, 28.1, "city", cam_abs((-2, 84, 24), (-2.5, 86, 24.5), (7.6, 96, 28), (7.6, 96, 28), 35), None, tod="day", crowd="walk")
-        add(28.1, 32.85, "city", cam_abs((-1, 28, 24), (-1, 34, 27), (-1, 46, 30), (-1, 46, 30), 35), None, tod="day", crowd="walk")
+        add(28.1, 32.85, "city", cam_abs((-1, 28, 24), (-1, 32.5, 26.3), (-1, 46, 30), (-1, 46, 30), 35), None, tod="day", crowd="walk")
         add(32.85, 34.95, "city", cam_abs((3.5, 30, 0.9), (3.2, 28.5, 0.9), (-2, 45, 1.6), (-2, 45, 1.6), 28), None, tod="day", crowd="walk")
         hero_still = F(pos=(1.0, 14.0, 0), yaw=180, act="stand", tint=DAY, head=(-6, 0, 0),
                        face=[(0, dict(eyes="calm", brows="sad", look=(0.0, -0.3)))])
@@ -1119,7 +1127,7 @@ def shots_for(ch):
     elif ch == "ch4":
         fz = th(-40, 700)
         add(0.0, 5.9, "green", cam_abs((-14, 655, fz + 3.5), (-17, 660, fz + 3.5), (-40, 692, fz + 3), (-40, 692, fz + 2.5), 26),
-            F(pos=(-31, 670, fz), yaw=206, act="walk", tint=(1.0, 0.86, 0.7), stop=4.2), tod="day", title="CHAPTER 4|THE ABANDONED LAB")
+            F(pos=(-31, 670, fz), yaw=206, act="walk", tint=(1.0, 0.95, 0.9), stop=4.2), tod="day", title="CHAPTER 4|THE ABANDONED LAB")
         add(5.9, 8.2, "green", cam_abs((-38.2, 686.2, fz + 1.7), (-38.5, 686.8, fz + 1.7), (-40, 690, fz + 1.6), (-40, 690, fz + 1.8), 32), None, tod="day")
         add(8.2, 13.0, "lab", cam_rel(3.2, 3.4, side=0.3, z=0.1, lens=30), F(pos=(0, 2.0, 0), yaw=180, act="walk", tint=LAB), alarm=False)
         add(13.0, 15.5, "lab", cam_abs((5.5, 25.5, 1.7), (2.0, 25.5, 1.7), (3, 39, 0.9), (-3, 39, 0.9), 26), None)

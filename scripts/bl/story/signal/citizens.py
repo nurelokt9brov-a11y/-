@@ -233,6 +233,6 @@ def cull(cam_obj, maxd=140.0):
             continue
         p = o.matrix_world.translation + mathutils.Vector((0, 0, 1.0))
         v = world_to_camera_view(sc, cam_obj, p)
-        vis = v.z > -1.0 and -0.25 < v.x < 1.25 and -0.6 < v.y < 1.6 and (p - cp).length < maxd
+        vis = v.z > 1.4 and -0.25 < v.x < 1.25 and -0.6 < v.y < 1.6 and (p - cp).length < maxd
         for c in o.children_recursive:
             c.hide_render = not vis
