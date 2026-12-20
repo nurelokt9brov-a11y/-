@@ -91,7 +91,7 @@ export const Car: React.FC<{ p: [number, number, number]; ry?: number }> = ({ p,
     chrome: new THREE.MeshStandardMaterial({ color: "#e8e8ec", roughness: 0.08, metalness: 1 }),
     tire: new THREE.MeshStandardMaterial({ color: "#121212", roughness: 0.9 }),
     glass: new THREE.MeshPhysicalMaterial({ color: "#8aa0b8", roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.55 }),
-    head: new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: new THREE.Color("#ffe0a0"), emissiveIntensity: 2.2 }),
+    head: new THREE.MeshStandardMaterial({ color: "#fff6dc", emissive: new THREE.Color("#ffe0a0"), emissiveIntensity: 0.9 }),
     seat: new THREE.MeshStandardMaterial({ color: "#5a2a1a", roughness: 0.6 }),
   }), []);
   const wheel = (x: number, z: number) => <group key={`${x}${z}`} position={[x, 0.42, z]} rotation={[0, 0, Math.PI / 2]}>

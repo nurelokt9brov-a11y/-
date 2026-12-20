@@ -78,7 +78,7 @@ const SETS: Record<SetK, { bg: string; fog?: [string, number, number]; env: numb
   street: { bg: "#0a0f1a", fog: ["#141b2a", 6, 55], env: 0.55, bri: 0.66, sat: 0.85, hemi: ["#3a4a70", "#1a1410", 0.5], sun: [0.55, "#8aa0d8"] },
   office: { bg: "#120d0a", env: 0.35, bri: 0.84, sat: 0.95, hemi: ["#6a5a48", "#1a1410", 0.45], sun: [0.15, "#8aa0d8"] },
   day: { bg: "#cfe0f0", env: 0.6, bri: 1.0, sat: 1.0, hemi: ["#fff4e0", "#6a5a48", 1.0], sun: [1.2, "#fff2dc"] },
-  prison: { bg: "#05070c", fog: ["#0a0e18", 4, 14], env: 0.25, bri: 0.6, sat: 0.7, hemi: ["#2a3a60", "#0a0a10", 0.35], sun: [0.1, "#8aa0d8"] },
+  prison: { bg: "#05070c", fog: ["#0a0e18", 4, 14], env: 0.25, bri: 0.82, sat: 0.8, hemi: ["#2a3a60", "#0a0a10", 0.35], sun: [0.1, "#8aa0d8"] },
 };
 type Shot = { a: number; b: number; set: SetK; keys: Key[]; acts: (t: number, f: number) => Act[]; extra?: (t: number, T: Tex) => React.ReactNode; over?: (t: number, P: Proj, f: number) => React.ReactNode; dof: (t: number) => V3; bars?: boolean; rain?: boolean; car?: boolean };
 
@@ -179,7 +179,7 @@ const SHOT_D: Shot = {
   keys: [[25.3, [0.2, 1.5, 3.4], [1.3, 1.2, -1.6], 40], [27.9, [1.2, 1.4, 2.3], [1.8, 1.2, -1.7], 36]],
   acts: (t, f) => [
     { lk: TOMMY_RICH, at: V(2.05, 0, -1.75), emo: emoAt(t, [[25.3, "smug"], [26.0, "happy"], [26.6, "laugh"], [27.3, "smug"]]), arms: "hip", armsB: "wave", am: ip(t, [26.5, 26.8], [0, 0.8]) * (0.7 + 0.3 * Math.sin(t * 7)), lean: Math.sin(t * 1.6) * 3, blink: blinkAt(f, 6) },
-    { lk: D1, at: V(1.0, 0, -0.7), emo: emoAt(t, [[25.3, "happy"], [26.3, "nervous"], [27.0, "happy"]]), arms: "give", prop: <g transform="translate(10,0) scale(1.2)"><PaperProp text="BANK" /></g>, lean: 8 + Math.sin(t * 2) * 3, blink: blinkAt(f, 7) },
+    { lk: D1, at: V(0.5, 0, -0.7), emo: emoAt(t, [[25.3, "happy"], [26.3, "nervous"], [27.0, "happy"]]), arms: "give", prop: <g transform="translate(10,0) scale(1.2)"><PaperProp text="BANK" /></g>, lean: 8 + Math.sin(t * 2) * 3, blink: blinkAt(f, 7) },
   ],
   dof: () => V(2.05, 1.3, -1.75),
   over: (t) => <Title text="10 YEARS LATER" k={pop(t, W(69))} o={hold(t, W(69), 27.8)} y={330} size={120} color="#ffe9b0" />,
@@ -189,7 +189,7 @@ const SHOT_D: Shot = {
 const TE = V(0.55, 0, 1.0);
 const SHOT_E: Shot = {
   a: 27.9, b: 37.8, set: "street", rain: true, car: true,
-  keys: [[27.9, [0.2, 1.4, 5.0], [0.6, 1.0, 1.0], 38], [30.2, [-0.4, 1.3, 4.0], [0.6, 1.05, 1.0], 36], [31.3, [-0.9, 1.25, 4.6], [1.6, 0.95, -0.2], 44], [32.6, [-0.2, 1.3, 3.8], [0.7, 1.25, 1.0], 36],
+  keys: [[27.9, [0.2, 1.4, 5.0], [0.6, 1.0, 1.0], 38], [30.2, [-0.4, 1.3, 4.0], [0.6, 1.05, 1.0], 36], [31.3, [-0.9, 1.25, 4.6], [1.6, 0.95, -0.2], 44], [32.6, [0.6, 1.35, 3.9], [0.35, 1.3, 1.0], 38],
     [34.0, [-0.9, 1.5, 3.0], [-5.0, 1.6, -4.4], 40], [35.8, [-2.6, 1.6, -1.6], [-6.2, 1.5, -5.4], 34], [37.8, [-3.7, 1.6, -2.9], [-6.2, 1.55, -5.6], 30]],
   acts: (t, f) => { const suit = t >= W(82); const pk = t - 32.05;
     const tom: Act = { lk: suit ? TOMMY_FLASH : TOMMY, at: TE, emo: emoAt(t, [[27.9, "nervous"], [28.5, "greedy"], [29.0, "smug"], [29.6, "greedy"], [30.2, "smug"], [30.9, "happy"], [31.5, "laugh"], [32.0, "laugh"], [32.6, "happy"], [33.0, "laugh"], [34.0, "happy"], [35.0, "laugh"]]),
@@ -216,7 +216,7 @@ const SHOT_E: Shot = {
 const knock = (t: number) => [38.8, 39.0, 39.2].reduce((m, a) => Math.max(m, ip(t, [a - 0.08, a, a + 0.1], [0, 1, 0])), 0);
 const SHOT_F: Shot = {
   a: 37.8, b: 40.0, set: "street", rain: true,
-  keys: [[37.8, [3.3, 1.5, -5.0], [6.8, 1.4, -8.8], 40], [40.0, [4.2, 1.45, -6.1], [6.9, 1.35, -8.9], 34]],
+  keys: [[37.8, [2.5, 1.6, -4.1], [6.7, 1.4, -8.8], 40], [40.0, [3.3, 1.55, -5.0], [6.9, 1.35, -8.9], 37]],
   acts: (t, f) => [
     { lk: POLICE, at: V(6.25, 0.24, -8.05), emo: emoAt(t, [[37.8, "angry"], [38.6, "smug"], [39.4, "angry"]]), arms: "hip", wL: V(7.13 - knock(t) * 0.08, 1.5, -8.45), wLk: ip(t, [38.4, 38.7], [0, 1]), lean: 4 + Math.sin(t * 1.5) * 2, blink: blinkAt(f, 11), bri: 0.68 },
     { lk: POLICE, at: V(5.6, 0.24, -9.55), emo: emoAt(t, [[37.8, "smug"], [39.0, "angry"]]), arms: "fists", lean: Math.sin(t * 1.3) * 2, blink: blinkAt(f, 12), bri: 0.62 },
@@ -230,7 +230,7 @@ const SHOT_F: Shot = {
 const TG = V(0, 0, 1.05);
 const SHOT_G: Shot = {
   a: 40.0, b: 43.0, set: "prison", bars: true,
-  keys: [[40.0, [0.6, 1.5, 4.2], [0, 1.2, 0.6], 40], [43.0, [0.2, 1.35, 3.0], [0, 1.25, 1.0], 34]],
+  keys: [[40.0, [0.6, 1.5, 4.8], [0, 1.2, 0.6], 40], [43.0, [0.2, 1.4, 3.9], [0, 1.25, 1.0], 36]],
   acts: (t, f) => [{ lk: TOMMY_JAIL, at: TG, emo: emoAt(t, [[40.0, "sad"], [40.6, "shock"], [41.3, "sad"], [41.7, "nervous"], [42.3, "sad"]]), wL: V(0.2, 1.3, 1.6), wR: V(-0.2, 1.3, 1.6), lean: Math.sin(t * 1.1) * 2, tilt: 4 + Math.sin(t * 0.9) * 3, blink: blinkAt(f, 13) }],
   dof: () => V(0, 1.4, 1.1),
   over: (t, P) => { const [x, y, s] = headOf(P, TG); return <><Bills t={t} a={W(113)} x={540} y={300} />{t > 41.2 && <Tears x={x} y={y} s={s} t={t} />}</>; },
@@ -239,7 +239,7 @@ const SHOT_G: Shot = {
 // H · 43.0 → end · split: ending 1 (bank, gold) vs ending 2 (prison, blue)
 const SPLIT_TOP: Shot = { a: 43.0, b: END, set: "day", keys: [[43.0, [0.7, 1.45, 1.7], [1.8, 1.25, -1.7], 34], [END, [1.0, 1.4, 1.4], [1.9, 1.2, -1.7], 30]],
   acts: (t, f) => [{ lk: TOMMY_RICH, at: V(2.05, 0, -1.75), emo: emoAt(t, [[43, "happy"], [44, "laugh"], [45, "smug"], [46, "happy"], [47, "laugh"]]), arms: "hip", armsB: "wave", am: 0.4 + 0.3 * Math.sin(t * 5), lean: Math.sin(t * 1.6) * 3, blink: blinkAt(f, 14) }], dof: () => V(2.05, 1.3, -1.75) };
-const SPLIT_BOT: Shot = { a: 43.0, b: END, set: "prison", bars: true, keys: [[43.0, [0.25, 1.35, 3.1], [0, 1.25, 1.0], 36], [END, [0.1, 1.3, 2.8], [0, 1.25, 1.0], 33]],
+const SPLIT_BOT: Shot = { a: 43.0, b: END, set: "prison", bars: true, keys: [[43.0, [0.25, 1.4, 4.0], [0, 1.25, 1.0], 38], [END, [0.1, 1.35, 3.7], [0, 1.25, 1.0], 35]],
   acts: (t, f) => [{ lk: TOMMY_JAIL, at: TG, emo: emoAt(t, [[43, "sad"], [44, "nervous"], [45, "sad"], [46.2, "shock"], [47, "sad"]]), wL: V(0.2, 1.3, 1.6), wR: V(-0.2, 1.3, 1.6), tilt: 4 + Math.sin(t) * 3, lean: Math.sin(t * 1.1) * 2, blink: blinkAt(f, 15) }], dof: () => V(0, 1.4, 1.1) };
 const SHOTS = [SHOT_A, SHOT_B, SHOT_C, SHOT_D, SHOT_E, SHOT_F, SHOT_G];
 const CUTS = [15.6, 18.7, 25.3, 27.9, 37.8, 40.0, 43.0];
