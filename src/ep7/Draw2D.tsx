@@ -1,5 +1,5 @@
 // Ep7 as a DRAWN 2D video (remark 42): characters from art/ep7 (emotions sheet), drawn sets,
-// fast cuts every ≤0.85 s with camera moves up/down, whip-pans, zoom punches, flashes (remarks 41).
+// cuts every ≤1.4 s (remark 49), effects+sound only on scene changes (remark 47) with camera moves up/down, whip-pans, zoom punches, flashes (remarks 41).
 import React from "react";
 import { AbsoluteFill, Audio, Sequence, interpolate, Easing, useCurrentFrame, staticFile, delayRender, continueRender } from "remotion";
 import P from "./art2d.json";
@@ -213,9 +213,9 @@ const SHOTS: Shot[] = [
 ];
 // split into cuts ≤ 0.85 s, each cut cycles the shot's camera moves and gets an entry effect
 type Fx = "whip" | "zoom" | "flash" | "shake" | "none";
-const FXS: Fx[] = ["whip", "zoom", "shake", "whip", "flash", "zoom"];
+const FXS: Fx[] = ["zoom", "whip", "zoom", "none", "flash", "zoom", "none", "whip"];
 const CUTS = (() => { const o: { s: Shot; a: number; b: number; cam: [Cam, Cam]; fx: Fx; dir: number }[] = []; let n = 0;
-  SHOTS.forEach((s, i) => { const a = W(s.w), b = i + 1 < SHOTS.length ? W(SHOTS[i + 1].w) : EP7_2D_SECONDS; const k = Math.max(1, Math.ceil((b - a) / 0.85)); for (let j = 0; j < k; j++) { o.push({ s, a: a + (b - a) * j / k, b: a + (b - a) * (j + 1) / k, cam: s.cams[j % s.cams.length], fx: i === 0 && j === 0 ? "none" : FXS[n % FXS.length], dir: n % 2 ? 1 : -1 }); n++; } });
+  SHOTS.forEach((s, i) => { const a = W(s.w), b = i + 1 < SHOTS.length ? W(SHOTS[i + 1].w) : EP7_2D_SECONDS; const k = Math.max(1, Math.ceil((b - a) / 1.4)); for (let j = 0; j < k; j++) { o.push({ s, a: a + (b - a) * j / k, b: a + (b - a) * (j + 1) / k, cam: s.cams[j % s.cams.length], fx: i === 0 || j > 0 ? "none" : FXS[i % FXS.length], dir: n % 2 ? 1 : -1 }); n++; } });
   return o; })();
 export const EP7_CUT_TIMES = CUTS.map((c) => c.a);
 
@@ -253,7 +253,7 @@ export const Ep7Drawn: React.FC = () => {
       <Caption t={t} />
       <Audio src={staticFile("ep7/voice.wav")} />
       <Audio src={staticFile("ep7/bed.wav")} volume={0.9} />
-      {CUTS.slice(1).map((c, i) => <Sequence key={i} from={Math.round(c.a * FPS2D)} durationInFrames={30}><Audio src={staticFile(c.fx === "flash" ? "ep7/sfx_pop.wav" : c.fx === "zoom" ? "ep7/sfx_punch.wav" : "ep7/sfx_whoosh.wav")} volume={0.35} /></Sequence>)}
+      {CUTS.slice(1).filter((c) => c.fx === "whip" || c.fx === "flash").map((c, i) => <Sequence key={i} from={Math.round(c.a * FPS2D)} durationInFrames={30}><Audio src={staticFile(c.fx === "flash" ? "ep7/sfx_pop.wav" : c.fx === "zoom" ? "ep7/sfx_punch.wav" : "ep7/sfx_whoosh.wav")} volume={0.16} /></Sequence>)}
     </AbsoluteFill>
   );
 };
