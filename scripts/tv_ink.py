@@ -1114,11 +1114,11 @@ def shot3(f0, f1):
     def stack_at(f):
         sc.frame_set(f)
         return root.matrix_world @ top_local
-    smoke_cards(stack_at, f0, f1, cam, n=110, life=70, drift=(-30, 10, 14), r0=2.0, r1=11, opacity=0.7, seed=3)
+    smoke_cards(stack_at, f0, f1, cam, n=110, life=70, drift=(-30, 4, 12), r0=2.0, r1=12, opacity=0.8, seed=3)
     # low cloud that rolls across his face
     for k_, off in enumerate(((4, 2.5, 1.0), (-3.5, 2.5, 0.0), (5, 1.5, -3.5))):
         smoke_cards(lambda f, off=off: face + Vector((off[0] - (f - f0) * 0.07, off[1], off[2])), hit - 22, f1, cam,
-                    n=40, life=40, drift=(-10, 4, 6), r0=1.5, r1=5.5, opacity=0.45, rgb=(0.07, 0.066, 0.062), seed=4 + k_)
+                    n=45, life=40, drift=(-10, 4, 6), r0=1.5, r1=6.5, opacity=0.6, rgb=(0.07, 0.066, 0.062), seed=4 + k_)
     F.key(cam, f0, location=(kx - 10, ky - 22, hgt * 0.86))
     F.key(cam, f1, location=(kx - 8, ky - 17, hgt * 0.88))
     F.key(aim, f0, location=(kx, ky, hgt * 0.78))
@@ -1714,6 +1714,7 @@ def mural_wall(wx, y0, y1, h=34):
               ((-62 + 14, 28), 3.5, (0.6, 0.25, 0.9))]
     for (y, z), r, c in shapes:
         d = F.cyl("paint", (wx + 0.03, y, z), r, 0.04, paint_mat("mur", c, 0.7), (0, math.pi / 2, 0), verts=48)
+        bpy.ops.object.shade_flat()  # flat painted disc, not a bulging ball
     box("band", (wx + 0.03, (y0 + y1) / 2, 2.5), (0.04, y1 - y0, 1.6), paint_mat("muralband", (0.05, 0.55, 0.6), 0.7), 0)
 
 
@@ -1733,8 +1734,10 @@ def shot9(f0, f1):
     mia, hm = place_person("mia", (wx + 5.4, -22), yaw, EM)
     leo, hl = place_person("leo", (wx + 5.8, -50), yaw, EL)
     # what they draw (y, z) on the wall
-    cloud = [[(-38 + 4 * math.cos(t / 10 * math.pi) - 0.0, 21 + 2.6 * math.sin(t / 10 * math.pi) + (1.2 if t % 2 else 0))
-              for t in range(0, 21)]]
+    # cloud: scalloped top (bumps) closed by a flat bottom line
+    top = [(-38 + 4.5 * math.cos(t / 40 * math.pi), 19.5 + 3.4 * math.sin(t / 40 * math.pi) * (0.8 + 0.35 * abs(math.sin(t / 40 * math.pi * 3.5))))
+           for t in range(41)]
+    cloud = [top + [(-42.5, 19.5), (-33.5, 19.5)]]
     sun = [[(-24 + 3.0 * math.cos(t / 16 * 2 * math.pi), 23 + 3.0 * math.sin(t / 16 * 2 * math.pi)) for t in range(17)]] + \
           [[(-24 + 3.8 * math.cos(a), 23 + 3.8 * math.sin(a)), (-24 + 5.6 * math.cos(a), 23 + 5.6 * math.sin(a))]
            for a in [i * math.pi / 4 for i in range(8)]]
@@ -1778,7 +1781,7 @@ def shot10(f0, f1):
     def stack_at(f):
         sc.frame_set(f)
         return root.matrix_world @ top_local
-    smoke_cards(stack_at, f0, f1, cam, n=110, life=64, drift=(10, -26, 34), r0=1.6, r1=14, opacity=0.9, seed=21)
+    smoke_cards(stack_at, f0, f1, cam, n=110, life=64, drift=(-16, 10, 16), r0=1.6, r1=13, opacity=0.85, seed=21)
     p0, p1 = f0 + 50, f0 + 76
 
     def pose(a, f):

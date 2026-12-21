@@ -372,7 +372,7 @@ def build(rec, workdir):
             make_mesh(nm, pv, pvt, pf, mat, subsurf=0, weights=wts)
         else:
             if "casualsuit" in nm and rec.get("shirt"):
-                img = shirt_texture(img, rec["shirt"], os.path.join(workdir, nm + "_kai.png"), rec.get("pants"))
+                img = shirt_texture(img, rec["shirt"], os.path.join(workdir, nm + "_%s.png" % abs(hash((tuple(rec["shirt"]), tuple(rec.get("pants") or ()))))), rec.get("pants"))
             mat = tex_mat(nm, img, rough=0.85, normal=normal, spec=0.15, tint=rec.get("cloth_tint", {}).get(nm))
             make_mesh(nm, pv, pvt, pf, mat, subsurf=1, weights=wts)
     (rec.get("pose_fn") or pose)(arm, rec)
