@@ -1721,7 +1721,8 @@ def draw_strokes(arm, polylines, wall_x, d0, d1, side="R", pen_out=1.3, depth=0.
                 if drawing:
                     reach(a, side, tgt)
                     grip(a, side)
-                else:  # steps back a little, admires it, marker at chest
+                else:  # admires it, marker at chest, laughing and chatting
+                    talk(a, f, 0.9, seed)
                     F.aim_bone(a, "upperarm01." + side, (-0.3 if side == "R" else 0.3, -0.3, -1))
                     F.aim_bone(a, "upperarm02." + side, (-0.3 if side == "R" else 0.3, -0.3, -1))
                     F.aim_bone(a, "lowerarm01." + side, (0.2 if side == "R" else -0.2, -0.8, 0.55))
@@ -1776,17 +1777,21 @@ def shot9(f0, f1):
     sun = [[(-24 + 3.0 * math.cos(t / 16 * 2 * math.pi), 23 + 3.0 * math.sin(t / 16 * 2 * math.pi)) for t in range(17)]] + \
           [[(-24 + 3.8 * math.cos(a), 23 + 3.8 * math.sin(a)), (-24 + 5.6 * math.cos(a), 23 + 5.6 * math.sin(a))]
            for a in [i * math.pi / 4 for i in range(8)]]
-    air = [[(-47, 17), (-49, 25), (-51, 17)], [(-47.8, 20.5), (-50.2, 20.5)],      # A (camera sees +y right)
-           [(-53, 25), (-53, 17)],                                                 # I
-           [(-55, 17), (-55, 25), (-57.5, 23.5), (-55, 21.5), (-57.5, 17)]]        # R
+    air = [[(-59, 17), (-57, 25), (-55, 17)], [(-58.2, 20.5), (-55.8, 20.5)],      # A (camera sees +y to the right)
+           [(-52.5, 25), (-52.5, 17)],                                             # I
+           [(-50, 17), (-50, 25), (-47.5, 23.5), (-50, 21.5), (-47.5, 17)]]        # R
     d0, d1 = f0 + 6, f0 + 112
+    for k_, (rig, yaw1) in enumerate(((kai, 55), (mia, 70), (leo, 40))):  # done: they turn round to us, grinning
+        t0 = d1 + 6 + 3 * k_
+        F.key(rig, t0, rotation_euler=(0, 0, yaw))
+        F.key(rig, t0 + 14, rotation_euler=(0, 0, math.radians(yaw1)))
     draw_strokes(kai, cloud, wx, d0, d1, "R", seed=1.0, f_end=f1)
     draw_strokes(mia, sun, wx, d0 + 8, d1 + 4, "R", seed=2.5, f_end=f1)
     draw_strokes(leo, air, wx, d0 + 4, d1, "R", seed=4.0, f_end=f1)
     dust((wx + 8, -36, 14), (20, 40, 16), 40, f0, f1, 9)
     cam, cd, aim = F.camera(lens=28)
     F.key(cam, f0, location=(wx + 30, -12, 15))
-    F.key(cam, f1, location=(wx + 30, -50, 14))
+    F.key(cam, f1, location=(wx + 36, -48, 14))
     F.key(aim, f0, location=(wx + 2, -24, 15))
     F.key(aim, f1, location=(wx + 2, -44, 15))
     dof(cd, aim, 1.2)
