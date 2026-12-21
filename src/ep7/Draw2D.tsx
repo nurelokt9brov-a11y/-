@@ -38,8 +38,8 @@ export const HANDS: Record<Arms, number[]> = {
 const handOnTop = (a: Arms) => a === "face" || a === "shh" || a === "up" || a === "wave";
 const armPath = (sx: number, sy: number, hx: number, hy: number, b: number) => { const mx = (sx + hx) / 2, my = (sy + hy) / 2; const dx = hy - sy, dy = -(hx - sx), L = Math.hypot(dx, dy) || 1; return `M${sx} ${sy} Q${mx + (dx / L) * b} ${my + (dy / L) * b} ${hx} ${hy}`; };
 
-export type CharP = { crouch?: number; handL?: number[]; handR?: number[]; tilt?: number; vol?: boolean; armsB?: Arms; am?: number; lk: Look; emo: Emo; arms?: Arms; x: number; y: number; s?: number; talk?: number; blink?: boolean; walk?: number; lean?: number; flip?: boolean; prop?: React.ReactNode; propL?: React.ReactNode; shoes?: "holes" | "shine"; legs?: number; legWob?: number };
-export const Char: React.FC<CharP> = ({ crouch = 0, handL, handR, tilt = 0, vol, armsB, am = 0, lk, emo, arms = "down", x, y, s = 0.5, talk = 0, blink, walk, lean = 0, flip, prop, propL, shoes, legs = 1, legWob = 0 }) => {
+export type CharP = { crouch?: number; handL?: number[]; handR?: number[]; tilt?: number; vol?: boolean; armsB?: Arms; am?: number; lk: Look; emo: Emo; arms?: Arms; x: number; y: number; s?: number; talk?: number; blink?: boolean; walk?: number; lean?: number; flip?: boolean; prop?: React.ReactNode; propL?: React.ReactNode; shoes?: "holes" | "shine"; legs?: number; legWob?: number; brow?: string; browCol?: string; browK?: number; glasses?: boolean };
+export const Char: React.FC<CharP> = ({ crouch = 0, handL, handR, tilt = 0, vol, armsB, am = 0, lk, emo, arms = "down", x, y, s = 0.5, talk = 0, blink, walk, lean = 0, flip, prop, propL, shoes, legs = 1, legWob = 0, brow, browCol = "#8ff4ff", browK = 1, glasses }) => {
   const w = lk.w ?? 1; const LX = 346 * (legs - 1); const yk = (y: number) => 866 - (866 - y) * legs;
   let [rx, ry, rb, lx, ly, lb] = armsB ? HANDS[arms].map((v, i) => v + (HANDS[armsB][i] - v) * am) : HANDS[arms];
   if (handR) [rx, ry, rb] = handR; if (handL) [lx, ly, lb] = handL;
@@ -70,13 +70,15 @@ export const Char: React.FC<CharP> = ({ crouch = 0, handL, handR, tilt = 0, vol,
       <g transform={`translate(0,${250 * crouch - (crouch > 0.01 ? 0 : LX)}) rotate(${lean} 211 530)`}>
         <g transform={`translate(211,0) scale(${w},1) translate(-211,0)`} dangerouslySetInnerHTML={{ __html: `<path d="M128 300 C126 262 168 252 208 252 C252 252 292 262 292 306 C298 380 300 470 286 516 C272 548 146 552 132 516 C116 470 122 380 128 300 Z" fill="${lk.coat}" stroke-width="10"/><path d="M250 262 C286 270 292 300 292 320 C298 392 300 470 286 516 C276 538 250 544 236 545 C262 500 268 380 250 262 Z" fill="${lk.shade}" stroke="none"/>${deco}` }} />
         {!top && arms2}
-        <g transform={`rotate(${lean * 0.4 + tilt} 211 290)`} dangerouslySetInnerHTML={{ __html: P.head + (vol ? HEADVOL : "") + face + hat }} />
+        <g transform={`rotate(${lean * 0.4 + tilt} 211 290)`}><g dangerouslySetInnerHTML={{ __html: P.head + (vol ? HEADVOL : "") + face + hat + (glasses ? GLASSES : "") }} />
+          {brow && <g transform={`translate(211,${lk.hat === "hair" ? 160 : lk.hat === "none" ? 150 : 162}) scale(${browK})`}><text y={13} fontSize={brow.length > 5 ? 36 : 42} fontFamily="CapFont" textAnchor="middle" fill={browCol} stroke={INK} strokeWidth={7} paintOrder="stroke" style={{ filter: `drop-shadow(0 0 6px ${browCol})` }}>{brow}</text></g>}</g>
         {top && arms2}
       </g>
     </g>
   );
 };
 
+const GLASSES = `<g fill="rgba(220,240,255,0.25)" stroke-width="6"><circle cx="163" cy="198" r="30"/><circle cx="251" cy="198" r="30"/><path d="M193 196 Q207 186 221 196" fill="none"/></g>`;
 const HEADD = "M88 194 C84 120 144 92 212 92 C282 92 336 122 334 192 C334 256 284 290 210 290 C138 290 90 262 88 194 Z";
 const HEADVOL = `<defs><radialGradient id="hv" cx="0.36" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/><stop offset="0.8" stop-color="#7a6a78" stop-opacity="0.28"/><stop offset="1" stop-color="#4a3a50" stop-opacity="0.45"/></radialGradient></defs><path d="${HEADD}" fill="url(#hv)" stroke="none"/><ellipse cx="150" cy="140" rx="30" ry="16" fill="#fff" opacity="0.55" stroke="none" transform="rotate(-25 150 140)"/>`;
 // ================= props =================

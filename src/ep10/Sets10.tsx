@@ -27,7 +27,7 @@ export const HOME_DOOR = { x: 7.19, z: -35.8 };
 export const PASTEL = ["#f2c6a0", "#a8d0e6", "#f4e3a1", "#c9e4b4", "#e8b4c8", "#f6d0b0"];
 
 // ribbon: two halves fly apart after `snap` (seconds since break)
-export const Town: React.FC<{ T: Tex; snap?: number }> = ({ T, snap = -1 }) => {
+export const Town: React.FC<{ T: Tex; snap?: number; plain?: boolean; dusk?: boolean }> = ({ T, snap = -1, plain, dusk }) => {
   const M = useMemo(() => ({
     cobble: pbr(T, "cobblestone_floor_04", 6, 36, { roughness: 0.75, color: "#b8b0a8" }),
     walk: pbr(T, "concrete_floor_02", 2, 40, { roughness: 0.8, color: "#d8d2c8" }),
@@ -36,7 +36,7 @@ export const Town: React.FC<{ T: Tex; snap?: number }> = ({ T, snap = -1 }) => {
     wood: pbr(T, "rough_wood", 1, 2, { roughness: 0.8, color: "#f4f0e8" }),
     door: pbr(T, "dark_wooden_planks", 1, 2, { roughness: 0.7, color: "#4a7ac8" }),
     door2: pbr(T, "dark_wooden_planks", 1, 2, { roughness: 0.7, color: "#a85a3a" }),
-    glass: new THREE.MeshStandardMaterial({ color: "#7aa8d8", roughness: 0.05, metalness: 0.6, emissive: new THREE.Color("#2a4a6a"), emissiveIntensity: 0.25 }),
+    glass: dusk ? new THREE.MeshStandardMaterial({ color: "#ffcf80", roughness: 0.2, metalness: 0.1, emissive: new THREE.Color("#ffb050"), emissiveIntensity: 1.3 }) : new THREE.MeshStandardMaterial({ color: "#7aa8d8", roughness: 0.05, metalness: 0.6, emissive: new THREE.Color("#2a4a6a"), emissiveIntensity: 0.25 }),
     roof: new THREE.MeshStandardMaterial({ color: "#b8553a", roughness: 0.7 }),
     iron: new THREE.MeshStandardMaterial({ color: "#2a3a34", roughness: 0.4, metalness: 0.7 }),
     white: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.6 }),
@@ -48,7 +48,7 @@ export const Town: React.FC<{ T: Tex; snap?: number }> = ({ T, snap = -1 }) => {
     paint: new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.8 }),
     ribbon: new THREE.MeshStandardMaterial({ color: "#e0303a", roughness: 0.6, side: THREE.DoubleSide }),
     race: banner("TOWN RACE", "#f2c230", "#1b1726"), finish: banner("FINISH", "#ffffff", "#c8202a"), check: checker(),
-  }), [T]);
+  }), [T, dusk]);
   const blds = useMemo(() => { const r = rnd(11); const o: { x: number; z: number; h: number; side: number; c: number; brick: boolean; awn: number }[] = [];
     for (const side of [-1, 1]) for (let z = 8; z > -75; z -= 9) o.push({ x: side * 7.5, z, h: 8 + r() * 3.5, side, c: Math.floor(r() * PASTEL.length), brick: r() > 0.72, awn: Math.floor(r() * 4) });
     return o; }, []);
@@ -69,9 +69,9 @@ export const Town: React.FC<{ T: Tex; snap?: number }> = ({ T, snap = -1 }) => {
   return <group>
     <mesh material={M.cobble} rotation={[-Math.PI / 2, 0, 0]} receiveShadow position={[0, 0, -30]}><planeGeometry args={[11, 200]} /></mesh>
     {[-1, 1].map((s) => <mesh key={s} material={M.walk} position={[s * 5.4, 0.12, -30]} receiveShadow><boxGeometry args={[3.8, 0.24, 200]} /></mesh>)}
-    <mesh material={M.paint} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, START_Z]}><planeGeometry args={[9.6, 0.14]} /></mesh>
+    {!plain && <><mesh material={M.paint} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, START_Z]}><planeGeometry args={[9.6, 0.14]} /></mesh>
     {[-3.6, -1.2, 1.2, 3.6].map((x) => <mesh key={x} material={M.paint} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.011, -1]}><planeGeometry args={[0.07, 10]} /></mesh>)}
-    {arch(START_Z + 5, M.race)}{arch(FINISH_Z - 0.2, M.finish, true)}{rib}
+    {arch(START_Z + 5, M.race)}{arch(FINISH_Z - 0.2, M.finish, true)}{rib}</>}
     {[10, 1, -14, -22, -31].map((z, i) => <React.Fragment key={z}>{bunting(z, 7.6 - (i % 2) * 0.6)}</React.Fragment>)}
     {blds.map((b, i) => <group key={i} position={[b.x, 0, b.z]} rotation={[0, -b.side * Math.PI / 2, 0]}>
       <mesh material={b.brick ? M.brick : M.plaster[b.c]} position={[0, b.h / 2, -0.01]} castShadow receiveShadow><boxGeometry args={[8.6, b.h, 0.5]} /></mesh>
