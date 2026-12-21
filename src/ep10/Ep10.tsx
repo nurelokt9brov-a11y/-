@@ -49,11 +49,11 @@ const G61 = gOf(61);
 // ---------------- actors ----------------
 type Act = { lk: Look; at: V3; h?: number; legs?: number; wob?: number; ah?: boolean; emo: Emo; arms?: Arms; armsB?: Arms; am?: number; walk?: number; lean?: number; tilt?: number; talk?: number; blink?: boolean; flip?: boolean;
   wL?: V3; wLk?: number; wR?: V3; wRk?: number; prop?: React.ReactNode; propL?: React.ReactNode; bri?: number; op?: number; shoes?: "holes" | "shine" };
-type Proj = { scr: (p: V3) => [number, number]; depth: (p: V3) => number; ppm: (p: V3) => number; w: number; h: number };
+type Proj = { scr: (p: V3) => [number, number]; depth: (p: V3) => number; ppm: (p: V3) => number; w: number; h: number; camY: number };
 const mkProj = (pos: V3, tgt: V3, fov: number, w: number, h: number): Proj => {
   const cam = new THREE.PerspectiveCamera(fov, w / h, 0.05, 900); cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   const depth = (p: V3) => -p.clone().applyMatrix4(cam.matrixWorldInverse).z;
-  return { w, h, depth, scr: (p) => { const v = p.clone().project(cam); return [(v.x + 1) * w / 2, (1 - v.y) * h / 2]; }, ppm: (p) => (h / 2) / Math.tan((fov * Math.PI) / 360) / depth(p) };
+  return { w, h, camY: pos.y, depth, scr: (p) => { const v = p.clone().project(cam); return [(v.x + 1) * w / 2, (1 - v.y) * h / 2]; }, ppm: (p) => (h / 2) / Math.tan((fov * Math.PI) / 360) / depth(p) };
 };
 const headW = (A: Act) => A.at.clone().add(V(0, headH(A.legs ?? 1, A.h ?? 1.6), 0));
 // screen placement: feet-anchored (normal people) or head-anchored (giants, so the face stays the right size near the camera)
@@ -119,6 +119,16 @@ const Measure: React.FC<{ x: number; y0: number; y1: number; label: string; k: n
 const CloudCollar: React.FC<{ A: Act; P: Proj; t: number }> = ({ A, P, t }) => { const { fx, fy, s } = place(A, P); const h = (A.h ?? 1.6) * gOf(A.legs ?? 1); const y = fy - (21.5 * 786 / h) * s; if (y < -200 || y > P.h + 200) return null;
   return <g>{Array.from({ length: 9 }, (_, i) => { const a = i / 8 - 0.5; return <ellipse key={i} cx={fx + a * 900 * s + Math.sin(t * 0.6 + i) * 20 * s} cy={y + Math.cos(i * 2.1) * 60 * s} rx={(170 + (i % 3) * 60) * s} ry={(80 + (i % 2) * 30) * s} fill={i % 2 ? "#ffffff" : "#eef3fa"} stroke="#c8d8ec" strokeWidth={4} />; })}</g>; };
 
+const CloudBank: React.FC<{ A: Act; P: Proj; t: number }> = ({ A, P, t }) => { if (P.camY < 23 || (A.legs ?? 1) < 20) return null;
+  const { fy, s } = place(A, P); const h = (A.h ?? 1.6) * gOf(A.legs ?? 1); const y0 = fy - (22 * 786 / h) * s; if (y0 > P.h + 50) return null;
+  const n = 11; return <g>
+    <rect x={0} y={y0 + 60} width={P.w} height={Math.max(0, P.h - y0)} fill="#eef3f9" />
+    {Array.from({ length: n }, (_, i) => { const x = (i / (n - 1)) * (P.w + 200) - 100 + Math.sin(t * 0.4 + i) * 14; const r = 150 + ((i * 53) % 90); return <g key={i}>
+      <ellipse cx={x} cy={y0 + 70 + (i % 3) * 18} rx={r * 1.25} ry={r * 0.62} fill="#d9e3ef" />
+      <ellipse cx={x - 10} cy={y0 + 52 + (i % 3) * 18} rx={r * 1.18} ry={r * 0.56} fill="#ffffff" />
+      <ellipse cx={x - 40} cy={y0 + 30 + (i % 3) * 18} rx={r * 0.5} ry={r * 0.3} fill="#ffffff" opacity={0.9} /></g>; })}
+  </g>; };
+
 // ---------------- people ----------------
 type P0 = { lk: Look; at: V3; seed: number; h?: number };
 const idle = (p: P0, t: number, f: number, emo: Emo, o: Partial<Act> = {}): Act => ({ lk: p.lk, at: p.at, h: p.h, emo, lean: Math.sin(t * 1.5 + p.seed) * 3, blink: blinkAt(f, p.seed), arms: "down", ...o });
@@ -168,7 +178,8 @@ const SHOT_TOWN: Shot = {
 };
 
 // S3+S4 · 13.9 → 30.7 · Benny at the start line: boasts → legs stretch (×3)
-const RUN: P0[] = [{ lk: D1, at: V(-2.5, 0, START_Z), seed: 8 }, { lk: D3, at: V(-1.05, 0, START_Z), seed: 9 }, { lk: D5, at: V(2.15, 0, START_Z), seed: 10 }];
+const RUN: P0[] = [{ lk: D1, at: V(-0.4, 0, START_Z), seed: 8 }, { lk: D3, at: V(1.6, 0, START_Z), seed: 9 }, { lk: D5, at: V(-1.3, 0, START_Z + 0.5), seed: 10 }];
+const SPECT: P0[] = [{ lk: POLICE, at: V(-1.9, 0, 8.2), seed: 30 }, { lk: D2, at: V(-0.6, 0, 9.0), seed: 31 }, { lk: D4, at: V(0.5, 0, 8.4), seed: 32, h: 1.55 }, { lk: POISSON, at: V(1.7, 0, 9.2), seed: 33 }, { lk: D1, at: V(2.7, 0, 8.0), seed: 34 }, { lk: MOM, at: V(-3.0, 0, 9.4), seed: 35, h: 1.5 }, { lk: D3, at: V(3.6, 0, 9.6), seed: 36 }];
 const CROWD: P0[] = [{ lk: POISSON, at: V(-4.5, 0.24, 2.6), seed: 11 }, { lk: D2, at: V(-4.6, 0.24, -0.6), seed: 12 }, { lk: D4, at: V(4.5, 0.24, 1.4), seed: 13, h: 1.55 }, { lk: POLICE, at: V(4.7, 0.24, -1.6), seed: 14 }];
 const MAYOR_P: P0 = { lk: MAYOR, at: V(3.9, 0.24, 4.9), seed: 15, h: 1.7 };
 const BSTART = V(0.6, 0, START_Z);
@@ -185,7 +196,9 @@ const SHOT_RACE: Shot = {
     const crowd = CROWD.map((p, i) => idle(p, t, f, emoAt(t, [[13.9, (["happy", "laugh", "happy", "smug"] as Emo[])[i]], [W(58), "shock"], [23.0 + i * 0.15, "laugh"], [W(65), "shock"], [26.7, "nervous"], [W(71), "shock"], [29.6 + i * 0.1, "nervous"]]),
       { arms: "fists", armsB: "up", am: t < 21.8 ? cheer(t, 13.9, i) * 0.6 : shock(W(58)) || shock(W(65)) || t > W(71) ? 0 : 0.3, ...(t > W(58) ? { arms: "face" as Arms, armsB: "down" as Arms, am: ip(t, [W(58), W(58) + 0.3, W(58) + 1.2, W(58) + 1.6], [0, 1, 1, 0.5]) } : {}) }));
     const mayor = idle(MAYOR_P, t, f, emoAt(t, [[13.9, "smug"], [17.0, "happy"], [W(67), "shock"], [27.6, "angry"], [W(71), "shock"], [29.4, "angry"]]), { arms: t < W(67) ? "hip" : "fists", armsB: "point", am: t > 27.6 ? 0.5 + 0.5 * Math.sin(t * 8) : 0 });
-    return [b, ...runners, ...crowd, mayor]; },
+    const spect = SPECT.map((p, i) => idle(p, t, f, emoAt(t, [[13.9, (["happy", "laugh", "smug", "happy"] as Emo[])[i % 4]], [W(58), 'shock'], [23.4 + i * 0.1, 'laugh'], [W(65), 'shock'], [26.8 + i * 0.1, 'nervous'], [W(71), 'shock'], [29.8, 'laugh']]),
+      { arms: 'up', armsB: 'fists', am: cheer(t, 13.9 + i * 0.13, i), lean: Math.sin(t * 2.2 + i) * 4 }));
+    return [b, ...runners, ...crowd, mayor, ...spect]; },
   dof: (t) => headW(benny(t, 0, BSTART)).setY(Math.min(6, headH(kB(t), BH))),
   over: (t, P, f, A) => { const [hx, hy, s] = headScr(A[0], P);
     return <>
@@ -315,6 +328,7 @@ const View: React.FC<{ T: Tex; shot: Shot; t: number; f: number; w: number; h: n
     </ThreeCanvas>
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ position: "absolute", left: 0, top: 0 }}>
       {drawn.map(({ A }, i) => <ActorSvg key={i} A={A} P={P} bri={1.0} />)}
+      {drawn.map(({ A }, i) => <CloudBank key={`cb${i}`} A={A} P={P} t={t} />)}
       {shot.over?.(t, P, f, acts)}
     </svg>
   </div>;
