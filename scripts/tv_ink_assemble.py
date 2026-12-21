@@ -17,8 +17,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VO = os.path.join(REPO, "public", "tv_ink")
 FPS = 30
 LEN = {
-    "en": {1: 74, 2: 97, 3: 84, 4: 183, 5: 86, 6: 88, 7: 127, 8: 107, 9: 136, 10: 84},
-    "ru": {1: 88, 2: 108, 3: 107, 4: 174, 5: 120, 6: 88, 7: 137, 8: 128, 9: 146, 10: 112},
+    "en": {1: 62, 2: 96, 3: 78, 4: 162, 5: 82, 6: 80, 7: 116, 8: 100, 9: 128, 10: 72},
+    "ru": {1: 77, 2: 104, 3: 101, 4: 161, 5: 114, 6: 89, 7: 130, 8: 122, 9: 142, 10: 103},
 }[LANG]
 OFF2 = sum(LEN[k] for k in (1, 2, 3, 4)) / FPS  # part 2 starts with shot 5
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 46)

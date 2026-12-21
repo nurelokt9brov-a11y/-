@@ -1,7 +1,9 @@
-# TopVerse "car smoke -> ink", EN part 2, 20.92 s (whisper word starts, s)
-They@0.00 built@0.14 a@0.34 small@0.50 device@0.76 that@1.20 clips@1.46 onto@1.74 the@2.02 exhaust@2.24 pipe@2.56 and@2.86 pulls@3.10 out@3.32 up@3.54 to@3.74 90%@3.88 of@4.72 the@4.90
-soot@5.08
-The@5.80 black@5.90 powder@6.12 gets@6.42 cleaned@6.68 ground@7.46 superfine@7.68 and@8.60 mixed@8.70 into@8.98 ink@9.32
-About@10.04 45@10.22 minutes@10.82 of@11.18 car@11.36 exhaust@11.60 fills@11.92 one@12.28 marker@12.68
-Now@13.60 artists@14.08 paint@14.34 walls@14.66 with@15.00 the@15.26 same@15.40 smoke@15.68 that@16.12 used@16.36 to@16.58 choke@16.78 the@17.10 city@17.32
-Next@18.12 time@18.32 you@18.50 see@18.66 black@18.80 smoke@19.04 that's@19.86 ink@20.28
+# TopVerse "car smoke -> ink", EN part 2, pauses cut, 19.28 s (whisper word starts, s)
+They@0.00 built@0.10 a@0.30 small@0.46 device@0.70 that@1.16 clips@1.40 onto@1.70 the@1.98 exhaust@2.18 pipe@2.50
+and@2.84 pulls@3.06 out@3.28 up@3.50 to@3.70 90%@3.84 of@4.68 the@4.86 soot@5.02
+The@5.50 black@5.54 powder@5.76 gets@6.08 cleaned@6.32 ground@7.02 superfine@7.32
+and@8.04 mixed@8.34 into@8.62 ink@8.96
+About@9.38 45@9.52 minutes@10.12 of@10.50 car@10.68 exhaust@10.92 fills@11.22 one@11.58 marker@11.98
+Now@12.70 artists@13.18 paint@13.42 walls@13.74 with@14.10 the@14.32 same@14.48 smoke@14.76
+that@15.20 used@15.44 to@15.66 choke@15.86 the@16.18 city@16.40
+Next@16.98 time@17.12 you@17.30 see@17.44 black@17.60 smoke@17.84 that's@18.46 ink@18.72

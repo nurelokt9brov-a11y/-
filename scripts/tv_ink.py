@@ -1,4 +1,4 @@
-"""TopVerse "This marker is made from car smoke" (EN 35.5 s / RU 40.25 s, 30 fps, 720x1280).
+"""TopVerse "This marker is made from car smoke" (EN 32.55 s / RU 38.1 s, voice pauses cut, 30 fps, 720x1280).
 
 Every shot is rendered once at the longer of its EN/RU lengths (master frame numbers);
 each language version takes the LAST n frames of the shot (cut into the action), see
@@ -30,8 +30,8 @@ import ep6_film as F  # noqa: E402
 H, bpy, np = F.H, F.bpy, F.np
 from mathutils import Vector  # noqa: E402
 
-LEN_EN = {1: 74, 2: 97, 3: 84, 4: 183, 5: 86, 6: 88, 7: 127, 8: 107, 9: 136, 10: 84}
-LEN_RU = {1: 88, 2: 108, 3: 107, 4: 174, 5: 120, 6: 88, 7: 137, 8: 128, 9: 146, 10: 112}
+LEN_EN = {1: 62, 2: 96, 3: 78, 4: 162, 5: 82, 6: 80, 7: 116, 8: 100, 9: 128, 10: 72}
+LEN_RU = {1: 77, 2: 104, 3: 101, 4: 161, 5: 114, 6: 89, 7: 130, 8: 122, 9: 142, 10: 103}
 RANGES = {}
 _f = 0
 for _k in range(1, 11):
@@ -134,11 +134,11 @@ def soot_mat(density=3.0, rgb=(0.02, 0.02, 0.022)):
     l.new(tc.outputs["Object"], ln.inputs[0])
     edge = n.new("ShaderNodeMapRange")
     edge.inputs["From Min"].default_value = 1.0
-    edge.inputs["From Max"].default_value = 0.35
+    edge.inputs["From Max"].default_value = 0.1
     l.new(ln.outputs["Value"], edge.inputs["Value"])
     ramp = n.new("ShaderNodeMapRange")
-    ramp.inputs["From Min"].default_value = 0.42
-    ramp.inputs["From Max"].default_value = 0.68
+    ramp.inputs["From Min"].default_value = 0.32
+    ramp.inputs["From Max"].default_value = 0.78
     l.new(noise.outputs["Fac"], ramp.inputs["Value"])
     mul = n.new("ShaderNodeMath")
     mul.operation = "MULTIPLY"
@@ -288,6 +288,175 @@ def street_floor(y0=-200, y1=200):
     return box("road", (0, 0, -0.5), (400, 400, 1), asphalt)
 
 
+# ---------------- city street ----------------
+_PREFAB = {}
+
+
+def _prefab(key, make):
+    """Build a prefab once (hidden), return linked copies after that."""
+    if key not in _PREFAB:
+        objs = make()
+        for o in objs:
+            o.hide_render = o.hide_viewport = True
+        _PREFAB[key] = objs
+    out = []
+    for o in _PREFAB[key]:
+        c = o.copy()
+        c.hide_render = c.hide_viewport = False
+        bpy.context.scene.collection.objects.link(c)
+        out.append(c)
+    return out
+
+
+def _join(objs, name):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    o = bpy.context.active_object
+    o.name = name
+    return o
+
+
+def window_prefab(w=9.0, h=13.0, frame_rgb=(0.92, 0.9, 0.85)):
+    glass = F.mat("winglass", (0.1, 0.14, 0.18), 0.05, 0.3)
+    fr = F.mat("winframe", frame_rgb, 0.5)
+    parts = [box("wg", (0, -0.25, 0), (0.1, w, h), glass, 0)]
+    t = 0.7
+    parts += [box("wf", (0.25, 0, (h - t) / 2), (0.5, w + t, t), fr, 0.05),
+              box("wf", (0.25, 0, -(h - t) / 2), (0.5, w + t, t), fr, 0.05),
+              box("wf", (0.25, (w - t) / 2, 0), (0.5, t, h), fr, 0.05),
+              box("wf", (0.25, -(w - t) / 2, 0), (0.5, t, h), fr, 0.05),
+              box("wf", (0.25, 0, 0), (0.3, 0.35, h), fr, 0.0),
+              box("sill", (0.7, 0, -h / 2 - 0.5), (1.4, w + 1.6, 0.8), fr, 0.08)]
+    return [_join(parts, "window")]
+
+
+def building(x_face, y0, width, floors, rgb, side=1, shop_rgb=(0.85, 0.25, 0.2), brick=False):
+    """Facade on the plane x=x_face facing +x*side; spans y0..y0+width. Floors are 32 dm."""
+    fh = 32.0
+    hgt = floors * fh + 8
+    depth = 60.0
+    mat_ = brick_mat("brick%d" % int(y0), rgb) if brick else paint_mat("facade%d" % int(y0), rgb, 0.8)
+    body = box("bld", (x_face - side * depth / 2, y0 + width / 2, hgt / 2), (depth, width, hgt), mat_, 0.2)
+    trim = F.mat("trim", (0.9, 0.88, 0.82), 0.6)
+    box("cornice", (x_face + side * 0.8, y0 + width / 2, hgt - 1.5), (3, width + 2, 3), trim, 0.3)
+    box("band", (x_face + side * 0.4, y0 + width / 2, fh + 2), (1.2, width, 1.4), trim, 0.1)
+    # upper floors: windows
+    nwin = max(1, int(width // 16))
+    for fl in range(1, floors):
+        for i in range(nwin):
+            y = y0 + (i + 0.5) * width / nwin
+            for o in _prefab("win", window_prefab):
+                o.location = (x_face + side * 0.05, y, fl * fh + fh * 0.5 + 2)
+                o.rotation_euler = (0, 0, 0 if side > 0 else math.pi)
+    # ground floor: shop window, awning, door
+    glass = F.mat("shopglass", (0.12, 0.16, 0.2), 0.04, 0.4)
+    box("shopwin", (x_face + side * 0.1, y0 + width * 0.42, 13), (0.3, width * 0.55, 16), glass, 0)
+    box("shopframe", (x_face + side * 0.3, y0 + width * 0.42, 4.5), (0.8, width * 0.58, 1.2), trim, 0.1)
+    box("door", (x_face + side * 0.1, y0 + width * 0.85, 11), (0.4, 9, 22), F.mat("doorw", (0.25, 0.15, 0.1), 0.6), 0.1)
+    aw = box("awning", (x_face + side * 4, y0 + width * 0.42, 23.5), (8, width * 0.6, 0.6), paint_mat("awn%d" % int(y0), shop_rgb, 0.7), 0.2)
+    aw.rotation_euler = (0, side * math.radians(-14), 0)
+    return body
+
+
+def lamp_post(x, y):
+    m = F.mat("lampm", (0.12, 0.13, 0.14), 0.45, 0.6)
+    F.cyl("pole", (x, y, 24), 0.45, 48, m, verts=16)
+    box("arm", (x - 3, y, 47.5), (6, 0.6, 0.6), m, 0.1)
+    box("lamphead", (x - 5.5, y, 47), (3, 2, 1), m, 0.2)
+
+
+def tree(x, y, s=1.0):
+    bark = F.mat("bark", (0.22, 0.15, 0.1), 0.9)
+    F.cyl("trunk", (x, y, 12 * s), 0.9 * s, 24 * s, bark, verts=12)
+    leaf, n, l, b = nodes_mat("leaves")
+    b.inputs["Base Color"].default_value = (0.18, 0.38, 0.12, 1)
+    b.inputs["Roughness"].default_value = 0.8
+    for i, (dx, dy, dz, r) in enumerate(((0, 0, 30, 9), (4, 3, 27, 7), (-4, -2, 27, 7), (1, -4, 34, 6))):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=r * s, location=(x + dx * s, y + dy * s, dz * s))
+        o = bpy.context.active_object
+        o.data.materials.append(leaf)
+        tex = bpy.data.textures.new("lt%d" % i, "CLOUDS")
+        tex.noise_scale = 1.2
+        md = o.modifiers.new("d", "DISPLACE")
+        md.texture, md.strength = tex, 2.2 * s
+        bpy.ops.object.shade_smooth()
+
+
+def city_world(sky_top=(0.16, 0.4, 0.86), sky_low=(0.62, 0.76, 0.93), sun_deg=(52, 0, 35)):
+    sc = bpy.context.scene
+    sc.render.film_transparent = False
+    w = bpy.data.worlds.new("sky")
+    w.use_nodes = True
+    n, l = w.node_tree.nodes, w.node_tree.links
+    bg = n["Background"]
+    tc = n.new("ShaderNodeTexCoord")
+    sep = n.new("ShaderNodeSeparateXYZ")
+    l.new(tc.outputs["Generated"], sep.inputs[0])
+    ramp = n.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.5
+    ramp.color_ramp.elements[0].color = (*sky_low, 1)
+    ramp.color_ramp.elements[1].position = 0.66
+    ramp.color_ramp.elements[1].color = (*sky_top, 1)
+    l.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    l.new(ramp.outputs["Color"], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = 1.0
+    sc.world = w
+    sd = bpy.data.lights.new("sun", "SUN")
+    sd.energy, sd.angle, sd.color = 3.2, math.radians(3), (1.0, 0.95, 0.86)
+    so = bpy.data.objects.new("sun", sd)
+    so.rotation_euler = tuple(math.radians(a) for a in sun_deg)
+    sc.collection.objects.link(so)
+
+
+def city_street(wall_x=-5.2, near_y=-40, far_y=420, road_w=70.0):
+    """Street running along +y: sidewalk + buildings on the wall side (x<wall_x),
+    road, far sidewalk and buildings across (x>...). Returns nothing."""
+    pave = F.mat("pave", (0.6, 0.6, 0.58), 0.85)
+    asphalt = F.mat("asphalt", (0.13, 0.135, 0.145), 0.9)
+    curb = F.mat("curb", (0.72, 0.72, 0.7), 0.8)
+    paint = F.mat("lane", (0.95, 0.93, 0.85), 0.7)
+    sw = 30.0  # sidewalk width
+    L = far_y - near_y
+    yc = (near_y + far_y) / 2
+    box("sidewalk", (wall_x + sw / 2, yc, -0.3), (sw, L, 0.6), pave, 0.05)
+    box("curb", (wall_x + sw, yc, -0.3), (1.2, L, 1.2), curb, 0.1)
+    box("road", (wall_x + sw + road_w / 2, yc, -0.9), (road_w, L, 0.6), asphalt)
+    for y in range(int(near_y), int(far_y), 40):
+        box("dash", (wall_x + sw + road_w / 2, y, -0.58), (1.0, 18, 0.05), paint)
+    x2 = wall_x + sw + road_w
+    box("sidewalk2", (x2 + sw / 2, yc, -0.3), (sw, L, 0.6), pave, 0.05)
+    box("curb2", (x2, yc, -0.3), (1.2, L, 1.2), curb, 0.1)
+    cols = [(0.82, 0.7, 0.52), (0.62, 0.72, 0.78), (0.86, 0.82, 0.74), (0.74, 0.5, 0.42), (0.9, 0.86, 0.66),
+            (0.58, 0.62, 0.56)]
+    shops = [(0.2, 0.45, 0.7), (0.85, 0.25, 0.2), (0.2, 0.55, 0.35), (0.9, 0.6, 0.15)]
+    # wall side (the tagged brick wall is the first building)
+    y, i = 34.0, 0
+    while y < far_y:
+        wdt = 44 + (i * 17) % 24
+        building(wall_x, y, wdt, 3 + (i % 3), cols[i % len(cols)], 1, shops[i % len(shops)], brick=(i % 3 == 1))
+        y += wdt
+        i += 1
+    # across the street
+    y, i = near_y, 2
+    while y < far_y:
+        wdt = 40 + (i * 13) % 26
+        building(x2 + sw, y, wdt, 3 + ((i + 1) % 3), cols[i % len(cols)], -1, shops[i % len(shops)], brick=(i % 3 == 0))
+        y += wdt
+        i += 1
+    for y in range(20, int(far_y), 70):
+        lamp_post(wall_x + sw - 3, y)
+        tree(x2 + 6, y + 35, 1.0)
+
+
+def dof(cd, focus_obj, fstop=0.5):
+    cd.dof.use_dof = True
+    cd.dof.focus_object = focus_obj
+    cd.dof.aperture_fstop = fstop
+
+
 # ---------------- shots ----------------
 def lights(target, k=1.0):
     t = bpy.data.objects.new("lt", None)
@@ -316,6 +485,7 @@ def relax_left(arm):
     a(arm, "upperarm02.L", (0.3, -0.05, -1))
     a(arm, "lowerarm01.L", (0.12, -0.3, -1))
     a(arm, "lowerarm02.L", (0.12, -0.3, -1))
+    grip(arm, "L", 0.3)
 
 
 def grip(arm, side="R", k=1.0):
@@ -348,12 +518,17 @@ def reach(arm, side, target_world, bend=(0, 0, -0.35)):
 def marker_obj():
     root = bpy.data.objects.new("marker", None)
     bpy.context.scene.collection.objects.link(root)
-    body = F.mat("markerbody", (0.04, 0.04, 0.045), 0.35)
-    label = F.mat("markerlabel", (0.92, 0.92, 0.9), 0.5)
-    F.cyl("mk_body", (0, 0, 0), 0.11, 1.3, body, parent=root)
-    F.cyl("mk_label", (0, 0, 0.05), 0.115, 0.6, label, parent=root)
-    F.cyl("mk_cap", (0, 0, -0.72), 0.105, 0.16, body, parent=root)
-    F.cyl("mk_tip", (0, 0, 0.75), 0.05, 0.22, F.mat("nib", (0.01, 0.01, 0.01), 0.8), parent=root)
+    body = F.mat("markerbody", (0.92, 0.92, 0.9), 0.45)
+    black = F.mat("markercap", (0.03, 0.03, 0.035), 0.3)
+    red = F.mat("markerstripe", (0.75, 0.08, 0.06), 0.45)
+    s_ = 1.25  # a touch larger than life so it reads on a phone
+    F.cyl("mk_body", (0, 0, -0.1 * s_), 0.13 * s_, 1.25 * s_, body, parent=root)
+    F.cyl("mk_stripe", (0, 0, 0.05 * s_), 0.135 * s_, 0.32 * s_, red, parent=root)
+    F.cyl("mk_end", (0, 0, -0.76 * s_), 0.125 * s_, 0.1 * s_, black, parent=root)
+    F.cyl("mk_cone", (0, 0, 0.6 * s_), 0.1 * s_, 0.18 * s_, black, parent=root)
+    F.cyl("mk_tip", (0, 0, 0.76 * s_), 0.045 * s_, 0.2 * s_, black, parent=root)
+    cap = F.cyl("mk_cap", (0, 0, -0.95 * s_), 0.14 * s_, 0.42 * s_, black, parent=root)
+    box("mk_clip", (0.16 * s_, 0, -0.95 * s_), (0.04 * s_, 0.07 * s_, 0.36 * s_), black, 0.01, root)
     return root
 
 
@@ -371,7 +546,7 @@ def follow_hand(obj, arm, side, f0, f1, step=1, out=0.0):
         F.key(obj, f, location=c + d * out, rotation_quaternion=d.to_track_quat("Z", "Y"))
 
 
-def stroke(points, m, depth=0.16):
+def stroke(points, m, depth=0.16, flat_x=None):
     cu = bpy.data.curves.new("stroke", "CURVE")
     cu.dimensions = "3D"
     cu.bevel_depth = depth
@@ -383,6 +558,11 @@ def stroke(points, m, depth=0.16):
     o = bpy.data.objects.new("stroke", cu)
     bpy.context.scene.collection.objects.link(o)
     o.data.materials.append(m)
+    if flat_x is not None:  # paint on the wall plane x=flat_x: squash the tube flat
+        for p_ in sp.points:
+            p_.co = (0, p_.co[1], p_.co[2], 1)
+        o.location.x = flat_x
+        o.scale.x = 0.04
     return o
 
 
@@ -397,8 +577,8 @@ def shot1(f0, f1):
                           (F.E + "eyebrows-right-up", 0.4), (F.E + "eye-left-opened-up", 0.2),
                           (F.E + "eye-right-opened-up", 0.2)])
     wx = -5.2  # wall face plane (x)
-    box("wall", (wx - 1.5, 4, 14), (3, 30, 30), brick_mat(), 0.05)
-    box("sidewalk", (0, 4, -0.15), (30, 40, 0.3), F.mat("pave", (0.58, 0.58, 0.56), 0.85), 0.05)
+    box("wall", (wx - 30, -11, 50), (60, 90, 100), brick_mat(), 0.05)
+    city_street(wx)
     # letters I N K on the wall (y, z), drawn left to right as seen from camera (+y -> -y)
     zb, zt = hgt * 0.68, hgt * 0.92
     letters = [
@@ -408,11 +588,11 @@ def shot1(f0, f1):
     ]
     m = ink_mat()
     letters = [[(7.3 - y, z) for y, z in L] for L in letters]  # camera sees +y on the right
-    strokes = [stroke([(wx + 0.05, y, z) for y, z in L], m, 0.09) for L in letters]
+    strokes = [stroke([(wx, y, z) for y, z in L], m, 0.21, flat_x=wx + 0.02) for L in letters]
     lens = [sum((Vector(L[i + 1]) - Vector(L[i])).length for i in range(len(L) - 1)) for L in letters]
     total = sum(lens) + 1.2 * (len(letters) - 1)  # pen-up hops count as time too
     d0, d1 = f0 + 2, f0 + 44
-    yaw0, yaw1 = math.radians(-90), math.radians(12)
+    yaw0, yaw1 = math.radians(-90), math.radians(17)
     arm.rotation_euler = (0, 0, yaw0)
     arm.keyframe_insert("rotation_euler", frame=f0)
     arm.keyframe_insert("rotation_euler", frame=d1 + 3)
@@ -469,34 +649,56 @@ def shot1(f0, f1):
         F.aim_bone(a, "lowerarm01.R", (0.25, -0.8, 0.6))
         F.aim_bone(a, "lowerarm02.R", (0.25, -0.8, 0.6))
         grip(a)
-        F.turn(a, "head", "Z", -8)
     F.key_pose(arm, d1 + 16, show)
     F.key_pose(arm, f1, show)
     mk = marker_obj()
     follow_hand(mk, arm, "R", f0, f1, 1, out=0.35)
-    F.teal_studio(floor_z=-0.3)
+    city_world()
     cam, cd, aim = F.camera(lens=32)
+    dof(cd, aim, 0.6)
     F.key(cam, f0, location=(9, -20, hgt * 0.78))
     F.key(cam, f1, location=(7, -15, hgt * 0.76))
     F.key(aim, f0, location=(wx + 3, 3.5, hgt * 0.74))
     F.key(aim, f1, location=(wx + 5, 3.0, hgt * 0.72))
-    lights((wx + 4, 3, hgt * 0.7))
+    lights((wx + 4, 3, hgt * 0.7), 0.45)
 
 
 def shot2(f0, f1):
-    """Truck exhaust stack puffs black soot (low angle, stack against teal)."""
-    root, top = truck()
-    root.rotation_euler = (0, 0, math.radians(-25))
-    bpy.context.view_layer.update()
-    top = root.matrix_world @ top
-    smoke_stream(top, f0, f1, n=60, life=44, rise=(4.0, 1.5, 26.0), r0=0.9, r1=8.0, density=1.6, rgb=(0.035, 0.035, 0.038))
-    F.teal_studio(floor_z=0.0)
+    """Truck rolls down the street toward us, stack puffing black soot (low angle from the sidewalk)."""
+    wx = -5.2
+    city_street(wx)
+    root, top_local = truck()
+    road_x = wx + 30 + 70 * 0.3
+    root.rotation_euler = (0, 0, math.radians(90))  # cab faces -y (toward camera)
+    F.key(root, f0, location=(road_x, 150, 0))
+    F.key(root, f1, location=(road_x, 112, 0))
+    for fc in F._fcurves(root.animation_data.action):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    sc = bpy.context.scene
+    sc.frame_set((f0 + f1) // 2)
+    top_mid = root.matrix_world @ top_local
+    # smoke follows the stack: emit along the truck path, drift back and up
+    sc.frame_set(f0)
+    t0 = root.matrix_world @ top_local
+    sc.frame_set(f1)
+    t1 = root.matrix_world @ top_local
+    n = 70
+    life = 44
+    for i in range(n):
+        u = i / (n - 1)
+        b = int(f0 - life + u * (f1 - f0 + life))
+        org = t0.lerp(t1, min(1.0, max(0.0, (b - f0) / (f1 - f0))))
+        smoke_stream(org, b + life, b + life, n=1, life=life, rise=(4.0, 10.0, 40.0), r0=1.0, r1=11.0,
+                     density=0.8, rgb=(0.05, 0.05, 0.055))
+    city_world()
     cam, cd, aim = F.camera(lens=30)
-    F.key(cam, f0, location=top + Vector((-58, -70, -14)))
-    F.key(cam, f1, location=top + Vector((-48, -60, -10)))
-    F.key(aim, f0, location=top + Vector((6, 0, -6)))
-    F.key(aim, f1, location=top + Vector((4, 0, 0)))
-    lights(top + Vector((0, 0, -10)))
+    F.key(cam, f0, location=(wx + 92, 44, 8))
+    F.key(cam, f1, location=(wx + 88, 52, 9))
+    F.key(aim, f0, location=t0 + Vector((0, 0, -4)))
+    F.key(aim, f1, location=t1 + Vector((0, 0, 2)))
+    dof(cd, aim, 0.8)
+    lights(top_mid + Vector((0, 0, -12)), 0.5)
 
 
 def main():
