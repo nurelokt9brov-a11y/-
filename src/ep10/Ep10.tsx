@@ -1,6 +1,6 @@
 // Ep10 «In This Town, Every Lie Makes You Taller» — same approved hybrid style as Ep9 (remark 57/58):
 // sunny textured 3D town + cloud sea, drawn characters projected into the world, one smooth camera per place, crossfades between places.
-// Lies stretch the legs (Char `legs`), truths shrink them back.
+// Lies make the whole body bigger (author picked uniform growth), truths shrink it back.
 import React from "react";
 import { AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame, interpolate, Easing, delayRender, continueRender } from "remotion";
 import { ThreeCanvas } from "@remotion/three";
@@ -42,7 +42,9 @@ const kB = (t: number) => {
   let k = 61; for (const [a, v] of SHRINK) if (t > a) k = ip(t, [a, a + 0.55], [k, v], Easing.inOut(Easing.cubic)); return k;
 };
 const wobB = (t: number) => [W(58), W(65), W(71), 34.6, ...SHRINK.map((s) => s[0])].reduce((m, a) => m + (t > a ? 70 * Math.sin((t - a) * 26) * Math.exp(-(t - a) * 4.5) : 0), 0);
-const headH = (k: number, h: number) => ((676 + 346 * (k - 1)) * h) / 786; // head centre above the feet (m)
+const gOf = (k: number) => (786 + 346 * (k - 1)) / 786; // lie size k → the whole body grows uniformly (author's choice 1)
+const headH = (k: number, h: number) => (676 * h * gOf(k)) / 786; // head centre above the feet (m)
+const G61 = gOf(61);
 
 // ---------------- actors ----------------
 type Act = { lk: Look; at: V3; h?: number; legs?: number; wob?: number; ah?: boolean; emo: Emo; arms?: Arms; armsB?: Arms; am?: number; walk?: number; lean?: number; tilt?: number; talk?: number; blink?: boolean; flip?: boolean;
@@ -55,15 +57,12 @@ const mkProj = (pos: V3, tgt: V3, fov: number, w: number, h: number): Proj => {
 };
 const headW = (A: Act) => A.at.clone().add(V(0, headH(A.legs ?? 1, A.h ?? 1.6), 0));
 // screen placement: feet-anchored (normal people) or head-anchored (giants, so the face stays the right size near the camera)
-const place = (A: Act, P: Proj) => { const h = A.h ?? 1.6; let LX = 346 * ((A.legs ?? 1) - 1);
-  if ((A.legs ?? 1) > 1.3) { // stretched legs: head and feet both sit at their true projected spots, legs fill the gap
-    const H = headW(A); const s = (h * P.ppm(H)) / 786; const [hx, hy] = P.scr(H);
-    if (P.depth(A.at) > 0.3) { const [, fy0] = P.scr(A.at); LX = Math.max(0, (fy0 - hy) / s - 676); }
-    return { fx: hx, fy: hy + (676 + LX) * s, s, LX }; }
-  if (A.ah) { const H = headW(A); const s = (h * P.ppm(H)) / 786; const [hx, hy] = P.scr(H); return { fx: hx, fy: hy + (676 + LX) * s, s, LX }; }
+const place = (A: Act, P: Proj) => { const g = gOf(A.legs ?? 1); const h = (A.h ?? 1.6) * g; const LX = 0;
+  const H = headW(A); const byHead = A.ah && (P.depth(A.at) < 0.3 || P.depth(H) < P.depth(A.at)); // giants: anchor at whichever end is nearer the camera
+  if (byHead) { const s = (h * P.ppm(H)) / 786; const [hx, hy] = P.scr(H); return { fx: hx, fy: hy + 676 * s, s, LX }; }
   const [fx, fy] = P.scr(A.at); return { fx, fy, s: (h * P.ppm(A.at)) / 786, LX }; };
 const headScr = (A: Act, P: Proj): [number, number, number] => { const { fx, fy, s, LX } = place(A, P); return [fx, fy - (676 + LX) * s, s]; };
-const visible = (A: Act, P: Proj) => P.depth(A.ah ? headW(A) : A.at) > 0.4;
+const visible = (A: Act, P: Proj) => Math.max(P.depth(headW(A)), P.depth(A.at)) > 0.4;
 const ActorSvg: React.FC<{ A: Act; P: Proj; bri: number }> = ({ A, P, bri }) => {
   const { fx, fy, s, LX } = place(A, P); const sg = A.flip ? -1 : 1;
   const arms = A.arms ?? "down"; const b = A.armsB ? HANDS[arms].map((v, i) => v + (HANDS[A.armsB!][i] - v) * (A.am ?? 0)) : HANDS[arms];
@@ -72,7 +71,7 @@ const ActorSvg: React.FC<{ A: Act; P: Proj; bri: number }> = ({ A, P, bri }) => 
   if (A.wL && (A.wLk ?? 1) > 0) { const [dx, dy] = toD(A.wL, 292); const k = A.wLk ?? 1; handL = [b[3] + (dx - b[3]) * k, b[4] + (dy - b[4]) * k, 30]; }
   if (A.wR && (A.wRk ?? 1) > 0) { const [dx, dy] = toD(A.wR, 128); const k = A.wRk ?? 1; handR = [b[0] + (dx - b[0]) * k, b[1] + (dy - b[1]) * k, -30]; }
   return <g style={{ filter: `brightness(${A.bri ?? bri})` }} opacity={A.op ?? 1}>
-    <Char lk={A.lk} vol emo={A.emo} arms={arms} armsB={A.armsB} am={A.am} x={fx} y={fy} s={s} walk={A.walk} lean={A.lean} tilt={A.tilt} talk={A.talk} blink={A.blink} flip={A.flip} handL={handL} handR={handR} prop={A.prop} propL={A.propL} shoes={A.shoes} legs={1 + LX / 346} legWob={A.wob} />
+    <Char lk={A.lk} vol emo={A.emo} arms={arms} armsB={A.armsB} am={A.am} x={fx} y={fy} s={s} walk={A.walk} lean={A.lean} tilt={A.tilt} talk={A.talk} blink={A.blink} flip={A.flip} handL={handL} handR={handR} prop={A.prop} propL={A.propL} shoes={A.shoes} legs={1} legWob={A.wob} />
   </g>;
 };
 
@@ -88,7 +87,7 @@ const herm = (ts: number[], vals: number[][], t: number) => {
 };
 type CamS = { pos: V3; tgt: V3; fov: number };
 const camAt = (K: Key[], t: number): CamS => { const v = herm(K.map((k) => k[0]), K.map((k) => [...k[1], ...k[2], k[3]]), t); return { pos: V(v[0], v[1], v[2]), tgt: V(v[3], v[4], v[5]), fov: v[6] }; };
-const rel = (H: V3, K: [number, number[], number[], number][]): Key[] => K.map(([t, p, g, f]) => [t, [H.x + p[0], H.y + p[1], H.z + p[2]], [H.x + g[0], H.y + g[1], H.z + g[2]], f]);
+const rel = (H: V3, K: [number, number[], number[], number][], c = 1): Key[] => K.map(([t, p, g, f]) => [t, [H.x + p[0] * c, H.y + p[1] * c, H.z + p[2] * c], [H.x + g[0] * c, H.y + g[1] * c, H.z + g[2] * c], f]);
 
 type Shot = { a: number; b: number; sky?: boolean; keys?: Key[]; cam?: (t: number) => CamS; acts: (t: number, f: number) => Act[]; over?: (t: number, P: Proj, f: number, acts: Act[]) => React.ReactNode; dof: (t: number) => V3; snap?: (t: number) => number };
 
@@ -117,24 +116,24 @@ const Measure: React.FC<{ x: number; y0: number; y1: number; label: string; k: n
   <text x={x + 34} y={(y0 + y1) / 2 + 22} fontSize={66} fontFamily="CapFont" fill="#ffd34a" stroke={INK} strokeWidth={12} paintOrder="stroke" transform={`translate(${x + 34},${(y0 + y1) / 2}) scale(${0.6 + 0.4 * k}) translate(${-x - 34},${-(y0 + y1) / 2})`}>{label}</text>
 </g>;
 // puffs drawn over the legs where they pass through the cloud sea (y ≈ 35 m)
-const CloudCollar: React.FC<{ A: Act; P: Proj; t: number }> = ({ A, P, t }) => { const { fx, fy, s } = place(A, P); const h = A.h ?? 1.6; const y = fy - (30.5 * 786 / h) * s; if (y < -200 || y > P.h + 200) return null;
+const CloudCollar: React.FC<{ A: Act; P: Proj; t: number }> = ({ A, P, t }) => { const { fx, fy, s } = place(A, P); const h = (A.h ?? 1.6) * gOf(A.legs ?? 1); const y = fy - (21.5 * 786 / h) * s; if (y < -200 || y > P.h + 200) return null;
   return <g>{Array.from({ length: 9 }, (_, i) => { const a = i / 8 - 0.5; return <ellipse key={i} cx={fx + a * 900 * s + Math.sin(t * 0.6 + i) * 20 * s} cy={y + Math.cos(i * 2.1) * 60 * s} rx={(170 + (i % 3) * 60) * s} ry={(80 + (i % 2) * 30) * s} fill={i % 2 ? "#ffffff" : "#eef3fa"} stroke="#c8d8ec" strokeWidth={4} />; })}</g>; };
 
 // ---------------- people ----------------
 type P0 = { lk: Look; at: V3; seed: number; h?: number };
 const idle = (p: P0, t: number, f: number, emo: Emo, o: Partial<Act> = {}): Act => ({ lk: p.lk, at: p.at, h: p.h, emo, lean: Math.sin(t * 1.5 + p.seed) * 3, blink: blinkAt(f, p.seed), arms: "down", ...o });
 const cheer = (t: number, a: number, seed: number) => (t > a ? Math.abs(Math.sin((t - a) * 7 + seed)) : 0);
-const HF = V(5.25, 0.24, -34.95);             // Benny's spot by his home door
-const MOMP = V(6.2, 0.24, -35.7);
+const HF = V(1.6, 0, -35.2);             // Benny's spot by his home door
+const MOMP = V(6.0, 0.24, -35.7);
 const HSKY = HF.clone().add(V(0, headH(61, BH), 0));
-const benny = (t: number, f: number, at: V3, o: Partial<Act> = {}): Act => { const k = kB(t); return { lk: BENNY, at, h: BH, legs: k, wob: wobB(t), ah: k > 20, emo: "smug", blink: blinkAt(f, 1), lean: Math.sin(t * 1.6) * 2.5, ...o }; };
+const benny = (t: number, f: number, at: V3, o: Partial<Act> = {}): Act => { const k = kB(t); return { lk: BENNY, shoes: "holes", at, h: BH, legs: k, wob: wobB(t), ah: k > 20, emo: "smug", blink: blinkAt(f, 1), lean: Math.sin(t * 1.6) * 2.5, ...o }; };
 const birdsAround = (t: number, A: Act, P: Proj, n = 3) => { const [hx, hy, s] = headScr(A, P); return Array.from({ length: n }, (_, i) => { const a = t * (0.7 + i * 0.15) + i * 2.1; return <Bird key={i} x={hx + Math.cos(a) * (420 + i * 90) * s} y={hy - 260 * s + Math.sin(a) * 160 * s} s={s * (0.55 + (i % 2) * 0.15)} t={t} ph={i * 1.7} col={["#5ab4f0", "#f2c230", "#e86a5a"][i % 3]} flip={Math.sin(a) > 0} />; }); };
 
 // ======================= SHOTS =======================
 // S1 · 0 → 4.5 · cold open: Benny's head above the clouds
 const SKY_A: Shot = {
   a: 0, b: 4.5, sky: true,
-  keys: rel(HSKY, [[0, [0.3, 0.1, 3.0], [0, 0.05, 0], 36], [2.4, [1.2, 0.5, 4.6], [0, -0.2, 0], 40], [4.5, [1.9, 0.9, 6.6], [0, -0.9, 0], 44]]),
+  keys: rel(HSKY, [[0, [0.3, 0.1, 3.0], [0, 0.05, 0], 36], [2.4, [1.2, 0.5, 4.6], [0, -0.2, 0], 40], [4.5, [1.9, 0.9, 6.6], [0, -0.9, 0], 44]], G61),
   acts: (t, f) => [benny(t, f, HF, { emo: emoAt(t, [[0, "sad"], [0.9, "nervous"], [1.7, "shock"], [2.5, "sad"], [3.3, "nervous"], [3.9, "sad"]]), tilt: Math.sin(t * 1.1) * 5, arms: "down", armsB: "face", am: ip(t, [1.6, 2.0, 2.7, 3.1], [0, 0.6, 0.6, 0]) })],
   dof: () => HSKY,
   over: (t, P, f, A) => <>{birdsAround(t, A[0], P)}</>,
@@ -221,21 +220,21 @@ const BWIN = V(0.6, 0, FINISH_Z - 1.2);
 const CHEER: P0[] = [{ lk: D1, at: V(-1.25, 0, -11.2), seed: 20 }, { lk: D3, at: V(1.35, 0, -11.0), seed: 21 }, { lk: D4, at: V(-0.35, 0, -12.3), seed: 22, h: 1.55 }, { lk: POISSON, at: V(0.75, 0, -13.6), seed: 23 }, { lk: D5, at: V(-1.5, 0, -14.2), seed: 24 }];
 const SHOT_CLIMB: Shot = {
   a: 34.0, b: 38.9,
-  keys: [[34.0, [0.2, 1.6, -19.8], [0.3, 1.3, -10.5], 44], [35.2, [0.4, 2.4, -20.5], [0.6, 5.5, -9], 52], [36.6, [0.6, 19, -19.5], [0.6, 30, -7.2], 56], [38.0, [0.9, 39.4, -11.2], [0.6, 39.8, -7.2], 44], [38.9, [1.0, 39.9, -10.4], [0.6, 39.8, -7.2], 40]],
+  keys: [[34.0, [0.2, 1.6, -19.8], [0.3, 1.3, -10.5], 44], [35.2, [0.4, 2.4, -20.5], [0.6, 5.5, -9], 52], [36.6, [0.6, 14, -40], [0.6, 24, -7.2], 56], [38.0, [1.4, 32, -76], [0.6, 34, -7.2], 44], [38.9, [1.8, 34.5, -82], [0.6, 34.2, -7.2], 40]],
   acts: (t, f) => [benny(t, f, BWIN, { emo: emoAt(t, [[34.0, "laugh"], [35.0, "happy"], [36.3, "nervous"], [37.1, "shock"], [37.8, "sad"], [38.4, "nervous"]]), arms: t < 36 ? "up" : "face", armsB: "down", am: t < 36 ? 0.3 + 0.3 * Math.sin(t * 6) : ip(t, [37.0, 37.5], [0, 0.6]), tilt: t > 37 ? Math.sin(t * 1.3) * 7 : 0 }),
     ...CHEER.map((p, i) => idle(p, t, f, emoAt(t, [[34.0, i % 2 ? "laugh" : "happy"], [34.6 + i * 0.1, "laugh"], [35.6, "happy"], [36.2 + i * 0.1, "shock"]]), { arms: "up", armsB: "fists", am: cheer(t, 34.0, i), lean: Math.sin(t * 3 + i) * 5 }))],
   dof: (t) => t < 35 ? V(0.2, 1.3, -12.2) : headW(benny(t, 0, BWIN)),
-  over: (t, P, f, A) => <>{kB(t) > 40 && <CloudCollar A={A[0]} P={P} t={t} />}{t > 37.4 && birdsAround(t, A[0], P, 2)}</>,
+  over: (t, P, f, A) => <>{t > 37.4 && birdsAround(t, A[0], P, 2)}</>,
 };
 
 // S7 · 38.9 → 42.2 · home: he can't fit through his door, mom can only hug his leg
-const legPt = (y: number) => V(HF.x + 0.05, HF.y + y, HF.z);
+const legPt = (y: number) => V(5.25, y, -35.3);
 const SHOT_HOME: Shot = {
   a: 38.9, b: 42.2,
-  keys: [[38.9, [2.0, 1.7, -29.6], [5.7, 1.9, -35.3], 44], [40.6, [2.9, 1.3, -30.8], [5.7, 1.15, -35.3], 38], [42.2, [3.0, 1.45, -30.4], [5.6, 2.2, -35.2], 42]],
+  keys: [[38.9, [-2.5, 3.6, -21.5], [4.2, 2.4, -35.4], 52], [40.6, [-0.6, 2.2, -25.5], [4.8, 1.1, -35.4], 44], [42.2, [-1.0, 3.0, -25.0], [4.2, 4.2, -35.4], 50]],
   acts: (t, f) => { const hug = ip(t, [W(104) - 0.3, W(104) + 0.1], [0, 1]);
     return [benny(t, f, HF, { emo: "sad", arms: "down" }),
-      { lk: MOM, at: MOMP, h: 1.5, emo: emoAt(t, [[38.9, "happy"], [39.6, "nervous"], [40.3, "sad"], [41.3, "happy"], [41.9, "sad"]]), arms: "down", armsB: "face", am: ip(t, [39.6, 40.0, 40.6, 40.9], [0, 1, 1, 0]), wL: legPt(1.0), wR: legPt(0.75), wLk: hug, wRk: hug, lean: -4 + Math.sin(t * 1.5) * 2 + hug * -6, blink: blinkAt(f, 25), tilt: hug * 8 }]; },
+      { lk: MOM, at: MOMP, h: 1.5, emo: emoAt(t, [[38.9, "happy"], [39.6, "nervous"], [40.3, "sad"], [41.3, "happy"], [41.9, "sad"]]), arms: "down", armsB: "face", am: ip(t, [39.6, 40.0, 40.6, 40.9], [0, 1, 1, 0]), wL: legPt(0.45), wR: legPt(0.3), wLk: hug, wRk: hug, lean: -4 + Math.sin(t * 1.5) * 2 + hug * -6, blink: blinkAt(f, 25), tilt: hug * 8 }]; },
   dof: () => V(5.8, 1.2, -35.4),
   over: (t, P, f, A) => { const [mx, my, ms] = headScr(A[1], P); const k = ip(t, [W(104), W(104) + 0.4], [0, 1]);
     return <>{k > 0 && [0, 1].map((i) => <Heart key={i} x={mx + (i ? 140 : -120) * ms} y={my - (120 + ((t * 60 + i * 50) % 90)) * ms} s={ms * 1.4} />)}
@@ -245,7 +244,7 @@ const SHOT_HOME: Shot = {
 // S8 · 42.2 → 50.4 · up in the clouds: only birds talk to him… he tells the truth
 const SHOT_SKY: Shot = {
   a: 42.2, b: 50.4, sky: true,
-  keys: rel(HSKY, [[42.2, [1.5, 0.35, 4.6], [0.3, 0.1, 0], 42], [44.4, [0.6, 0.2, 3.4], [0, 0.05, 0], 38], [47.2, [0.2, 0.05, 2.6], [0, 0, 0], 36], [50.4, [-0.8, 0.5, 3.6], [0, -0.3, 0], 40]]),
+  keys: rel(HSKY, [[42.2, [1.5, 0.35, 4.6], [0.3, 0.1, 0], 42], [44.4, [0.6, 0.2, 3.4], [0, 0.05, 0], 38], [47.2, [0.2, 0.05, 2.6], [0, 0, 0], 36], [50.4, [-0.8, 0.5, 3.6], [0, -0.3, 0], 40]], G61),
   acts: (t, f) => [benny(t, f, HF, { emo: emoAt(t, [[42.2, "sad"], [42.9, "happy"], [43.5, "sad"], [44.5, "nervous"], [45.5, "sad"], [46.6, "nervous"], [47.6, "sad"], [48.1, "nervous"], [49.5, "sad"], [50.0, "happy"]]),
     talk: talkAt(t, [[48.12, 49.9]]), arms: t < 46.6 ? "down" : "clasp", armsB: t > 47.6 ? "face" : undefined, am: ip(t, [47.6, 48.0], [0, 0.5]), tilt: Math.sin(t * 0.9) * 5 + (t < 43.8 ? 6 : 0) })],
   dof: () => HSKY,
@@ -259,18 +258,18 @@ const SHOT_SKY: Shot = {
 };
 
 // S9 · 50.4 → 56.4 · every truth makes him shorter: the camera rides his head down through the clouds to his mom
-const camShrink = (t: number): CamS => { const H = HF.clone().add(V(0, headH(kB(t), BH), 0)); const ride = { pos: H.clone().add(V(-0.7, 0.35, 4.0)), tgt: H.clone().add(V(0, -0.35, 0)), fov: 42 };
+const camShrink = (t: number): CamS => { const g = gOf(kB(t)); const H = bHome(t).add(V(0, headH(kB(t), BH), 0)); const ride = { pos: H.clone().add(V(-0.7 * g, 0.35 * g, 4.0 * g)), tgt: H.clone().add(V(0, -0.35 * g, 0)), fov: 42 };
   const end = camAt([[54.3, [3.6, 1.45, -30.6], [5.75, 1.05, -35.3], 42], [56.4, [3.9, 1.35, -31.2], [5.75, 1.0, -35.35], 38]], t); const k = ip(t, [54.0, 55.0], [0, 1]);
   return { pos: lerpV(ride.pos, end.pos, k), tgt: lerpV(ride.tgt, end.tgt, k), fov: ride.fov + (end.fov - ride.fov) * k }; };
-const bHome = (t: number) => lerpV(HF, V(5.35, 0.24, -35.1), ip(t, [W(140) - 0.35, W(140) + 0.15], [0, 1]));
+const bHome = (t: number) => lerpV(HF, V(5.35, 0.24, -35.1), ip(t, [W(128), W(137) + 0.4], [0, 1]));
 const SHOT_SHRINK: Shot = {
   a: 50.4, b: 56.4, cam: camShrink,
   acts: (t, f) => { const hug = ip(t, [W(140), W(140) + 0.3], [0, 1]); const mid = V(5.8, 1.0, -35.4);
-    return [benny(t, f, bHome(t), { emo: emoAt(t, [[50.4, "nervous"], [W(130), "shock"], [51.7, "happy"], [W(132), "shock"], [52.6, "laugh"], [W(135), "shock"], [53.2, "happy"], [W(137), "laugh"], [55.0, "happy"], [55.6, "laugh"]]), arms: "up", armsB: "hip", am: 0.5 + 0.3 * Math.sin(t * 5), wL: mid, wR: mid, wLk: hug, wRk: hug, walk: t > W(140) - 0.35 && t < W(140) + 0.15 ? t * 8 : undefined }),
+    return [benny(t, f, bHome(t), { emo: emoAt(t, [[50.4, "nervous"], [W(130), "shock"], [51.7, "happy"], [W(132), "shock"], [52.6, "laugh"], [W(135), "shock"], [53.2, "happy"], [W(137), "laugh"], [55.0, "happy"], [55.6, "laugh"]]), arms: "up", armsB: "hip", am: 0.5 + 0.3 * Math.sin(t * 5), wL: mid, wR: mid, wLk: hug, wRk: hug, }),
       { lk: MOM, at: MOMP, h: 1.5, emo: emoAt(t, [[50.4, "sad"], [53.4, "shock"], [54.4, "happy"], [55.1, "laugh"]]), arms: "up", armsB: "down", am: ip(t, [53.6, 54.2], [1, 0.3]), wL: mid, wR: mid, wLk: hug, wRk: hug, lean: Math.sin(t * 1.5) * 2, blink: blinkAt(f, 26) }]; },
-  dof: (t) => t < 54 ? HF.clone().add(V(0, headH(kB(t), BH), 0)) : V(5.6, 1.1, -35.3),
+  dof: (t) => t < 54 ? bHome(t).add(V(0, headH(kB(t), BH), 0)) : V(5.6, 1.1, -35.3),
   over: (t, P, f, A) => { const [hx, hy, s] = headScr(A[0], P); const k = ip(t, [W(140), W(140) + 0.3], [0, 1]);
-    return <>{kB(t) > 30 && <CloudCollar A={A[0]} P={P} t={t} />}
+    return <>
       {SHRINK.slice(0, 5).map(([a], i) => { const o = ip(t, [a, a + 0.1, a + 0.6, a + 0.8], [0, 1, 1, 0]); return o > 0 ? <text key={i} x={540} y={1330} textAnchor="middle" fontSize={84} fontFamily="CapFont" fill="#7ff0a8" stroke={INK} strokeWidth={13} paintOrder="stroke" opacity={o}>TRUTH = SHORTER</text> : null; })}
       {k > 0 && [0, 1, 2].map((i) => <Heart key={i} x={hx + (i - 1) * 160 * s + 80 * s} y={hy - (150 + ((t * 70 + i * 40) % 110)) * s} s={s * 1.5} />)}
       <Title text="HOME" k={pop(t, W(140))} o={hold(t, W(140), 56.3)} size={150} color="#ffd34a" />
@@ -282,7 +281,7 @@ const SPLIT_TOP: Shot = { a: 56.4, b: END, keys: [[56.4, [3.9, 1.4, -31.4], [5.7
   acts: (t, f) => { const mid = V(5.8, 1.0, -35.4); return [{ ...benny(t, f, V(5.35, 0.24, -35.1)), legs: 1, wob: 0, ah: false, emo: emoAt(t, [[56.4, "laugh"], [57.4, "happy"], [58.4, "laugh"], [59.4, "happy"]]), arms: "up", wL: mid, wR: mid },
     { lk: MOM, at: MOMP, h: 1.5, emo: emoAt(t, [[56.4, "happy"], [57.8, "laugh"], [59.0, "happy"]]), arms: "up", wL: mid, wR: mid, lean: Math.sin(t * 1.5) * 2, blink: blinkAt(f, 27) }]; },
   dof: () => V(5.8, 1.1, -35.4), over: (t, P, f, A) => { const [hx, hy, s] = headScr(A[0], P); return <>{[0, 1].map((i) => <Heart key={i} x={hx + (i ? 220 : 40) * s} y={hy - (160 + ((t * 70 + i * 50) % 110)) * s} s={s * 1.5} />)}</>; } };
-const SPLIT_BOT: Shot = { a: 56.4, b: END, sky: true, keys: rel(HSKY, [[56.4, [0.6, 0.25, 2.7], [0, -0.05, 0], 40], [END, [0.35, 0.2, 2.4], [0, -0.05, 0], 38]]),
+const SPLIT_BOT: Shot = { a: 56.4, b: END, sky: true, keys: rel(HSKY, [[56.4, [0.6, 0.25, 2.7], [0, -0.05, 0], 40], [END, [0.35, 0.2, 2.4], [0, -0.05, 0], 38]], G61),
   acts: (t, f) => [{ ...benny(t, f, HF), legs: 61, wob: 0, ah: true, emo: emoAt(t, [[56.4, "sad"], [57.6, "nervous"], [58.6, "sad"]]), tilt: 6 + Math.sin(t) * 3 }],
   dof: () => HSKY, over: (t, P, f, A) => <>{birdsAround(t, A[0], P, 2)}</> };
 
@@ -304,7 +303,7 @@ const View: React.FC<{ T: Tex; shot: Shot; t: number; f: number; w: number; h: n
       <directionalLight position={[-14, 30, 10]} intensity={2.6} color="#fff2dc" castShadow shadow-mapSize={[2048, 2048]} shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={14} shadow-camera-bottom={-14} shadow-bias={-0.0004} target-position={[pos.x * 0.5, 0, Math.max(-40, Math.min(5, pos.z - 8))]} />
       <Town T={T} snap={shot.snap ? shot.snap(t) : t > SNAP_T && t > 30.7 ? 9 : -1} />
       <Clouds />
-      {drawn.map(({ A }, i) => { const k = (A.h ?? 1.6) / 1.6; return <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[A.at.x, A.at.y + 0.012, A.at.z]} scale={[0.4 * k, 0.28 * k, 1]}><circleGeometry args={[1, 32]} /><meshBasicMaterial color="#000" transparent opacity={0.32 * (A.op ?? 1)} depthWrite={false} /></mesh>; })}
+      {drawn.map(({ A }, i) => { const k = ((A.h ?? 1.6) * gOf(A.legs ?? 1)) / 1.6; return <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[A.at.x, A.at.y + 0.012, A.at.z]} scale={[0.4 * k, 0.28 * k, 1]}><circleGeometry args={[1, 32]} /><meshBasicMaterial color="#000" transparent opacity={0.32 * (A.op ?? 1)} depthWrite={false} /></mesh>; })}
       <EffectComposer multisampling={4}>
         <N8AO aoRadius={0.5} intensity={1.0} distanceFalloff={0.6} />
         <Bloom intensity={0.35} luminanceThreshold={0.88} luminanceSmoothing={0.2} mipmapBlur />

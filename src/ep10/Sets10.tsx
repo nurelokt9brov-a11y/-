@@ -92,11 +92,11 @@ export const Town: React.FC<{ T: Tex; snap?: number }> = ({ T, snap = -1 }) => {
   </group>;
 };
 
-// cloud sea high above the town (puffy, sunlit), tops ≈ 31-32 m
+// cloud sea high above the town (puffy, sunlit), tops ≈ 22-23 m
 export const Clouds: React.FC = () => {
   const M = useMemo(() => [new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, emissive: new THREE.Color("#eef3fa"), emissiveIntensity: 0.5 }), new THREE.MeshStandardMaterial({ color: "#f4f6fa", roughness: 1, emissive: new THREE.Color("#e2eaf4"), emissiveIntensity: 0.45 })], []);
   const puffs = useMemo(() => { const r = rnd(21); const o: { x: number; y: number; z: number; s: number; m: number }[] = [];
-    for (let c = 0; c < 110; c++) { const cx = -80 + r() * 160, cz = -130 + r() * 150, cy = 28.5 + r() * 1.5; if (Math.hypot(cx - 0.6, cz + 10) < 12) continue;
+    for (let c = 0; c < 110; c++) { const cx = -80 + r() * 160, cz = -130 + r() * 150, cy = 19.5 + r() * 1.5; if (Math.hypot(cx - 0.6, cz + 10) < 12) continue;
       const n = 5 + Math.floor(r() * 5); for (let i = 0; i < n; i++) o.push({ x: cx + (r() - 0.5) * 10, y: cy + r() * 1.2, z: cz + (r() - 0.5) * 7, s: 1.8 + r() * 2.6, m: i % 2 }); }
     return o; }, []);
   return <group>{puffs.map((p, i) => <mesh key={i} material={M[p.m]} position={[p.x, p.y, p.z]} scale={[p.s * 1.4, p.s * 0.6, p.s * 1.1]}><icosahedronGeometry args={[1, 2]} /></mesh>)}</group>;
