@@ -731,6 +731,85 @@ def kai_build(extra):
     return arm, top - foot
 
 
+# ---------------- cast (several people per shot) ----------------
+CAST = {
+    "arjun": dict(  # engineer, India
+        targets=[("macrodetails/caucasian-male-young", 0.45), ("macrodetails/african-male-young", 0.25),
+                 ("macrodetails/asian-male-young", 0.3),
+                 ("macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions", 0.6),
+                 ("macrodetails/height/male-young-averagemuscle-averageweight-maxheight", 0.2)],
+        skin="skins/cutoff3d_indian_female_skin/indian_skin2e.png", eyes="eyes/materials/brown_eye.png",
+        hair="hair/short04/short04", hair_tint=(0.03, 0.025, 0.02), brows="eyebrows/eyebrow001/eyebrow001",
+        lashes="eyelashes/eyelashes01/eyelashes01",
+        clothes=["clothes/male_worksuit01/male_worksuit01", "clothes/shoes03/shoes03"],
+        cloth_tint={"male_worksuit01": (0.08, 0.32, 0.85)}, shirt=None, pants=None, arms_down=41, legs_in=1.5),
+    "priya": dict(
+        targets=[("macrodetails/caucasian-female-young", 0.45), ("macrodetails/african-female-young", 0.25),
+                 ("macrodetails/asian-female-young", 0.3),
+                 ("macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions", 0.6)],
+        skin="skins/cutoff3d_indian_female_skin/indian_skin2e.png", eyes="eyes/materials/brown_eye.png",
+        hair="hair/ponytail01/ponytail01", hair_tint=(0.03, 0.02, 0.015), brows="eyebrows/eyebrow001/eyebrow001",
+        lashes="eyelashes/eyelashes01/eyelashes01",
+        clothes=["clothes/male_casualsuit06/male_casualsuit06", "clothes/shoes02/shoes02"],
+        cloth_tint={}, shirt=(0.95, 0.42, 0.05), pants=(0.07, 0.07, 0.09), arms_down=41, legs_in=1.5),
+    "mia": dict(  # Kai's friend
+        targets=[("macrodetails/caucasian-female-young", 0.7), ("macrodetails/caucasian-female-child", 0.3),
+                 ("macrodetails/proportions/female-young-averagemuscle-averageweight-idealproportions", 0.6)],
+        skin="skins/young_caucasian_female/young_lightskinned_female_diffuse.png", eyes="eyes/materials/blue_eye.png",
+        hair="hair/ponytail01/ponytail01", hair_tint=(0.45, 0.16, 0.05), brows="eyebrows/eyebrow001/eyebrow001",
+        lashes="eyelashes/eyelashes01/eyelashes01",
+        clothes=["clothes/male_casualsuit06/male_casualsuit06", "clothes/shoes06/shoes06"],
+        cloth_tint={}, shirt=(0.9, 0.12, 0.4), pants=None, arms_down=41, legs_in=1.5),
+    "leo": dict(
+        targets=[("macrodetails/african-male-young", 0.7), ("macrodetails/african-male-child", 0.3),
+                 ("macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions", 0.6)],
+        skin="skins/young_african_male/young_darkskinned_male_diffuse.png", eyes="eyes/materials/brown_eye.png",
+        hair="hair/afro01/afro01", hair_tint=(0.03, 0.02, 0.015), brows="eyebrows/eyebrow001/eyebrow001",
+        lashes="eyelashes/eyelashes01/eyelashes01",
+        clothes=["clothes/male_casualsuit03/male_casualsuit03", "clothes/shoes05/shoes05"],
+        cloth_tint={}, shirt=None, pants=None, arms_down=41, legs_in=1.5),
+}
+
+
+def person_blend(name, extra=()):
+    """Build a person once into OUT/chars/<name>.blend (H.build wipes the scene, so each in turn)."""
+    d = os.path.abspath(os.path.join(OUT, "chars"))
+    os.makedirs(d, exist_ok=True)
+    key = name + ("_" + "_".join("%s%.2f" % (os.path.basename(t), w) for t, w in extra) if extra else "")
+    path = os.path.join(d, key.replace("/", "-") + ".blend")
+    if os.path.exists(path):
+        return path
+    rec = F.kai_recipe(extra) if name == "kai" else dict(CAST[name], targets=CAST[name]["targets"] + list(extra))
+    rec.setdefault("pose_fn", None)
+    foot, top = H.build(rec, d)
+    arm = bpy.data.objects["rig"]
+    for o in list(bpy.data.objects):
+        if o.type == "MESH" and o.parent is None:
+            o.parent = arm
+    arm["foot"], arm["top"] = foot, top
+    arm.name = "rig_" + name
+    bpy.ops.wm.save_as_mainfile(filepath=path, copy=True)
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o)
+    return path
+
+
+def place_person(name, loc=(0, 0), yaw=0.0, extra=()):
+    """Append a cached person; rig stands with feet on z=0 at loc. Returns (arm, height)."""
+    path = person_blend(name, extra)
+    with bpy.data.libraries.load(path, link=False) as (src, dst):
+        dst.objects = list(src.objects)
+    arm = None
+    for o in dst.objects:
+        bpy.context.scene.collection.objects.link(o)
+        if o.type == "ARMATURE":
+            arm = o
+    arm.location = (loc[0], loc[1], -arm["foot"])
+    arm.rotation_euler = (0, 0, yaw)
+    bpy.context.view_layer.update()
+    return arm, arm["top"] - arm["foot"]
+
+
 def relax_left(arm):
     a = F.aim_bone
     a(arm, "upperarm01.L", (0.3, -0.05, -1))
@@ -963,6 +1042,777 @@ def shot2(f0, f1):
     lights(top_mid + Vector((0, 0, -12)), 0.5)
 
 
+def point_hand(arm, side="R", k=1.0):
+    """Index finger out, the rest curled."""
+    from mathutils import Quaternion
+    for pb in arm.pose.bones:
+        n = pb.name
+        if n.startswith("finger") and n.endswith("." + side) and not n.startswith(("finger1", "finger2")):
+            seg = n.split("-")[1][0]
+            ang = {"1": 65, "2": 80, "3": 55}.get(seg, 0) * k
+            pb.rotation_mode = "QUATERNION"
+            pb.rotation_quaternion = Quaternion((1, 0, 0), math.radians(ang)) @ pb.rotation_quaternion
+    bpy.context.view_layer.update()
+
+
+def bone_world(arm, bone, end="head"):
+    pb = arm.pose.bones[bone]
+    return arm.matrix_world @ (pb.head if end == "head" else pb.tail)
+
+
+def shot3(f0, f1):
+    """Kai on the pavement; a truck rolls past and its smoke rolls over him: he coughs, waves it away."""
+    wx = -5.2
+    kx, ky = wx + 14, 30
+    arm, hgt = place_person("kai", (kx, ky), math.radians(-22),
+                            [(F.E + "eyebrows-left-down", 0.45), (F.E + "eyebrows-right-down", 0.45),
+                             (F.E + "eye-left-slit", 0.35), (F.E + "eye-right-slit", 0.35),
+                             (F.E + "mouth-compression", 0.3)])
+    city_street(wx)
+    city_world()
+    hit = f0 + 38  # smoke reaches his face
+    face = Vector((kx, ky, hgt * 0.92))
+
+    def pose(a, f):
+        relax_left(a)
+        alive(a, f, 1.0, 5.0)
+        if f < hit:
+            return
+        k = min(1.0, (f - hit) / 8.0)
+        cough = max(0.0, math.sin((f - hit) * 0.75)) * k
+        F.turn(a, "spine03", "X", 10 * cough)
+        F.turn(a, "neck01", "X", 8 * cough)
+        F.turn(a, "head", "Z", 30 * k)
+        F.turn(a, "head", "X", 8 * k)
+        # right fist to the mouth
+        mouth = a.matrix_world @ a.pose.bones["head"].head + Vector((0, 0, -0.2))
+        fwd = Vector((math.sin(a.rotation_euler.z), -math.cos(a.rotation_euler.z), 0))
+        reach(a, "R", mouth + fwd * 1.0 + Vector((0, 0, -1.6)), bend=(0, 0, -0.8))
+        grip(a)
+        # left hand fans the smoke away at chest height
+        wave = math.sin((f - hit) * 0.45)
+        F.aim_bone(a, "upperarm01.L", (0.35, -0.45, -0.75))
+        F.aim_bone(a, "upperarm02.L", (0.35, -0.45, -0.75))
+        F.aim_bone(a, "lowerarm01.L", (0.25 + 0.3 * wave, -0.9, 0.35))
+        F.aim_bone(a, "lowerarm02.L", (0.25 + 0.3 * wave, -0.9, 0.35))
+        grip(a, "L", 0.35)
+    sc = bpy.context.scene
+    for f in range(f0, f1 + 1, 2):
+        sc.frame_set(f)
+        F.key_pose(arm, f, lambda a, f=f: pose(a, f))
+    # the truck passes behind him on the road, its smoke blows onto the pavement
+    root, top_local = truck()
+    road_x = wx + 30 + 70 * 0.3
+    root.rotation_euler = (0, 0, math.radians(-90))  # cab faces +y
+    F.key(root, f0, location=(road_x, -40, 0))
+    F.key(root, f1, location=(road_x, 150, 0))
+    for fc in F._fcurves(root.animation_data.action):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    cam, cd, aim = F.camera(lens=38)
+
+    def stack_at(f):
+        sc.frame_set(f)
+        return root.matrix_world @ top_local
+    smoke_cards(stack_at, f0, f1, cam, n=110, life=70, drift=(-30, 10, 14), r0=2.0, r1=11, opacity=0.7, seed=3)
+    # low cloud that rolls across his face
+    for k_, off in enumerate(((4, 2.5, 1.0), (-3.5, 2.5, 0.0), (5, 1.5, -3.5))):
+        smoke_cards(lambda f, off=off: face + Vector((off[0] - (f - f0) * 0.07, off[1], off[2])), hit - 22, f1, cam,
+                    n=40, life=40, drift=(-10, 4, 6), r0=1.5, r1=5.5, opacity=0.45, rgb=(0.07, 0.066, 0.062), seed=4 + k_)
+    F.key(cam, f0, location=(kx - 10, ky - 22, hgt * 0.86))
+    F.key(cam, f1, location=(kx - 8, ky - 17, hgt * 0.88))
+    F.key(aim, f0, location=(kx, ky, hgt * 0.78))
+    F.key(aim, f1, location=(kx, ky, hgt * 0.82))
+    dof(cd, aim, 0.6)
+    lights((kx, ky, hgt * 0.75), 0.4)
+
+
+# ---------------- workshop ----------------
+def workshop(cx=0.0, cy=0.0):
+    """Bright engineering workshop: back wall + window, pegboard with tools, shelves, bench."""
+    floor = F.mat("concrete", (0.55, 0.57, 0.6), 0.45)
+    box("wfloor", (cx, cy + 20, -0.25), (160, 120, 0.5), floor, 0)
+    wallc = paint_mat("wallpaint", (0.05, 0.55, 0.6), 0.85)
+    box("backwall", (cx, cy + 30, 40), (160, 1, 80), wallc, 0)
+    box("sidewall", (cx - 60, cy, 40), (1, 120, 80), paint_mat("wall2", (0.95, 0.75, 0.2), 0.85), 0)
+    # window with sky light
+    glass = emit_mat("windowsky", (0.35, 0.62, 1.0), 0.9)
+    box("window", (cx + 30, cy + 29.4, 38), (34, 0.3, 26), glass, 0)
+    fr = F.mat("wframe", (0.95, 0.95, 0.95), 0.4)
+    for z in (25, 51):
+        box("wf", (cx + 30, cy + 29.2, z), (36, 0.8, 1.2), fr, 0.1)
+    for x in (13, 30, 47):
+        box("wf", (cx + x, cy + 29.2, 38), (1.2, 0.8, 27), fr, 0.1)
+    # pegboard + tools
+    peg = F.mat("pegboard", (0.75, 0.6, 0.42), 0.7)
+    box("pegboard", (cx - 22, cy + 29.3, 34), (30, 0.4, 16), peg, 0.1)
+    tool = F.mat("toolred", (0.85, 0.08, 0.05), 0.4)
+    steel = F.mat("steel", (0.75, 0.76, 0.78), 0.25, 1.0)
+    for i, (dx, dz, w, h, m) in enumerate(((-32, 36, 0.8, 7, steel), (-29, 35, 1.0, 9, tool), (-26, 37, 0.8, 6, steel),
+                                           (-22, 35, 2.5, 1.2, tool), (-18, 36, 0.8, 8, steel), (-15, 34, 1.2, 10, tool),
+                                           (-11, 36, 0.8, 7, steel))):
+        box("tool", (cx + dx + 10, cy + 29.0, dz), (w, 0.6, h), m, 0.15)
+    # shelves with colourful boxes
+    shelf = F.mat("shelf", (0.2, 0.22, 0.25), 0.5, 0.5)
+    cols = [(0.9, 0.2, 0.1), (0.1, 0.4, 0.9), (0.95, 0.7, 0.05), (0.1, 0.6, 0.3)]
+    for z in (12, 24, 36):
+        box("shelf", (cx - 52, cy + 20, z), (12, 18, 0.6), shelf, 0.05)
+        for j in range(3):
+            box("bin", (cx - 52, cy + 14 + j * 6, z + 2.2), (8, 5, 3.8), F.mat("bin", cols[(j + z) % 4], 0.5), 0.3)
+    # workbench
+    wood = F.mat("benchtop", (0.55, 0.33, 0.15), 0.55)
+    box("benchtop", (cx, cy + 6, 9.4), (34, 12, 0.9), wood, 0.1)
+    for x in (-16, 16):
+        for y in (1, 11):
+            box("benchleg", (cx + x, cy + y, 4.5), (0.8, 0.8, 9), shelf, 0.05)
+    box("vice", (cx - 13, cy + 3, 10.8), (3, 2.5, 2), F.mat("vice", (0.1, 0.35, 0.75), 0.4, 0.5), 0.2)
+    lap = F.mat("laptop", (0.6, 0.62, 0.66), 0.3, 0.8)
+    box("laptopbase", (cx + 11, cy + 8, 10.0), (6, 4.2, 0.25), lap, 0.05)
+    scr = box("laptopscreen", (cx + 11, cy + 10.1, 12.1), (6, 0.2, 4.2), lap, 0.05)
+    scr.rotation_euler = (math.radians(-12), 0, 0)
+    box("screenglow", (cx + 11, cy + 9.95, 12.1), (5.6, 0.05, 3.8), emit_mat("scr", (0.3, 0.7, 1.0), 1.5), 0).rotation_euler = (math.radians(-12), 0, 0)
+    for i in range(6):
+        F.cyl("bolt", (cx - 6 + i * 0.9, cy + 4, 10.0), 0.2, 0.5, steel, verts=12)
+
+
+def exhaust_pipe(name="pipe"):
+    """A section of exhaust pipe with a flange and a bend (origin at its middle, axis X)."""
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    m = F.mat("pipemetal", (0.55, 0.52, 0.5), 0.35, 1.0)
+    soot = F.mat("pipesoot", (0.02, 0.02, 0.02), 0.9)
+    F.cyl("pipe", (0, 0, 0), 0.5, 6, m, (0, math.pi / 2, 0), root, 32)
+    F.cyl("flange", (-3.05, 0, 0), 0.9, 0.3, m, (0, math.pi / 2, 0), root, 32)
+    F.cyl("mouth", (3.02, 0, 0), 0.42, 0.08, soot, (0, math.pi / 2, 0), root, 32)
+    return root
+
+
+def bulb_fx(loc, f_on, f_end):
+    """Idea light bulb pops in (eased, no overshoot) with glowing rays."""
+    root = bpy.data.objects.new("bulbfx", None)
+    bpy.context.scene.collection.objects.link(root)
+    glow = emit_mat("bulbglow", (1.0, 0.85, 0.2), 12.0)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=(0, 0, 0.6))
+    b = bpy.context.active_object
+    b.data.materials.append(glow)
+    b.parent = root
+    bpy.ops.object.shade_smooth()
+    F.cyl("bulbbase", (0, 0, -0.7), 0.5, 0.8, F.mat("bulbbase", (0.7, 0.7, 0.72), 0.3, 1.0), parent=root, verts=24)
+    for i in range(8):
+        a = i * math.pi / 4
+        r = box("ray", (math.cos(a) * 2.0, 0, 0.6 + math.sin(a) * 2.0), (0.9, 0.12, 0.25), glow, 0.05, root)
+        r.rotation_euler = (0, -a, 0)
+    root.location = loc
+    for f, sc_ in ((f0_ := f_on - 1, 0.001), (f_on, 0.001), (f_on + 8, 1.0), (f_end, 1.0)):
+        root.scale = (sc_, sc_, sc_)
+        root.keyframe_insert("scale", frame=f)
+    return root
+
+
+def shot4(f0, f1):
+    """Workshop in India: Arjun turns an exhaust pipe in his hands, Priya points at it; the idea."""
+    E1 = [(F.E + "eyebrows-left-up", 0.2), (F.E + "eyebrows-right-up", 0.2), (F.E + "mouth-corner-puller", 0.35)]
+    E2 = [(F.E + "mouth-corner-puller", 0.5), (F.E + "eyebrows-left-up", 0.3), (F.E + "eyebrows-right-up", 0.3)]
+    person_blend("arjun", E1)  # build both before anything is in the scene (building wipes it)
+    person_blend("priya", E2)
+    workshop()
+    arj, h1 = place_person("arjun", (-3.6, 0), math.radians(18),
+                           [(F.E + "eyebrows-left-up", 0.2), (F.E + "eyebrows-right-up", 0.2), (F.E + "mouth-corner-puller", 0.35)])
+    pri, h2 = place_person("priya", (4.4, 0.6), math.radians(-25),
+                           [(F.E + "mouth-corner-puller", 0.5), (F.E + "eyebrows-left-up", 0.3), (F.E + "eyebrows-right-up", 0.3)])
+    pipe = exhaust_pipe()
+    idea = f0 + 100
+    sc = bpy.context.scene
+
+    def pipe_at(f):
+        k = (f - f0) / 30.0
+        c = Vector((-2.4, -2.8, h1 * 0.6 + 0.3 * math.sin(k * 1.2)))
+        rot = (0.25 * math.sin(k * 0.8), 0.15 * math.sin(k * 1.1), math.radians(-10) + 0.5 * math.sin(k * 0.6))
+        return c, rot
+
+    for f in range(f0, f1 + 1, 2):
+        c, rot = pipe_at(f)
+        if f >= idea - 10:  # he puts the pipe down on the bench, then lifts a finger
+            u = min(1.0, (f - (idea - 10)) / 10.0)
+            u = u * u * (3 - 2 * u)
+            c = c.lerp(Vector((-2.5, 5.5, 10.3)), u)
+            rot = tuple(r * (1 - u) for r in rot[:2]) + (rot[2],)
+        F.key(pipe, f, location=c, rotation_euler=rot)
+    for f in range(f0, f1 + 1, 2):
+        sc.frame_set(f)
+        pm = pipe.matrix_world
+        endL, endR = pm @ Vector((-2.0, 0, 0)), pm @ Vector((2.0, 0, 0))
+
+        def pa(a, f=f, endL=endL, endR=endR):
+            alive(a, f, 0.7, 1.0)
+            if f < idea:
+                F.turn(a, "head", "X", 14)  # looks at the pipe in his hands
+                reach(a, "L", endL + Vector((0, -0.5, -0.3)), bend=(0.3, 0, -0.5))
+                reach(a, "R", endR + Vector((0, -0.5, -0.3)), bend=(-0.3, 0, -0.5))
+                grip(a, "R", 0.8)
+                grip(a, "L", 0.8)
+            else:  # "what if we caught it first?" index finger up beside his face, looks at Priya
+                relax_left(a)
+                F.aim_bone(a, "upperarm01.R", (-0.25, -0.55, -0.35))
+                F.aim_bone(a, "upperarm02.R", (-0.25, -0.55, -0.35))
+                F.aim_bone(a, "lowerarm01.R", (0.15, -0.2, 1.0))
+                F.aim_bone(a, "lowerarm02.R", (0.15, -0.2, 1.0))
+                point_hand(a, "R")
+                F.turn(a, "head", "Z", 22)
+        F.key_pose(arj, f, pa)
+
+        def pp(a, f=f):
+            alive(a, f, 1.0, 4.0)
+            relax_left(a)
+            k = (f - f0) / 30.0
+            if f < idea:  # points at the pipe, talking
+                tgt = pipe.matrix_world @ Vector((1.5, 0, 0))
+                reach(a, "R", tgt + Vector((2.2, -1.0, 0.8)), bend=(0.2, 0, -0.4))
+                point_hand(a, "R")
+                F.turn(a, "head", "Z", 18 + 6 * math.sin(k * 3))
+                F.turn(a, "head", "X", 10)
+            else:  # turns to him, excited
+                F.turn(a, "head", "Z", 30)
+                F.aim_bone(a, "upperarm01.R", (-0.3, -0.3, -0.9))
+                F.aim_bone(a, "upperarm02.R", (-0.3, -0.3, -0.9))
+                F.aim_bone(a, "lowerarm01.R", (-0.2, -0.8, 0.5 + 0.15 * math.sin(k * 8)))
+                F.aim_bone(a, "lowerarm02.R", (-0.2, -0.8, 0.5 + 0.15 * math.sin(k * 8)))
+                grip(a, "R", 0.6)
+        F.key_pose(pri, f, pp)
+    bulb_fx((-2.0, 1.0, h1 * 1.18), idea + 2, f1)
+    city_world()  # sky through the window, sun light
+    cam, cd, aim = F.camera(lens=32)
+    F.key(cam, f0, location=(3, -40, h1 * 0.85))
+    F.key(cam, idea, location=(1.5, -28, h1 * 0.82))
+    F.key(cam, f1, location=(1, -24, h1 * 0.86))
+    F.key(aim, f0, location=(0.4, 2, h1 * 0.6))
+    F.key(aim, idea, location=(0.2, 1, h1 * 0.7))
+    F.key(aim, f1, location=(-0.5, 1, h1 * 0.8))
+    dof(cd, aim, 0.9)
+    lights((0, 0, h1 * 0.7), 0.55)
+
+
+# ---------------- the device and the ink ----------------
+def keyvis(o, pairs):
+    for f, v in pairs:
+        for x in [o] + list(o.children_recursive):
+            x.hide_render = not v
+            x.keyframe_insert("hide_render", frame=f)
+
+
+def device(clear_shell=False):
+    """Soot catcher that clips onto an exhaust pipe (origin at its bottom centre, axis Z)."""
+    root = bpy.data.objects.new("device", None)
+    bpy.context.scene.collection.objects.link(root)
+    if clear_shell:
+        shell = bpy.data.materials.new("shellglass")
+        shell.use_nodes = True
+        b = shell.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = (0.6, 0.8, 1.0, 1)
+        b.inputs["Transmission Weight"].default_value = 1.0
+        b.inputs["Roughness"].default_value = 0.05
+        b.inputs["Alpha"].default_value = 0.35
+    else:
+        shell = paint_mat("devicebody", (0.05, 0.12, 0.35), 0.35)
+    metal = F.mat("devmetal", (0.8, 0.8, 0.82), 0.2, 1.0)
+    band = paint_mat("devband", (1.0, 0.45, 0.02), 0.4)
+    F.cyl("dev_body", (0, 0, 3.4), 1.6, 5.2, shell, parent=root, verts=48)
+    F.cyl("dev_band", (0, 0, 2.2), 1.63, 0.6, band, parent=root, verts=48)
+    F.cyl("dev_top", (0, 0, 6.1), 1.65, 0.3, metal, parent=root, verts=48)
+    for i in range(4):
+        F.cyl("dev_grill", (0, 0, 6.3 + i * 0.001), 1.4 - i * 0.32, 0.08, metal, parent=root, verts=48)
+    F.cyl("dev_neck", (0, 0, 0.5), 1.05, 1.0, metal, parent=root, verts=48)
+    for sg in (-1, 1):  # clamp jaws
+        j = box("dev_jaw", (sg * 1.15, 0, 0.35), (0.3, 1.6, 0.7), metal, 0.05, root)
+        j.name = "dev_jaw_%s" % ("L" if sg < 0 else "R")
+    led_r = F.cyl("dev_led_r", (0, -1.62, 4.6), 0.14, 0.1, emit_mat("ledred", (1, 0.05, 0.02), 6), (math.pi / 2, 0, 0), root, 16)
+    led_g = F.cyl("dev_led_g", (0, -1.63, 4.6), 0.14, 0.1, emit_mat("ledgreen", (0.1, 1, 0.2), 8), (math.pi / 2, 0, 0), root, 16)
+    return root, led_r, led_g
+
+
+def parked_truck_stack():
+    """Truck parked on the street; returns (root, stack top world pos)."""
+    wx = -5.2
+    city_street(wx)
+    root, top_local = truck()
+    root.rotation_euler = (0, 0, math.radians(90))
+    root.location = (wx + 30 + 70 * 0.3, 70, 0)
+    bpy.context.view_layer.update()
+    return root, root.matrix_world @ top_local
+
+
+def shot5(f0, f1):
+    """Close on the exhaust stack: the device comes down, clamps on, LED goes green, black smoke stops."""
+    root, top = parked_truck_stack()
+    city_world()
+    cam, cd, aim = F.camera(lens=55)
+    land = f0 + 62
+    dev, led_r, led_g = device()
+    F.key(dev, f0, location=top + Vector((0, 0, 14)), rotation_euler=(0, 0, 0))
+    F.key(dev, land - 10, location=top + Vector((0, 0, 2.2)), rotation_euler=(0, 0, math.radians(90)))
+    F.key(dev, land, location=top + Vector((0, 0, -0.9)), rotation_euler=(0, 0, math.radians(120)))
+    F.key(dev, f1, location=top + Vector((0, 0, -0.9)), rotation_euler=(0, 0, math.radians(120)))
+    for j in dev.children:
+        if j.name.startswith("dev_jaw"):
+            sg = -1 if j.name.endswith("L") else 1
+            F.key(j, land + 2, location=(sg * 1.6, 0, 0.35))
+            F.key(j, land + 8, location=(sg * 1.0, 0, 0.35))
+    keyvis(led_r, [(f0, True), (land + 12, False)])
+    keyvis(led_g, [(f0, False), (land + 12, True)])
+    # black smoke until the device lands, then only faint clean wisps from its top
+    smoke_cards(lambda f: top + Vector((0, 0, 0.5)), f0, land, cam, n=60, life=40, drift=(14, 4, 24),
+                r0=1.2, r1=9, opacity=0.9, seed=11)
+    smoke_cards(lambda f: top + Vector((0, 0, 6.6)), land + 14, f1, cam, n=24, life=30, drift=(8, 2, 14),
+                r0=1.0, r1=5, opacity=0.18, rgb=(0.8, 0.82, 0.85), seed=12)
+    F.key(cam, f0, location=top + Vector((16, -18, 6)))
+    F.key(cam, f1, location=top + Vector((12, -14, 3)))
+    F.key(aim, f0, location=top + Vector((0, 0, 5)))
+    F.key(aim, land, location=top + Vector((0, 0, 2)))
+    F.key(aim, f1, location=top + Vector((0, 0, 2.5)))
+    dof(cd, aim, 1.4)
+    lights(top, 0.4)
+
+
+def shot6(f0, f1):
+    """Cut-away: soot streams up into the device and sticks to charged plates; clean air leaves the top."""
+    import random
+    rnd = random.Random(6)
+    root, top = parked_truck_stack()
+    city_world()
+    cam, cd, aim = F.camera(lens=60)
+    dev, led_r, led_g = device(clear_shell=True)
+    dev.location = top + Vector((0, 0, -0.9))
+    keyvis(led_r, [(f0, False)])
+    for o in dev.children:
+        if o.name.startswith("dev_band"):
+            o.hide_render = True
+    base = top + Vector((0, 0, -0.9))
+    plate = F.mat("plate", (0.75, 0.76, 0.8), 0.25, 1.0)
+    arcs = emit_mat("arc", (0.35, 0.75, 1.0), 10.0)
+    plates = []
+    for i in range(4):
+        a = i * math.pi / 2 + math.pi / 4
+        p = box("plate", base + Vector((math.cos(a) * 0.95, math.sin(a) * 0.95, 3.5)), (0.06, 0.9, 4.2), plate, 0.02)
+        p.rotation_euler = (0, 0, a)
+        plates.append((p, a))
+        for k in range(5):  # flickering arcs along each plate edge
+            e = box("arc", base + Vector((math.cos(a) * 0.82, math.sin(a) * 0.82, 1.8 + k * 0.8)), (0.03, 0.5, 0.04), arcs, 0)
+            e.rotation_euler = (rnd.random(), 0, a + rnd.random() - 0.5)
+            on = [(f, rnd.random() < 0.45) for f in range(f0, f1 + 1, 2)]
+            keyvis(e, on)
+    # soot particles: rise from the stack, drift to the nearest plate, stick
+    soot = F.mat("sootgrain", (0.01, 0.01, 0.01), 0.9)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.07)
+    proto = bpy.context.active_object
+    proto.data.materials.append(soot)
+    for i in range(260):
+        o = proto.copy()
+        bpy.context.scene.collection.objects.link(o)
+        b = f0 + int(rnd.random() * (f1 - f0 - 12))
+        p0 = base + Vector(((rnd.random() - 0.5) * 0.8, (rnd.random() - 0.5) * 0.8, -3.0))
+        a = plates[i % 4][1]
+        p1 = base + Vector((math.cos(a) * 0.88 + (rnd.random() - 0.5) * 0.2, math.sin(a) * 0.88 + (rnd.random() - 0.5) * 0.2,
+                            1.5 + rnd.random() * 3.8))
+        o.location = p0
+        o.keyframe_insert("location", frame=b)
+        o.location = p1
+        o.keyframe_insert("location", frame=b + 12)
+        keyvis(o, [(f0, False), (b, True)])
+    bpy.data.objects.remove(proto)
+    smoke_cards(lambda f: base + Vector((0, 0, 6.9)), f0, f1, cam, n=30, life=30, drift=(7, 2, 12),
+                r0=0.8, r1=4, opacity=0.15, rgb=(0.85, 0.88, 0.9), seed=13)
+    F.key(cam, f0, location=base + Vector((7, -10, 4.5)))
+    F.key(cam, f1, location=base + Vector((5.5, -8, 3.5)))
+    F.key(aim, f0, location=base + Vector((0, 0, 3.4)))
+    F.key(aim, f1, location=base + Vector((0, 0, 3.2)))
+    dof(cd, aim, 2.0)
+    lights(base, 0.3)
+
+
+def lab_bench():
+    """Close bench set for the ink: steel top, tiled wall behind."""
+    box("labtop", (0, 4, -0.3), (60, 40, 0.6), F.mat("labsteel", (0.7, 0.72, 0.75), 0.3, 0.9), 0.05)
+    wall = bpy.data.materials.new("tiles")
+    wall.use_nodes = True
+    n, l = wall.node_tree.nodes, wall.node_tree.links
+    b = n["Principled BSDF"]
+    br = n.new("ShaderNodeTexBrick")
+    br.inputs["Scale"].default_value = 0.3
+    br.inputs["Mortar Size"].default_value = 0.02
+    br.inputs["Brick Width"].default_value = 1.0
+    br.inputs["Row Height"].default_value = 1.0
+    br.offset = 0
+    br.inputs["Color1"].default_value = (0.05, 0.5, 0.55, 1)
+    br.inputs["Color2"].default_value = (0.06, 0.55, 0.6, 1)
+    br.inputs["Mortar"].default_value = (0.9, 0.9, 0.88, 1)
+    tc = n.new("ShaderNodeTexCoord")
+    xyz = n.new("ShaderNodeSeparateXYZ")
+    l.new(tc.outputs["Object"], xyz.inputs[0])
+    c = n.new("ShaderNodeCombineXYZ")
+    l.new(xyz.outputs["X"], c.inputs["X"])
+    l.new(xyz.outputs["Z"], c.inputs["Y"])
+    l.new(c.outputs[0], br.inputs["Vector"])
+    l.new(br.outputs["Color"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.25
+    box("labwall", (0, 18, 15), (60, 1, 32), wall, 0)
+    city_world()
+
+
+def ink_liquid_mat():
+    m, n, l, b = nodes_mat("inkliquid")
+    b.inputs["Base Color"].default_value = (0.005, 0.005, 0.007, 1)
+    b.inputs["Roughness"].default_value = 0.04
+    b.inputs["Coat Weight"].default_value = 1.0
+    return m
+
+
+def shot7(f0, f1):
+    """Black powder pours from a cartridge into a steel vat; ink rises, the mixer swirls."""
+    import random
+    rnd = random.Random(7)
+    lab_bench()
+    steel = F.mat("vat", (0.62, 0.64, 0.68), 0.38, 1.0)
+    # vat: open tube (no caps) with wall thickness + floor, so the ink inside is seen from above
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=4.2, depth=6.4, location=(0, 4, 3.2), end_fill_type="NOTHING")
+    vat = bpy.context.active_object
+    vat.data.materials.append(steel)
+    sol = vat.modifiers.new("sol", "SOLIDIFY")
+    sol.thickness = 0.22
+    bpy.ops.object.shade_smooth()
+    F.cyl("vatfloor", (0, 4, 0.15), 4.1, 0.3, F.mat("vatin", (0.3, 0.3, 0.32), 0.45, 1.0), verts=64)
+    ink = F.cyl("ink", (0, 4, 0.8), 3.98, 0.2, ink_liquid_mat(), verts=64)
+    F.key(ink, f0, location=(0, 4, 0.8), scale=(1, 1, 1))
+    F.key(ink, f0 + 55, location=(0, 4, 0.8), scale=(1, 1, 1))
+    F.key(ink, f0 + 100, location=(0, 4, 5.4), scale=(1, 1, 1))
+    # powder heap that the ink swallows
+    heap = F.cyl("heap", (0, 4, 0.7), 2.5, 0.1, F.mat("powder", (0.02, 0.02, 0.02), 0.95), verts=48)
+    F.key(heap, f0 + 5, scale=(0.2, 0.2, 1))
+    F.key(heap, f0 + 55, scale=(1.4, 1.4, 14))
+    # cartridge tilted, pouring
+    cart = bpy.data.objects.new("cart", None)
+    bpy.context.scene.collection.objects.link(cart)
+    F.cyl("cartbody", (0, 0, 0), 1.3, 5, paint_mat("cartpaint", (0.05, 0.12, 0.35), 0.35), parent=cart, verts=40)
+    F.cyl("cartband", (0, 0, 0.8), 1.33, 0.6, paint_mat("cartband", (1.0, 0.45, 0.02), 0.4), parent=cart, verts=40)
+    F.key(cart, f0, location=(-6, 4, 14), rotation_euler=(0, math.radians(30), 0))
+    F.key(cart, f0 + 10, location=(-3.2, 4, 11.5), rotation_euler=(0, math.radians(118), 0))
+    F.key(cart, f0 + 58, location=(-3.2, 4, 11.5), rotation_euler=(0, math.radians(125), 0))
+    F.key(cart, f0 + 72, location=(-8, 4, 15), rotation_euler=(0, math.radians(40), 0))
+    # powder stream: many falling grains
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.09)
+    proto = bpy.context.active_object
+    proto.data.materials.append(F.mat("grain", (0.015, 0.015, 0.015), 0.9))
+    for i in range(380):
+        o = proto.copy()
+        bpy.context.scene.collection.objects.link(o)
+        b = f0 + 10 + int(rnd.random() * 46)
+        p0 = Vector((-1.2 + (rnd.random() - 0.5) * 0.5, 4 + (rnd.random() - 0.5) * 0.5, 9.8))
+        p1 = Vector(((rnd.random() - 0.5) * 2.0, 4 + (rnd.random() - 0.5) * 2.0, 1.0))
+        o.location = p0
+        o.keyframe_insert("location", frame=b)
+        o.location = p1
+        o.keyframe_insert("location", frame=b + 9)
+        keyvis(o, [(f0, False), (b, True), (b + 10, False)])
+    bpy.data.objects.remove(proto)
+    # mixer paddle spins in once the ink rises; glossy swirl
+    mix = bpy.data.objects.new("mixer", None)
+    bpy.context.scene.collection.objects.link(mix)
+    shaft = F.mat("shaft", (0.85, 0.85, 0.88), 0.15, 1.0)
+    F.cyl("shaft", (0, 0, 5), 0.2, 10, shaft, parent=mix, verts=16)
+    for a in (0, math.pi / 2):
+        box("blade", (0, 0, 0.6), (3.0, 0.15, 0.9), shaft, 0.05, mix).rotation_euler = (0.4, 0, a)
+    F.key(mix, f0, location=(0.6, 4, 22), rotation_euler=(0, 0, 0))
+    F.key(mix, f0 + 60, location=(0.6, 4, 22), rotation_euler=(0, 0, 0))
+    F.key(mix, f0 + 72, location=(0.6, 4, 2.0), rotation_euler=(0, 0, math.radians(200)))
+    F.key(mix, f1, location=(0.6, 4, 2.0), rotation_euler=(0, 0, math.radians(200 + 14 * (f1 - f0 - 72))))
+    cam, cd, aim = F.camera(lens=40)
+    F.key(cam, f0, location=(3, -11, 21))
+    F.key(cam, f1, location=(2, -8, 19))
+    F.key(aim, f0, location=(-1, 4, 5))
+    F.key(aim, f1, location=(0, 4, 3))
+    dof(cd, aim, 2.2)
+    lights((0, 4, 5), 0.35)
+
+
+def stopwatch(loc, f_start, f_end, minutes=45):
+    """Stopwatch: hand sweeps `minutes` (60 = full turn) with a growing orange sector."""
+    root = bpy.data.objects.new("watch", None)
+    bpy.context.scene.collection.objects.link(root)
+    root.location = loc
+    root.rotation_euler = (math.radians(90), 0, 0)
+    F.cyl("w_case", (0, 0, 0), 3.0, 0.8, paint_mat("wcase", (0.9, 0.12, 0.08), 0.3), parent=root, verts=64)
+    F.cyl("w_face", (0, 0, 0.42), 2.7, 0.05, F.mat("wface", (0.97, 0.97, 0.95), 0.4), parent=root, verts=64)
+    F.cyl("w_crown", (0, 3.3, 0), 0.4, 0.7, F.mat("wcrown", (0.8, 0.8, 0.82), 0.2, 1.0), (math.pi / 2, 0, 0), root, 16)
+    for i in range(12):
+        a = i * math.pi / 6
+        box("tick", (math.sin(a) * 2.35, math.cos(a) * 2.35, 0.46), (0.12, 0.4 if i % 3 else 0.6, 0.02),
+            F.mat("tickm", (0.1, 0.1, 0.12), 0.5), 0, root).rotation_euler = (0, 0, -a)
+    # growing sector: a disc with a screw (spin) of `minutes`
+    bpy.ops.mesh.primitive_circle_add(vertices=3, radius=0.001, location=(0, 0, 0))
+    sec = bpy.context.active_object
+    me = bpy.data.meshes.new("sector")
+    sec.data = me
+    sec.name = "sector"
+    sec.parent = root
+    sec.location = (0, 0, 0.45)
+    sec.data.materials.append(emit_mat("sectorm", (1.0, 0.45, 0.02), 1.5))
+    N = 90
+    sc = bpy.context.scene
+
+    def sector_mesh(frac):
+        verts = [(0, 0, 0)] + [(math.sin(2 * math.pi * frac * k / N) * 2.5, math.cos(2 * math.pi * frac * k / N) * 2.5, 0)
+                               for k in range(N + 1)]
+        faces = [(0, k + 1, k + 2) for k in range(N)]
+        return verts, faces
+    hand = box("hand", (0, 1.1, 0.5), (0.14, 2.3, 0.05), F.mat("handm", (0.05, 0.05, 0.06), 0.4), 0.02, root)
+    pivot = bpy.data.objects.new("pivot", None)
+    sc.collection.objects.link(pivot)
+    pivot.parent = root
+    pivot.location = (0, 0, 0)
+    hand.parent = pivot
+    hand.location = (0, 1.1, 0.5)
+    F.key(pivot, f_start, rotation_euler=(0, 0, 0))
+    F.key(pivot, f_end, rotation_euler=(0, 0, -2 * math.pi * minutes / 60))
+    # sector frames as shape keys would be heavy; rebuild via frame handler at render time
+    sec["f_start"], sec["f_end"], sec["frac"] = f_start, f_end, minutes / 60
+    v, fcs = sector_mesh(0.0001)
+    me.from_pydata(v, [], fcs)
+
+    def upd(scene, depsgraph=None):
+        t = min(1.0, max(0.0, (scene.frame_current - f_start) / max(1, f_end - f_start)))
+        frac = max(0.0001, t * minutes / 60)
+        vv, ff = sector_mesh(frac)
+        m2 = bpy.data.meshes.new("sector")
+        m2.from_pydata(vv, [], ff)
+        m2.materials.append(sec.data.materials[0])
+        old = sec.data
+        sec.data = m2
+        bpy.data.meshes.remove(old)
+    bpy.app.handlers.frame_change_pre.append(upd)
+    return root
+
+
+def shot8(f0, f1):
+    """Ink flows from a nozzle into a row of markers; a stopwatch runs to 45 minutes."""
+    lab_bench()
+    rack = F.mat("rack", (0.1, 0.35, 0.8), 0.4)
+    box("rack", (0, 4, 0.6), (13.5, 4, 1.2), rack, 0.2)
+    clear = bpy.data.materials.new("barrel")
+    clear.use_nodes = True
+    b = clear.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (0.95, 0.95, 0.95, 1)
+    b.inputs["Transmission Weight"].default_value = 0.9
+    b.inputs["Roughness"].default_value = 0.08
+    ink = ink_liquid_mat()
+    red = F.mat("mstripe", (0.75, 0.08, 0.06), 0.45)
+    fills = []
+    for i in range(5):
+        x = -4.8 + i * 2.4
+        F.cyl("barrel", (x, 4, 4.6), 0.75, 7, clear, verts=40)
+        F.cyl("bstripe", (x, 4, 6.3), 0.77, 0.9, red, verts=40)
+        lvl = F.cyl("level", (x, 4, 1.25), 0.68, 0.1, ink, verts=40)
+        fills.append(lvl)
+    nozzle = bpy.data.objects.new("nozzle", None)
+    bpy.context.scene.collection.objects.link(nozzle)
+    steel = F.mat("noz", (0.82, 0.82, 0.85), 0.15, 1.0)
+    F.cyl("nozbody", (0, 0, 3), 0.6, 4, steel, parent=nozzle, verts=24)
+    F.cyl("noztip", (0, 0, 0.7), 0.2, 0.8, steel, parent=nozzle, verts=16)
+    stream = F.cyl("stream", (0, 0, -2.5), 0.08, 5.0, ink, parent=nozzle, verts=12)
+    seg = (f1 - f0 - 10) / 5.0
+    for i, lvl in enumerate(fills):
+        a = f0 + 6 + i * seg
+        x = -4.8 + i * 2.4
+        F.key(nozzle, int(a), location=(x, 4, 10.8))
+        F.key(nozzle, int(a + seg - 3), location=(x, 4, 10.8))
+        F.key(lvl, int(a + 2), scale=(1, 1, 1), location=(x, 4, 1.25))
+        F.key(lvl, int(a + seg - 4), scale=(1, 1, 60), location=(x, 4, 1.25 + 2.95))
+    keyvis(stream, [(f0, False)] + [(int(f0 + 6 + i * seg + 2), True) for i in range(5)] +
+           [(int(f0 + 6 + (i + 1) * seg - 4), False) for i in range(5)])
+    stopwatch(Vector((0, 2, 19)), f0 + 20, f1 - 6, 45).scale = (0.8, 0.8, 0.8)
+    cam, cd, aim = F.camera(lens=36)
+    F.key(cam, f0, location=(-1.5, -24, 12))
+    F.key(cam, f1, location=(0.5, -21, 11.5))
+    F.key(aim, f0, location=(-0.5, 3, 9.5))
+    F.key(aim, f1, location=(0, 3, 9.5))
+    dof(cd, aim, 2.2)
+    lights((0, 4, 5), 0.35)
+
+
+def draw_strokes(arm, polylines, wall_x, d0, d1, side="R", pen_out=1.3, depth=0.22, seed=0.0, f_end=None):
+    """Person draws `polylines` [(y, z), ...] on the wall plane x=wall_x (facing +x) from d0 to d1.
+    Strokes grow under the pen; the arm follows; the body keeps moving."""
+    m = ink_mat()
+    strokes = [stroke([(wall_x, y, z) for y, z in L], m, depth, flat_x=wall_x + 0.02) for L in polylines]
+    lens = [max(1e-3, sum((Vector(L[i + 1]) - Vector(L[i])).length for i in range(len(L) - 1))) for L in polylines]
+    hop = 1.0
+    total = sum(lens) + hop * (len(polylines) - 1)
+    sc = bpy.context.scene
+    f_end = f_end or d1 + 20
+
+    def pen_at(dist):
+        prog, rem, pos = [], dist, Vector(polylines[0][0])
+        for L, ln in zip(polylines, lens):
+            if rem <= 0:
+                prog.append(0.0)
+                continue
+            t = min(rem, ln)
+            prog.append(t / ln)
+            acc = 0.0
+            for i in range(len(L) - 1):
+                a_, b_ = Vector(L[i]), Vector(L[i + 1])
+                sl = (b_ - a_).length
+                if acc + sl >= t:
+                    pos = a_ + (b_ - a_) * ((t - acc) / max(sl, 1e-4))
+                    break
+                acc += sl
+            else:
+                pos = Vector(L[-1])
+            rem -= ln + hop
+        return pos, prog
+
+    for f in range(d0 - 2, f_end + 1):
+        dist = total * min(1.0, max(0.0, (f - d0) / (d1 - d0)))
+        pos, prog = pen_at(dist)
+        for o, p_ in zip(strokes, prog):
+            o.data.bevel_factor_end = p_
+            o.data.keyframe_insert("bevel_factor_end", frame=f)
+        if f % 2 == 0:
+            sc.frame_set(f)
+            drawing = f <= d1
+            tgt = Vector((wall_x + pen_out, pos.x, pos.y))
+
+            def pose(a, tgt=tgt, f=f, drawing=drawing):
+                relax_left(a) if side == "R" else None
+                alive(a, f, 0.9, seed)
+                if drawing:
+                    reach(a, side, tgt)
+                    grip(a, side)
+                else:  # steps back a little, admires it, marker at chest
+                    F.aim_bone(a, "upperarm01." + side, (-0.3 if side == "R" else 0.3, -0.3, -1))
+                    F.aim_bone(a, "upperarm02." + side, (-0.3 if side == "R" else 0.3, -0.3, -1))
+                    F.aim_bone(a, "lowerarm01." + side, (0.2 if side == "R" else -0.2, -0.8, 0.55))
+                    F.aim_bone(a, "lowerarm02." + side, (0.2 if side == "R" else -0.2, -0.8, 0.55))
+                    grip(a, side)
+                if side == "L":
+                    a_ = F.aim_bone
+                    a_(a, "upperarm01.R", (-0.3, -0.05, -1))
+                    a_(a, "upperarm02.R", (-0.3, -0.05, -1))
+                    a_(a, "lowerarm01.R", (-0.12, -0.3, -1))
+                    a_(a, "lowerarm02.R", (-0.12, -0.3, -1))
+                    grip(a, "R", 0.3)
+            F.key_pose(arm, f, pose)
+    mk = marker_obj()
+    follow_hand(mk, arm, side, d0 - 2, f_end, 1, out=0.35)
+    return strokes
+
+
+def mural_wall(wx, y0, y1, h=34):
+    """Cream wall with a colourful painted mural already on it (flat discs and bands)."""
+    plaster = paint_mat("plaster", (0.93, 0.88, 0.78), 0.85)
+    box("muralwall", (wx - 1.5, (y0 + y1) / 2, h / 2), (3, y1 - y0, h), plaster, 0.05)
+    shapes = [((-62 + 6, 22), 5.5, (1.0, 0.75, 0.05)), ((-62 + 20, 8), 7.0, (0.05, 0.5, 0.95)),
+              ((-62 + 33, 25), 4.5, (0.95, 0.2, 0.5)), ((-62 + 44, 12), 6.0, (0.1, 0.75, 0.4)),
+              ((-62 + 14, 28), 3.5, (0.6, 0.25, 0.9))]
+    for (y, z), r, c in shapes:
+        d = F.cyl("paint", (wx + 0.03, y, z), r, 0.04, paint_mat("mur", c, 0.7), (0, math.pi / 2, 0), verts=48)
+    box("band", (wx + 0.03, (y0 + y1) / 2, 2.5), (0.04, y1 - y0, 1.6), paint_mat("muralband", (0.05, 0.55, 0.6), 0.7), 0)
+
+
+def shot9(f0, f1):
+    """Kai, Mia and Leo draw a big mural with the smoke ink."""
+    EK = [(F.E + "mouth-corner-puller", 0.7), (F.E + "eye-left-slit", 0.15), (F.E + "eye-right-slit", 0.15)]
+    EM = [(F.E + "mouth-corner-puller", 0.8), (F.E + "eyebrows-left-up", 0.3), (F.E + "eyebrows-right-up", 0.3)]
+    EL = [(F.E + "mouth-corner-puller", 0.65)]
+    for n_, e_ in (("kai", EK), ("mia", EM), ("leo", EL)):
+        person_blend(n_, e_)
+    wx = -5.2
+    city_street(wx, near_y=-120)
+    city_world()
+    mural_wall(wx, -95, 34)
+    yaw = math.radians(-90)
+    kai, hk = place_person("kai", (wx + 5.6, -36), yaw, EK)
+    mia, hm = place_person("mia", (wx + 5.4, -22), yaw, EM)
+    leo, hl = place_person("leo", (wx + 5.8, -50), yaw, EL)
+    # what they draw (y, z) on the wall
+    cloud = [[(-38 + 4 * math.cos(t / 10 * math.pi) - 0.0, 21 + 2.6 * math.sin(t / 10 * math.pi) + (1.2 if t % 2 else 0))
+              for t in range(0, 21)]]
+    sun = [[(-24 + 3.0 * math.cos(t / 16 * 2 * math.pi), 23 + 3.0 * math.sin(t / 16 * 2 * math.pi)) for t in range(17)]] + \
+          [[(-24 + 3.8 * math.cos(a), 23 + 3.8 * math.sin(a)), (-24 + 5.6 * math.cos(a), 23 + 5.6 * math.sin(a))]
+           for a in [i * math.pi / 4 for i in range(8)]]
+    air = [[(-47, 17), (-49, 25), (-51, 17)], [(-47.8, 20.5), (-50.2, 20.5)],      # A (camera sees +y right)
+           [(-53, 25), (-53, 17)],                                                 # I
+           [(-55, 17), (-55, 25), (-57.5, 23.5), (-55, 21.5), (-57.5, 17)]]        # R
+    d0, d1 = f0 + 6, f0 + 112
+    draw_strokes(kai, cloud, wx, d0, d1, "R", seed=1.0, f_end=f1)
+    draw_strokes(mia, sun, wx, d0 + 8, d1 + 4, "R", seed=2.5, f_end=f1)
+    draw_strokes(leo, air, wx, d0 + 4, d1, "R", seed=4.0, f_end=f1)
+    dust((wx + 8, -36, 14), (20, 40, 16), 40, f0, f1, 9)
+    cam, cd, aim = F.camera(lens=28)
+    F.key(cam, f0, location=(wx + 30, -12, 15))
+    F.key(cam, f1, location=(wx + 30, -50, 14))
+    F.key(aim, f0, location=(wx + 2, -24, 15))
+    F.key(aim, f1, location=(wx + 2, -44, 15))
+    dof(cd, aim, 1.2)
+    lights((wx + 4, -36, 14), 0.45)
+
+
+def shot10(f0, f1):
+    """Kai close: shows the marker, points it at a smoking truck behind, back to camera smiling."""
+    EK = [(F.E + "mouth-corner-puller", 0.85), (F.E + "eyebrows-left-up", 0.35), (F.E + "eyebrows-right-up", 0.35)]
+    person_blend("kai", EK)
+    wx = -5.2
+    kx, ky = wx + 16, 20
+    arm, hgt = place_person("kai", (kx, ky), math.radians(-30), EK)
+    city_street(wx)
+    city_world()
+    root, top_local = truck()
+    road_x = wx + 30 + 70 * 0.55
+    root.rotation_euler = (0, 0, math.radians(-90))
+    F.key(root, f0, location=(road_x, -40, 0))
+    F.key(root, f1, location=(road_x, 110, 0))
+    for fc in F._fcurves(root.animation_data.action):
+        for kp in fc.keyframe_points:
+            kp.interpolation = "LINEAR"
+    sc = bpy.context.scene
+    cam, cd, aim = F.camera(lens=42)
+
+    def stack_at(f):
+        sc.frame_set(f)
+        return root.matrix_world @ top_local
+    smoke_cards(stack_at, f0, f1, cam, n=110, life=64, drift=(10, -26, 34), r0=1.6, r1=14, opacity=0.9, seed=21)
+    p0, p1 = f0 + 50, f0 + 76
+
+    def pose(a, f):
+        relax_left(a)
+        alive(a, f, 1.0, 7.0)
+        k = (f - f0) / 30.0
+        if p0 <= f < p1:  # points the marker over his shoulder at the smoke
+            F.turn(a, "head", "Z", 35)
+            F.aim_bone(a, "upperarm01.R", (-0.6, 0.35, 0.25))
+            F.aim_bone(a, "upperarm02.R", (-0.6, 0.35, 0.25))
+            F.aim_bone(a, "lowerarm01.R", (-0.55, 0.6, 0.5))
+            F.aim_bone(a, "lowerarm02.R", (-0.55, 0.6, 0.5))
+        else:  # marker up to the lens
+            lift = 0.1 * math.sin(k * 4.5)
+            F.aim_bone(a, "upperarm01.R", (-0.2, -0.45, -0.85))
+            F.aim_bone(a, "upperarm02.R", (-0.2, -0.45, -0.85))
+            F.aim_bone(a, "lowerarm01.R", (0.2, -0.85, 0.5 + lift))
+            F.aim_bone(a, "lowerarm02.R", (0.2, -0.85, 0.5 + lift))
+            F.turn(a, "head", "X", 5 * math.sin(k * 5.5))
+        grip(a)
+    for f in range(f0, f1 + 1, 2):
+        sc.frame_set(f)
+        F.key_pose(arm, f, lambda a, f=f: pose(a, f))
+    mk = marker_obj()
+    follow_hand(mk, arm, "R", f0, f1, 1, out=0.35)
+    dust((kx, ky - 6, hgt * 0.8), (14, 14, 10), 30, f0, f1, 10)
+    F.key(cam, f0, location=(kx - 6, ky - 19, hgt * 0.84))
+    F.key(cam, f1, location=(kx - 4, ky - 12, hgt * 0.86))
+    F.key(aim, f0, location=(kx, ky, hgt * 0.76))
+    F.key(aim, f1, location=(kx, ky, hgt * 0.8))
+    dof(cd, aim, 0.7)
+    lights((kx, ky, hgt * 0.75), 0.4)
+
+
 def grade(png, sat=1.18, bloom=0.22):
     """Fresh bright look: a touch more colour and a soft glow around highlights."""
     from PIL import Image, ImageEnhance, ImageFilter
@@ -998,8 +1848,24 @@ def main():
     sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
     sc.cycles.volume_step_rate = 2.0
     sc.cycles.transparent_max_bounces = 96
+    # speed without visible loss: adaptive sampling + fewer useless bounces, OIDN denoise stays on
+    sc.cycles.use_adaptive_sampling = True
+    sc.cycles.adaptive_threshold = 0.04
+    sc.cycles.max_bounces = 4
+    sc.cycles.diffuse_bounces = 2
+    sc.cycles.glossy_bounces = 2
+    sc.cycles.transmission_bounces = 2
+    sc.cycles.volume_bounces = 0
+    sc.cycles.caustics_reflective = sc.cycles.caustics_refractive = False
+    sc.cycles.denoiser = "OPENIMAGEDENOISE"
+    sc.cycles.blur_glossy = 1.0
+    sc.cycles.sample_clamp_indirect = 8.0
+    sc.render.use_persistent_data = True
+    for o in list(bpy.data.objects):  # default startup Cube/Light/Camera must not leak into shots
+        if o.name in ("Cube", "Light", "Camera"):
+            bpy.data.objects.remove(o)
     f0, f1 = RANGES[SHOT]
-    {1: shot1, 2: shot2}[SHOT](f0, f1)
+    {1: shot1, 2: shot2, 3: shot3, 4: shot4, 5: shot5, 6: shot6, 7: shot7, 8: shot8, 9: shot9, 10: shot10}[SHOT](f0, f1)
     sc.frame_start, sc.frame_end = f0, f1
     if FR == "all":
         frames = range(f0, f1 + 1)
