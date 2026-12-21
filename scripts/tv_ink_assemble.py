@@ -21,7 +21,7 @@ LEN = {
     "ru": {1: 77, 2: 104, 3: 101, 4: 161, 5: 114, 6: 89, 7: 130, 8: 122, 9: 142, 10: 103},
 }[LANG]
 OFF2 = sum(LEN[k] for k in (1, 2, 3, 4)) / FPS  # part 2 starts with shot 5
-FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 46)
+FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 70)
 
 
 def words(path, off):
@@ -61,7 +61,7 @@ for n, src in enumerate(seq):
     if txt:
         d = ImageDraw.Draw(im)
         d.text((im.width // 2, int(im.height * 0.62)), txt, font=FONT, fill="white", anchor="mm",
-               stroke_width=4, stroke_fill=(20, 20, 20))
+               stroke_width=6, stroke_fill=(20, 20, 20))
     im.save(os.path.join(tmp, "c%04d.png" % n))
 ms = int(OFF2 * 1000)
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(tmp, "c%04d.png"),
