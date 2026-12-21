@@ -427,6 +427,7 @@ def smoke_cards(path, f0, f1, cam, n=90, life=60, drift=(8, 30, 40), r0=2.0, r1=
         o.data.materials.append(m)
         c = o.constraints.new("TRACK_TO")
         c.target, c.track_axis, c.up_axis = cam, "TRACK_Z", "UP_Y"
+        o.visible_shadow = o.visible_diffuse = o.visible_glossy = False  # sprite: seen by the lens only (no square shadows, faster)
         jit = Vector(((rnd.random() - 0.5) * 6, (rnd.random() - 0.5) * 6, (rnd.random() - 0.5) * 4))
         for f, t in ((b, 0.0), (b + life * 0.5, 0.5), (b + life, 1.0)):
             o.location = org + Vector(drift) * t + jit * t
@@ -1091,8 +1092,14 @@ def shot3(f0, f1):
 
     def pose(a, f):
         relax_left(a)
+        F.aim_bone(a, "upperarm01.R", (-0.3, -0.05, -1))  # right arm hangs relaxed too (no A-pose)
+        F.aim_bone(a, "upperarm02.R", (-0.3, -0.05, -1))
+        F.aim_bone(a, "lowerarm01.R", (-0.12, -0.3, -1))
+        F.aim_bone(a, "lowerarm02.R", (-0.12, -0.3, -1))
+        grip(a, "R", 0.3)
         alive(a, f, 1.0, 5.0)
         if f < hit:
+            F.turn(a, "head", "Z", 20 * math.sin((f - f0) / 30.0 * 1.4))  # looks round at the street
             return
         k = min(1.0, (f - hit) / 8.0)
         cough = max(0.0, math.sin((f - hit) * 0.75)) * k
@@ -1134,7 +1141,7 @@ def shot3(f0, f1):
     # low cloud that rolls across his face
     for k_, off in enumerate(((4.5, -3.0, 0.5), (-4.0, -2.5, 0.0), (5.0, -2.0, -3.5))):
         smoke_cards(lambda f, off=off: face + Vector((off[0] - (f - f0) * 0.07, off[1], off[2])), hit - 22, f1, cam,
-                    n=20, life=40, drift=(-10, -1, 6), r0=1.8, r1=6.5, opacity=0.6, rgb=(0.12, 0.115, 0.11), seed=4 + k_)
+                    n=30, life=40, drift=(-10, -1, 6), r0=1.8, r1=6.5, opacity=0.6, rgb=(0.12, 0.115, 0.11), seed=4 + k_)
     F.key(cam, f0, location=(kx - 10, ky - 22, hgt * 0.86))
     F.key(cam, f1, location=(kx - 8, ky - 17, hgt * 0.88))
     F.key(aim, f0, location=(kx, ky, hgt * 0.78))
