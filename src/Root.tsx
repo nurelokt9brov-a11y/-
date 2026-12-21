@@ -42,6 +42,7 @@ import { Ep8Test } from "./ep8/Test8";
 import { Ep8Drawn, EP8_FRAMES, FPS8 } from "./ep8/Draw8";
 import { Ep9Test, EP9_TEST_FRAMES, FPS9 } from "./ep9/Test9";
 import { Ep9, EP9_FRAMES } from "./ep9/Ep9";
+import { Ep10, EP10_FRAMES } from "./ep10/Ep10";
 import { Ep3Cast, Ep3Mira } from "./ep3/three/Cast";
 import { Ep3Part2, P2_FRAMES } from "./ep3/Part2";
 import { Ep3Part3, P3_FRAMES } from "./ep3/Part3";
@@ -125,5 +126,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Ep8Drawn" component={Ep8Drawn} durationInFrames={EP8_FRAMES} fps={FPS8} width={1080} height={1920} />
     <Composition id="Ep9Test" component={Ep9Test} durationInFrames={EP9_TEST_FRAMES} fps={FPS9} width={1080} height={1920} />
     <Composition id="Ep9" component={Ep9} durationInFrames={EP9_FRAMES} fps={FPS9} width={1080} height={1920} />
+    <Composition id="Ep10" component={Ep10} durationInFrames={EP10_FRAMES} fps={60} width={1080} height={1920} />
   </>
 );

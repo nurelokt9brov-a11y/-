@@ -22,7 +22,7 @@ export const useTextures = () => {
   return tex;
 };
 export const rep = (t: THREE.Texture | undefined, x: number, y: number) => { if (!t) return null; const c = t.clone(); c.repeat.set(x, y); c.needsUpdate = true; return c; };
-const pbr = (T: Tex, n: string, rx: number, ry: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ map: rep(T[`${n}_diff`], rx, ry), normalMap: rep(T[`${n}_nor_gl`], rx, ry), roughnessMap: rep(T[`${n}_rough`], rx, ry), ...o });
+export const pbr = (T: Tex, n: string, rx: number, ry: number, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ map: rep(T[`${n}_diff`], rx, ry), normalMap: rep(T[`${n}_nor_gl`], rx, ry), roughnessMap: rep(T[`${n}_rough`], rx, ry), ...o });
 export const EnvSet: React.FC<{ hdr: THREE.Texture; k?: number }> = ({ hdr, k = 0.55 }) => { const { scene } = useThree(); useEffect(() => { scene.environment = hdr; (scene as any).environmentIntensity = k; }, [hdr, scene, k]); return null; };
 
 // ---------------- rainy street ----------------
