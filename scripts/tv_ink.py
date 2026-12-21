@@ -1,16 +1,19 @@
-"""TopVerse "This marker is made from car smoke" (EN, ~35.5 s, 30 fps, 720x1280).
+"""TopVerse "This marker is made from car smoke" (EN 35.5 s / RU 40.25 s, 30 fps, 720x1280).
 
-Shots (frames; part 2 voice starts at frame 438 = 14.6 s):
- 1   0- 72  Kai draws on a wall with a black marker, turns to camera
- 2  72-171  truck exhaust stack puffs black soot
- 3 171-255  Kai on the pavement, smoke rolls over him, he coughs
- 4 255-438  engineer at a workbench turns the exhaust pipe, gets the idea
- 5 438-525  device clips onto the exhaust pipe
- 6 525-612  smoke goes in black, comes out clear
- 7 612-738  black powder pours into a vat, gets mixed
- 8 738-846  ink fills a marker, 45-minute timer
- 9 846-981  Kai and friends paint a big wall
-10 981-1066 Kai shows the marker to camera
+Every shot is rendered once at the longer of its EN/RU lengths (master frame numbers);
+each language version takes the LAST n frames of the shot (cut into the action), see
+scripts/tv_ink_assemble.py.
+
+ 1  Kai tags INK on a wall, turns to camera with the marker
+ 2  truck exhaust stack puffs black soot
+ 3  Kai on the pavement, smoke rolls over him, he coughs
+ 4  engineer at a workbench turns the exhaust pipe, gets the idea
+ 5  device clips onto the exhaust pipe
+ 6  smoke goes in black, comes out clear
+ 7  black powder pours into a vat, gets mixed
+ 8  ink fills a marker, 45-minute timer
+ 9  Kai and friends paint a big wall
+10  Kai shows the marker to camera
 
 Usage: python3 -I scripts/tv_ink.py <mh_root> <out_dir> <shot> [frames a,b | mid | all]
 """
@@ -27,8 +30,14 @@ import ep6_film as F  # noqa: E402
 H, bpy, np = F.H, F.bpy, F.np
 from mathutils import Vector  # noqa: E402
 
-RANGES = {1: (0, 72), 2: (72, 171), 3: (171, 255), 4: (255, 438), 5: (438, 525),
-          6: (525, 612), 7: (612, 738), 8: (738, 846), 9: (846, 981), 10: (981, 1066)}
+LEN_EN = {1: 74, 2: 97, 3: 84, 4: 183, 5: 86, 6: 88, 7: 127, 8: 107, 9: 136, 10: 84}
+LEN_RU = {1: 88, 2: 108, 3: 107, 4: 174, 5: 120, 6: 88, 7: 137, 8: 128, 9: 146, 10: 112}
+RANGES = {}
+_f = 0
+for _k in range(1, 11):
+    _n = max(LEN_EN[_k], LEN_RU[_k])
+    RANGES[_k] = (_f, _f + _n - 1)
+    _f += _n
 
 
 # ---------------- materials ----------------
