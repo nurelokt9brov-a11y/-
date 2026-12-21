@@ -72,7 +72,7 @@ def rubber_mat():
     return m
 
 
-def brick_mat(name="brick", rgb=(0.55, 0.22, 0.14)):
+def brick_mat(name="brick", rgb=(0.55, 0.22, 0.14), plane="YZ"):
     m, n, l, b = nodes_mat(name)
     tc = n.new("ShaderNodeTexCoord")
     br = n.new("ShaderNodeTexBrick")
@@ -86,9 +86,9 @@ def brick_mat(name="brick", rgb=(0.55, 0.22, 0.14)):
     xyz = n.new("ShaderNodeSeparateXYZ")
     l.new(tc.outputs["Object"], xyz.inputs[0])
     yzx = n.new("ShaderNodeCombineXYZ")
-    l.new(xyz.outputs["Y"], yzx.inputs["X"])
+    l.new(xyz.outputs["Y" if plane == "YZ" else "X"], yzx.inputs["X"])  # wall plane -> brick u,v
     l.new(xyz.outputs["Z"], yzx.inputs["Y"])
-    l.new(xyz.outputs["X"], yzx.inputs["Z"])
+    l.new(xyz.outputs["X" if plane == "YZ" else "Y"], yzx.inputs["Z"])
     sep = n.new("ShaderNodeVectorMath")
     sep.operation = "SCALE"
     sep.inputs["Scale"].default_value = 0.75
@@ -857,6 +857,20 @@ def alive(a, t, amp=1.0, seed=0.0):
     F.turn(a, "head", "Y", amp * 3.5 * math.sin(u * 1.7 + 0.5))
 
 
+def talk(a, f, amp=1.0, seed=0.0):
+    """Jaw moves like speech (syllables ~5/s with pauses) - faces are never frozen."""
+    u = f / 30.0 + seed
+    syl = max(0.0, math.sin(u * 31.0)) * (0.55 + 0.45 * math.sin(u * 7.3)) * (1 if math.sin(u * 2.1) > -0.4 else 0.2)
+    F.turn(a, "jaw", "X", amp * 11.0 * syl)
+
+
+def fist_center(a, side):
+    w, pbs = a.matrix_world, a.pose.bones
+    c = sum((w @ pbs["finger%d-2.%s" % (i, side)].head for i in (2, 3, 4, 5)), Vector()) / 4
+    wr = w @ pbs["wrist." + side].head
+    return c + (c - wr).normalized() * -0.15
+
+
 def marker_obj():
     root = bpy.data.objects.new("marker", None)
     bpy.context.scene.collection.objects.link(root)
@@ -874,7 +888,7 @@ def marker_obj():
     return root
 
 
-def follow_hand(obj, arm, side, f0, f1, step=1, out=0.0):
+def follow_hand(obj, arm, side, f0, f1, step=1, out=0.0, flip=False):
     """Key obj in the fist every `step` frames: through the curled fingers, tip out of the pinky side."""
     sc = bpy.context.scene
     obj.rotation_mode = "QUATERNION"
@@ -885,6 +899,8 @@ def follow_hand(obj, arm, side, f0, f1, step=1, out=0.0):
         wr = w @ pbs["wrist." + side].head
         c = c + (c - wr).normalized() * -0.15
         d = (w @ pbs["finger5-1." + side].head - w @ pbs["finger2-1." + side].head).normalized()
+        if flip:  # tip out of the thumb side (marker shown tip-up)
+            d = -d
         F.key(obj, f, location=c + d * out, rotation_quaternion=d.to_track_quat("Z", "Y"))
 
 
@@ -1085,9 +1101,9 @@ def shot3(f0, f1):
         F.turn(a, "head", "Z", 30 * k)
         F.turn(a, "head", "X", 8 * k)
         # right fist to the mouth
-        mouth = a.matrix_world @ a.pose.bones["head"].head + Vector((0, 0, -0.2))
+        head = a.matrix_world @ a.pose.bones["head"].head  # ~eye level in this rig
         fwd = Vector((math.sin(a.rotation_euler.z), -math.cos(a.rotation_euler.z), 0))
-        reach(a, "R", mouth + fwd * 1.0 + Vector((0, 0, -1.6)), bend=(0, 0, -0.8))
+        reach(a, "R", head + fwd * 1.4 + Vector((0, 0, -2.2)) + a.matrix_world.to_3x3() @ Vector((-0.7, 0, 0)), bend=(-0.25, -0.2, -0.6))  # wrist under the chin, fist at the mouth
         grip(a)
         # left hand fans the smoke away at chest height
         wave = math.sin((f - hit) * 0.45)
@@ -1095,7 +1111,7 @@ def shot3(f0, f1):
         F.aim_bone(a, "upperarm02.L", (0.35, -0.45, -0.75))
         F.aim_bone(a, "lowerarm01.L", (0.25 + 0.3 * wave, -0.9, 0.35))
         F.aim_bone(a, "lowerarm02.L", (0.25 + 0.3 * wave, -0.9, 0.35))
-        grip(a, "L", 0.35)
+        grip(a, "L", 0.1)  # open palm fanning the smoke
     sc = bpy.context.scene
     for f in range(f0, f1 + 1, 2):
         sc.frame_set(f)
@@ -1114,11 +1130,11 @@ def shot3(f0, f1):
     def stack_at(f):
         sc.frame_set(f)
         return root.matrix_world @ top_local
-    smoke_cards(stack_at, f0, f1, cam, n=110, life=70, drift=(-30, 4, 12), r0=2.0, r1=12, opacity=0.8, seed=3)
+    smoke_cards(stack_at, f0, f1, cam, n=110, life=70, drift=(-30, 4, -14), r0=2.0, r1=12, opacity=0.8, seed=3)
     # low cloud that rolls across his face
-    for k_, off in enumerate(((4, 2.5, 1.0), (-3.5, 2.5, 0.0), (5, 1.5, -3.5))):
+    for k_, off in enumerate(((4.5, -3.0, 0.5), (-4.0, -2.5, 0.0), (5.0, -2.0, -3.5))):
         smoke_cards(lambda f, off=off: face + Vector((off[0] - (f - f0) * 0.07, off[1], off[2])), hit - 22, f1, cam,
-                    n=45, life=40, drift=(-10, 4, 6), r0=1.5, r1=6.5, opacity=0.6, rgb=(0.07, 0.066, 0.062), seed=4 + k_)
+                    n=45, life=40, drift=(-10, -1, 6), r0=1.5, r1=6.0, opacity=0.6, rgb=(0.12, 0.115, 0.11), seed=4 + k_)
     F.key(cam, f0, location=(kx - 10, ky - 22, hgt * 0.86))
     F.key(cam, f1, location=(kx - 8, ky - 17, hgt * 0.88))
     F.key(aim, f0, location=(kx, ky, hgt * 0.78))
@@ -1132,8 +1148,8 @@ def workshop(cx=0.0, cy=0.0):
     """Bright engineering workshop: back wall + window, pegboard with tools, shelves, bench."""
     floor = F.mat("concrete", (0.55, 0.57, 0.6), 0.45)
     box("wfloor", (cx, cy + 20, -0.25), (160, 120, 0.5), floor, 0)
-    wallc = paint_mat("wallpaint", (0.05, 0.55, 0.6), 0.85)
-    box("backwall", (cx, cy + 30, 40), (160, 1, 80), wallc, 0)
+    box("backwall", (cx, cy + 30, 40), (160, 1, 80), brick_mat("wbrick", (0.62, 0.3, 0.18), "XZ"), 0)
+    box("wainscot", (cx, cy + 29.3, 7), (160, 0.4, 14), paint_mat("wainscot", (0.93, 0.9, 0.82), 0.8), 0)
     box("sidewall", (cx - 60, cy, 40), (1, 120, 80), paint_mat("wall2", (0.95, 0.75, 0.2), 0.85), 0)
     # window with sky light
     glass = emit_mat("windowsky", (0.35, 0.62, 1.0), 0.9)
@@ -1210,74 +1226,93 @@ def bulb_fx(loc, f_on, f_end):
 
 
 def shot4(f0, f1):
-    """Workshop in India: Arjun turns an exhaust pipe in his hands, Priya points at it; the idea."""
-    E1 = [(F.E + "eyebrows-left-up", 0.2), (F.E + "eyebrows-right-up", 0.2), (F.E + "mouth-corner-puller", 0.35)]
-    E2 = [(F.E + "mouth-corner-puller", 0.5), (F.E + "eyebrows-left-up", 0.3), (F.E + "eyebrows-right-up", 0.3)]
-    person_blend("arjun", E1)  # build both before anything is in the scene (building wipes it)
-    person_blend("priya", E2)
+    """Workshop in India: Arjun turns an exhaust pipe in his hands while Priya talks; the idea hits him."""
+    E1 = [(F.E + "eyebrows-left-down", 0.35), (F.E + "eyebrows-right-down", 0.35), (F.E + "mouth-compression", 0.25)]  # thinking
+    E1b = [(F.E + "mouth-corner-puller", 0.95), (F.E + "eyebrows-left-up", 0.6), (F.E + "eyebrows-right-up", 0.6)]  # eureka
+    E2 = [(F.E + "mouth-corner-puller", 0.75), (F.E + "eyebrows-left-up", 0.35), (F.E + "eyebrows-right-up", 0.35)]
+    for n_, e_ in (("arjun", E1), ("arjun", E1b), ("priya", E2)):
+        person_blend(n_, e_)  # build all before anything is in the scene (building wipes it)
     workshop()
-    arj, h1 = place_person("arjun", (-3.6, 0), math.radians(18),
-                           [(F.E + "eyebrows-left-up", 0.2), (F.E + "eyebrows-right-up", 0.2), (F.E + "mouth-corner-puller", 0.35)])
-    pri, h2 = place_person("priya", (4.4, 0.6), math.radians(-25),
-                           [(F.E + "mouth-corner-puller", 0.5), (F.E + "eyebrows-left-up", 0.3), (F.E + "eyebrows-right-up", 0.3)])
-    pipe = exhaust_pipe()
     idea = f0 + 100
+    arjs = [place_person("arjun", (-3.6, 0), math.radians(18), E1), place_person("arjun", (-3.6, 0), math.radians(18), E1b)]
+    h1 = arjs[0][1]
+    keyvis(arjs[0][0], [(f0, True), (idea, False)])
+    keyvis(arjs[1][0], [(f0, False), (idea, True)])
+    pri, h2 = place_person("priya", (4.4, 0.6), math.radians(-25), E2)
+    pipe = exhaust_pipe()
+    pipe.rotation_mode = "QUATERNION"
     sc = bpy.context.scene
 
-    def pipe_at(f):
+    def pa(a, f):
+        alive(a, f, 0.8, 1.0)
         k = (f - f0) / 30.0
-        c = Vector((-2.4, -2.8, h1 * 0.6 + 0.3 * math.sin(k * 1.2)))
-        rot = (0.25 * math.sin(k * 0.8), 0.15 * math.sin(k * 1.1), math.radians(-10) + 0.5 * math.sin(k * 0.6))
-        return c, rot
+        w3 = a.matrix_world.to_3x3()
+        if f < idea:  # both fists on the pipe at chest height, turning it and studying it
+            F.turn(a, "head", "X", 16)
+            F.turn(a, "neck01", "X", 6)
+            ang = 0.35 * math.sin(k * 1.3)
+            ctr = Vector((a.location.x, a.location.y, 0)) + w3 @ Vector((0.4, -2.4, 0))
+            ctr.z = h1 * 0.6 + 0.25 * math.sin(k * 1.7)  # chest height above the floor (rig origin is not at the feet)
+            axis = w3 @ Vector((math.cos(ang), 0.25 * math.sin(k * 0.9), math.sin(ang) * 0.6))
+            reach(a, "L", ctr + axis.normalized() * 1.6 + w3 @ Vector((0, 0.5, -0.5)), bend=(0.35, 0, -0.45))
+            reach(a, "R", ctr - axis.normalized() * 1.6 + w3 @ Vector((0, 0.5, -0.5)), bend=(-0.35, 0, -0.45))
+            grip(a, "R", 0.95)
+            grip(a, "L", 0.95)
+        else:  # pipe hangs from the left fist; right index finger up, big grin at Priya
+            F.aim_bone(a, "upperarm01.L", (0.3, -0.1, -1))
+            F.aim_bone(a, "upperarm02.L", (0.3, -0.1, -1))
+            F.aim_bone(a, "lowerarm01.L", (0.15, -0.55, -0.8))
+            F.aim_bone(a, "lowerarm02.L", (0.15, -0.55, -0.8))
+            grip(a, "L", 0.95)
+            u = min(1.0, (f - idea) / 6.0)
+            F.aim_bone(a, "upperarm01.R", (-0.3, -0.45 * u, -1 + 0.6 * u))
+            F.aim_bone(a, "upperarm02.R", (-0.3, -0.45 * u, -1 + 0.6 * u))
+            F.aim_bone(a, "lowerarm01.R", (0.1, -0.35, -0.3 + 1.3 * u))
+            F.aim_bone(a, "lowerarm02.R", (0.1, -0.35, -0.3 + 1.3 * u))
+            point_hand(a, "R")
+            F.turn(a, "head", "Z", 22 * u)
+            F.turn(a, "head", "Y", -6 * u)
+            talk(a, f, 1.0, 3.0)
 
-    for f in range(f0, f1 + 1, 2):
-        c, rot = pipe_at(f)
-        if f >= idea - 10:  # he puts the pipe down on the bench, then lifts a finger
-            u = min(1.0, (f - (idea - 10)) / 10.0)
-            u = u * u * (3 - 2 * u)
-            c = c.lerp(Vector((-2.5, 5.5, 10.3)), u)
-            rot = tuple(r * (1 - u) for r in rot[:2]) + (rot[2],)
-        F.key(pipe, f, location=c, rotation_euler=rot)
     for f in range(f0, f1 + 1, 2):
         sc.frame_set(f)
-        pm = pipe.matrix_world
-        endL, endR = pm @ Vector((-2.0, 0, 0)), pm @ Vector((2.0, 0, 0))
-
-        def pa(a, f=f, endL=endL, endR=endR):
-            alive(a, f, 0.7, 1.0)
-            if f < idea:
-                F.turn(a, "head", "X", 14)  # looks at the pipe in his hands
-                reach(a, "L", endL + Vector((0, -0.5, -0.3)), bend=(0.3, 0, -0.5))
-                reach(a, "R", endR + Vector((0, -0.5, -0.3)), bend=(-0.3, 0, -0.5))
-                grip(a, "R", 0.8)
-                grip(a, "L", 0.8)
-            else:  # "what if we caught it first?" index finger up beside his face, looks at Priya
-                relax_left(a)
-                F.aim_bone(a, "upperarm01.R", (-0.25, -0.55, -0.35))
-                F.aim_bone(a, "upperarm02.R", (-0.25, -0.55, -0.35))
-                F.aim_bone(a, "lowerarm01.R", (0.15, -0.2, 1.0))
-                F.aim_bone(a, "lowerarm02.R", (0.15, -0.2, 1.0))
-                point_hand(a, "R")
-                F.turn(a, "head", "Z", 22)
-        F.key_pose(arj, f, pa)
+        for arm_, _ in arjs:
+            F.key_pose(arm_, f, lambda a, f=f: pa(a, f))
+        sc.frame_set(f)
+        live = arjs[0][0] if f < idea else arjs[1][0]
+        L, R = fist_center(live, "L"), fist_center(live, "R")
+        if f < idea:  # pipe sits in both fists
+            d = (L - R).normalized()
+            F.key(pipe, f, location=(L + R) / 2, rotation_quaternion=d.to_track_quat("X", "Z"))
+        else:  # carried in the left fist, hanging along the leg
+            fwd = live.matrix_world.to_3x3() @ Vector((0.15, -0.35, -1.0))
+            F.key(pipe, f, location=L + fwd.normalized() * 2.2, rotation_quaternion=fwd.normalized().to_track_quat("X", "Z"))
 
         def pp(a, f=f):
-            alive(a, f, 1.0, 4.0)
+            alive(a, f, 1.1, 4.0)
             relax_left(a)
             k = (f - f0) / 30.0
-            if f < idea:  # points at the pipe, talking
-                tgt = pipe.matrix_world @ Vector((1.5, 0, 0))
-                reach(a, "R", tgt + Vector((2.2, -1.0, 0.8)), bend=(0.2, 0, -0.4))
-                point_hand(a, "R")
-                F.turn(a, "head", "Z", 18 + 6 * math.sin(k * 3))
-                F.turn(a, "head", "X", 10)
-            else:  # turns to him, excited
-                F.turn(a, "head", "Z", 30)
-                F.aim_bone(a, "upperarm01.R", (-0.3, -0.3, -0.9))
-                F.aim_bone(a, "upperarm02.R", (-0.3, -0.3, -0.9))
-                F.aim_bone(a, "lowerarm01.R", (-0.2, -0.8, 0.5 + 0.15 * math.sin(k * 8)))
-                F.aim_bone(a, "lowerarm02.R", (-0.2, -0.8, 0.5 + 0.15 * math.sin(k * 8)))
-                grip(a, "R", 0.6)
+            if f < idea:  # talks and explains with the hand, looking at the pipe then at him
+                talk(a, f, 1.0, 0.0)
+                g = math.sin(k * 3.1)
+                F.aim_bone(a, "upperarm01.R", (-0.35, -0.35, -0.85))
+                F.aim_bone(a, "upperarm02.R", (-0.35, -0.35, -0.85))
+                F.aim_bone(a, "lowerarm01.R", (-0.35 + 0.25 * g, -0.85, 0.35 + 0.2 * math.sin(k * 4.3)))
+                F.aim_bone(a, "lowerarm02.R", (-0.35 + 0.25 * g, -0.85, 0.35 + 0.2 * math.sin(k * 4.3)))
+                grip(a, "R", 0.3)
+                F.turn(a, "head", "Z", 20 + 8 * math.sin(k * 1.4))
+                F.turn(a, "head", "X", 6)
+            else:  # turns to him: claps her hands once, laughing
+                u = min(1.0, (f - idea) / 8.0)
+                clap = 0.5 + 0.5 * math.cos(min(math.pi * 2, (f - idea) * 0.5))
+                for sd, sx in (("R", -1), ("L", 1)):
+                    F.aim_bone(a, "upperarm01." + sd, (0.25 * sx, -0.45, -0.85))
+                    F.aim_bone(a, "upperarm02." + sd, (0.25 * sx, -0.45, -0.85))
+                    F.aim_bone(a, "lowerarm01." + sd, (-sx * (0.2 + 0.5 * clap), -0.9, 0.45))
+                    F.aim_bone(a, "lowerarm02." + sd, (-sx * (0.2 + 0.5 * clap), -0.9, 0.45))
+                F.turn(a, "head", "Z", 30 * u)
+                F.turn(a, "head", "X", -6 * u)
+                talk(a, f, 0.8, 1.5)
         F.key_pose(pri, f, pp)
     bulb_fx((-2.0, 1.0, h1 * 1.18), idea + 2, f1)
     city_world()  # sky through the window, sun light
@@ -1781,20 +1816,18 @@ def shot10(f0, f1):
     def stack_at(f):
         sc.frame_set(f)
         return root.matrix_world @ top_local
-    smoke_cards(stack_at, f0, f1, cam, n=110, life=64, drift=(-16, 10, 16), r0=1.6, r1=13, opacity=0.85, seed=21)
+    smoke_cards(lambda f: stack_at(f) + Vector((0, 0, -24)), f0, f1, cam, n=110, life=64, drift=(-16, 10, 4), r0=2.0, r1=11, opacity=0.8, seed=21)
     p0, p1 = f0 + 50, f0 + 76
 
     def pose(a, f):
         relax_left(a)
         alive(a, f, 1.0, 7.0)
         k = (f - f0) / 30.0
-        if p0 <= f < p1:  # points the marker over his shoulder at the smoke
-            F.turn(a, "head", "Z", 35)
-            F.aim_bone(a, "upperarm01.R", (-0.6, 0.35, 0.25))
-            F.aim_bone(a, "upperarm02.R", (-0.6, 0.35, 0.25))
-            F.aim_bone(a, "lowerarm01.R", (-0.55, 0.6, 0.5))
-            F.aim_bone(a, "lowerarm02.R", (-0.55, 0.6, 0.5))
-        else:  # marker up to the lens
+        if p0 <= f < p1:  # glances back over his left shoulder at the smoking truck, then back to us
+            u = math.sin(math.pi * (f - p0) / (p1 - p0))
+            F.turn(a, "head", "Z", 40 * u)
+            F.turn(a, "spine03", "Z", 10 * u)
+        if True:  # marker up to the lens
             lift = 0.1 * math.sin(k * 4.5)
             F.aim_bone(a, "upperarm01.R", (-0.2, -0.45, -0.85))
             F.aim_bone(a, "upperarm02.R", (-0.2, -0.45, -0.85))
@@ -1806,12 +1839,12 @@ def shot10(f0, f1):
         sc.frame_set(f)
         F.key_pose(arm, f, lambda a, f=f: pose(a, f))
     mk = marker_obj()
-    follow_hand(mk, arm, "R", f0, f1, 1, out=0.35)
+    follow_hand(mk, arm, "R", f0, f1, 1, out=0.35, flip=True)
     dust((kx, ky - 6, hgt * 0.8), (14, 14, 10), 30, f0, f1, 10)
     F.key(cam, f0, location=(kx - 6, ky - 19, hgt * 0.84))
     F.key(cam, f1, location=(kx - 4, ky - 12, hgt * 0.86))
-    F.key(aim, f0, location=(kx, ky, hgt * 0.76))
-    F.key(aim, f1, location=(kx, ky, hgt * 0.8))
+    F.key(aim, f0, location=(kx - 1.5, ky, hgt * 0.76))
+    F.key(aim, f1, location=(kx - 1.5, ky, hgt * 0.8))
     dof(cd, aim, 0.7)
     lights((kx, ky, hgt * 0.75), 0.4)
 
