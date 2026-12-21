@@ -38,8 +38,8 @@ export const HANDS: Record<Arms, number[]> = {
 const handOnTop = (a: Arms) => a === "face" || a === "shh" || a === "up" || a === "wave";
 const armPath = (sx: number, sy: number, hx: number, hy: number, b: number) => { const mx = (sx + hx) / 2, my = (sy + hy) / 2; const dx = hy - sy, dy = -(hx - sx), L = Math.hypot(dx, dy) || 1; return `M${sx} ${sy} Q${mx + (dx / L) * b} ${my + (dy / L) * b} ${hx} ${hy}`; };
 
-export type CharP = { crouch?: number; handL?: number[]; handR?: number[]; tilt?: number; vol?: boolean; armsB?: Arms; am?: number; lk: Look; emo: Emo; arms?: Arms; x: number; y: number; s?: number; talk?: number; blink?: boolean; walk?: number; lean?: number; flip?: boolean; prop?: React.ReactNode; propL?: React.ReactNode; shoes?: "holes" | "shine"; legs?: number; legWob?: number; brow?: string; browCol?: string; browK?: number; glasses?: boolean };
-export const Char: React.FC<CharP> = ({ crouch = 0, handL, handR, tilt = 0, vol, armsB, am = 0, lk, emo, arms = "down", x, y, s = 0.5, talk = 0, blink, walk, lean = 0, flip, prop, propL, shoes, legs = 1, legWob = 0, brow, browCol = "#8ff4ff", browK = 1, glasses }) => {
+export type CharP = { crouch?: number; handL?: number[]; handR?: number[]; tilt?: number; vol?: boolean; armsB?: Arms; am?: number; lk: Look; emo: Emo; arms?: Arms; x: number; y: number; s?: number; talk?: number; blink?: boolean; walk?: number; lean?: number; flip?: boolean; prop?: React.ReactNode; propL?: React.ReactNode; shoes?: "holes" | "shine"; legs?: number; legWob?: number; brow?: string; browCol?: string; browK?: number; glasses?: boolean; noArmL?: boolean; noArmR?: boolean };
+export const Char: React.FC<CharP> = ({ crouch = 0, handL, handR, tilt = 0, vol, armsB, am = 0, lk, emo, arms = "down", x, y, s = 0.5, talk = 0, blink, walk, lean = 0, flip, prop, propL, shoes, legs = 1, legWob = 0, brow, browCol = "#8ff4ff", browK = 1, glasses, noArmL, noArmR }) => {
   const w = lk.w ?? 1; const LX = 346 * (legs - 1); const yk = (y: number) => 866 - (866 - y) * legs;
   let [rx, ry, rb, lx, ly, lb] = armsB ? HANDS[arms].map((v, i) => v + (HANDS[armsB][i] - v) * am) : HANDS[arms];
   if (handR) [rx, ry, rb] = handR; if (handL) [lx, ly, lb] = handL;
@@ -53,7 +53,7 @@ export const Char: React.FC<CharP> = ({ crouch = 0, handL, handR, tilt = 0, vol,
   const face = eyes + (lk.stache ? `<g transform="translate(0,16)">${mouth}</g><g transform="translate(208,232) scale(0.85) translate(-208,-244)">${P.stache}</g>` : mouth);
   const hat = lk.hat === "none" ? "" : (P.hats as any)[lk.hat].replace(/HATCOL/g, lk.hatCol);
   const top = handOnTop(arms);
-  const arms2 = <>{arm(128, 330, rx, ry, rb, prop)}{arm(292, 330, lx, ly, lb, propL)}</>;
+  const arms2 = <>{!noArmR && arm(128, 330, rx, ry, rb, prop)}{!noArmL && arm(292, 330, lx, ly, lb, propL)}</>;
   const shoe = (tx: number, ty: number, d: number) => !shoes ? null : <g>
     <path d={`M${tx - d * 8} ${ty - 16} C${tx + d * 30} ${ty - 20} ${tx + d * 40} ${ty - 4} ${tx + d * 36} ${ty + 6} L${tx - d * 22} ${ty + 6} C${tx - d * 26} ${ty - 4} ${tx - d * 22} ${ty - 14} ${tx - d * 8} ${ty - 16} Z`} fill={shoes === "shine" ? "#16141a" : "#4a3626"} stroke={INK} strokeWidth={6} />
     {shoes === "shine" ? <path d={`M${tx + d * 4} ${ty - 10} L${tx + d * 22} ${ty - 9}`} stroke="#ffffff" strokeWidth={4} opacity={0.7} /> : <><ellipse cx={tx + d * 16} cy={ty - 6} rx={7} ry={5} fill="#e8dcc0" stroke={INK} strokeWidth={3} /><ellipse cx={tx - d * 4} cy={ty + 1} rx={5} ry={3} fill="#e8dcc0" stroke="none" /></>}
@@ -71,8 +71,11 @@ export const Char: React.FC<CharP> = ({ crouch = 0, handL, handR, tilt = 0, vol,
         <g transform={`translate(211,0) scale(${w},1) translate(-211,0)`} dangerouslySetInnerHTML={{ __html: `<path d="M128 300 C126 262 168 252 208 252 C252 252 292 262 292 306 C298 380 300 470 286 516 C272 548 146 552 132 516 C116 470 122 380 128 300 Z" fill="${lk.coat}" stroke-width="10"/><path d="M250 262 C286 270 292 300 292 320 C298 392 300 470 286 516 C276 538 250 544 236 545 C262 500 268 380 250 262 Z" fill="${lk.shade}" stroke="none"/>${deco}` }} />
         {!top && arms2}
         <g transform={`rotate(${lean * 0.4 + tilt} 211 290)`}><g dangerouslySetInnerHTML={{ __html: P.head + (vol ? HEADVOL : "") + face + hat + (glasses ? GLASSES : "") }} />
-          {brow && <g transform={`translate(211,${lk.hat === "hair" ? 160 : lk.hat === "none" ? 150 : 162}) scale(${browK})`}><text y={13} fontSize={brow.length > 5 ? 36 : 42} fontFamily="CapFont" textAnchor="middle" fill={browCol} stroke={INK} strokeWidth={7} paintOrder="stroke" style={{ filter: `drop-shadow(0 0 6px ${browCol})` }}>{brow}</text></g>}</g>
+          </g>
         {top && arms2}
+        {brow && (() => { const fs = brow.length > 5 ? 46 : 54; const w = brow.length * fs * 0.62 + 34; return <g transform={`rotate(${-lean} 211 34) translate(211,34) scale(${browK})`}>
+            <rect x={-w / 2} y={-fs * 0.62} width={w} height={fs * 1.24} rx={fs * 0.5} fill="#1b1726" stroke={browCol} strokeWidth={5} style={{ filter: `drop-shadow(0 0 10px ${browCol})` }} />
+            <text y={fs * 0.36} fontSize={fs} fontFamily="CapFont" textAnchor="middle" fill={browCol} stroke="none" style={{ filter: `drop-shadow(0 0 5px ${browCol})` }}>{brow}</text></g>; })()}
       </g>
     </g>
   );

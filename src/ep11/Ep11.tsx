@@ -53,7 +53,7 @@ const browCol = (n: number, red = 0) => red > 0.5 ? "#ff6a6a" : n >= 10000 ? "#8
 
 // ---------------- actors ----------------
 type Act = { lk: Look; at: V3; h?: number; emo: Emo; arms?: Arms; armsB?: Arms; am?: number; walk?: number; lean?: number; tilt?: number; talk?: number; blink?: boolean; flip?: boolean;
-  wL?: V3; wLk?: number; wR?: V3; wRk?: number; prop?: React.ReactNode; propL?: React.ReactNode; bri?: number; op?: number; brow?: string; browC?: string; browK?: number; glasses?: boolean; z?: number };
+  wL?: V3; wLk?: number; wR?: V3; wRk?: number; noArmL?: boolean; noArmR?: boolean; prop?: React.ReactNode; propL?: React.ReactNode; bri?: number; op?: number; brow?: string; browC?: string; browK?: number; glasses?: boolean; z?: number };
 type Proj = { scr: (p: V3) => [number, number]; depth: (p: V3) => number; ppm: (p: V3) => number; w: number; h: number };
 const mkProj = (pos: V3, tgt: V3, fov: number, w: number, h: number): Proj => {
   const cam = new THREE.PerspectiveCamera(fov, w / h, 0.05, 900); cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -61,10 +61,10 @@ const mkProj = (pos: V3, tgt: V3, fov: number, w: number, h: number): Proj => {
   return { w, h, depth, scr: (p) => { const v = p.clone().project(cam); return [(v.x + 1) * w / 2, (1 - v.y) * h / 2]; }, ppm: (p) => (h / 2) / Math.tan((fov * Math.PI) / 360) / depth(p) };
 };
 const headW = (A: Act) => A.at.clone().add(V(0, (676 * (A.h ?? 1.6)) / 786, 0));
-const browW = (A: Act) => A.at.clone().add(V(0, ((866 - 160) * (A.h ?? 1.6)) / 786, 0));
+const browW = (A: Act) => A.at.clone().add(V(0, ((866 - 34) * (A.h ?? 1.6)) / 786, 0));
 const place = (A: Act, P: Proj) => { const [fx, fy] = P.scr(A.at); return { fx, fy, s: ((A.h ?? 1.6) * P.ppm(A.at)) / 786 }; };
 const headScr = (A: Act, P: Proj): [number, number, number] => { const { fx, fy, s } = place(A, P); return [fx, fy - 676 * s, s]; };
-const browScr = (A: Act, P: Proj): [number, number, number] => { const { fx, fy, s } = place(A, P); return [fx, fy - 706 * s, s]; };
+const browScr = (A: Act, P: Proj): [number, number, number] => { const { fx, fy, s } = place(A, P); return [fx, fy - 832 * s, s]; };
 const ActorSvg: React.FC<{ A: Act; P: Proj }> = ({ A, P }) => {
   const { fx, fy, s } = place(A, P); const sg = A.flip ? -1 : 1;
   const arms = A.arms ?? "down"; const b = A.armsB ? HANDS[arms].map((v, i) => v + (HANDS[A.armsB!][i] - v) * (A.am ?? 0)) : HANDS[arms];
@@ -73,7 +73,7 @@ const ActorSvg: React.FC<{ A: Act; P: Proj }> = ({ A, P }) => {
   if (A.wL && (A.wLk ?? 1) > 0) { const [dx, dy] = toD(A.wL, 292); const k = A.wLk ?? 1; handL = [b[3] + (dx - b[3]) * k, b[4] + (dy - b[4]) * k, 30 + 20 * k]; }
   if (A.wR && (A.wRk ?? 1) > 0) { const [dx, dy] = toD(A.wR, 128); const k = A.wRk ?? 1; handR = [b[0] + (dx - b[0]) * k, b[1] + (dy - b[1]) * k, -30 - 20 * k]; }
   return <g style={{ filter: `brightness(${A.bri ?? 1})` }} opacity={A.op ?? 1}>
-    <Char lk={A.lk} vol emo={A.emo} arms={arms} armsB={A.armsB} am={A.am} x={fx} y={fy} s={s} walk={A.walk} lean={A.lean} tilt={A.tilt} talk={A.talk} blink={A.blink} flip={A.flip} handL={handL} handR={handR} prop={A.prop} propL={A.propL} brow={A.brow} browCol={A.browC} browK={A.browK} glasses={A.glasses} />
+    <Char lk={A.lk} vol emo={A.emo} arms={arms} armsB={A.armsB} am={A.am} x={fx} y={fy} s={s} walk={A.walk} lean={A.lean} tilt={A.tilt} talk={A.talk} blink={A.blink} flip={A.flip} handL={handL} handR={handR} prop={A.prop} propL={A.propL} brow={A.brow} browCol={A.browC} browK={A.browK} glasses={A.glasses} noArmL={A.noArmL} noArmR={A.noArmR} />
   </g>;
 };
 
@@ -125,7 +125,7 @@ const STREET: P0[] = [{ lk: D1, at: V(-2.0, 0, -24.0), seed: 2, n: 9125 }, { lk:
 const PRAM = V(1.55, 0, -17.6), MAMA: P0 = { lk: D4, at: V(1.6, 0, -18.3), seed: 6, h: 1.55, n: 12400 }, OLDM: P0 = { lk: OLD, at: V(-0.45, 0, -16.9), seed: 7, h: 1.5, n: 12, g: true };
 const SHOT_TOWN: Shot & { baby: (t: number, P: Proj) => React.ReactNode } = {
   a: 0, b: 8.6, set: "town",
-  keys: [[0, [0.3, 1.4, -18.3], [0.3, 1.36, -20.2], 30], [1.2, [0.35, 1.42, -18.0], [0.3, 1.34, -20.2], 32], [3.3, [0.9, 1.7, -14.2], [0.3, 1.3, -21], 46], [5.0, [1.5, 1.45, -15.2], [1.5, 0.95, -17.7], 42], [6.4, [0.9, 1.4, -14.6], [0.2, 1.05, -17.3], 42], [8.6, [0.3, 1.35, -14.4], [-0.2, 1.05, -17.0], 40]],
+  keys: [[0, [0.3, 1.5, -18.1], [0.3, 1.5, -20.2], 32], [1.2, [0.35, 1.5, -17.9], [0.3, 1.46, -20.2], 34], [3.3, [0.9, 1.7, -14.2], [0.3, 1.3, -21], 46], [5.0, [1.5, 1.45, -15.2], [1.5, 0.95, -17.7], 42], [6.4, [0.9, 1.4, -14.6], [0.2, 1.05, -17.3], 42], [8.6, [0.3, 1.35, -14.4], [-0.2, 1.05, -17.0], 40]],
   acts: (t, f) => {
     const walk = (p: P0, i: number, dz: number) => ({ ...p, at: p.at.clone().add(V(0, 0, ((t * 0.6 + i) % 4) * dz - 2 * dz)) });
     return [
@@ -137,7 +137,7 @@ const SHOT_TOWN: Shot & { baby: (t: number, P: Proj) => React.ReactNode } = {
   baby: (t: number, P: Proj) => { const [x, y] = P.scr(PRAM.clone().add(V(0, 0.82, 0))); const s = P.ppm(PRAM) / 786 * 1.6; const k = ip(t, [W(18), W(18) + 0.3], [0, 1]);
     return <g transform={`translate(${x},${y}) scale(${s})`}>
       <ellipse cx={0} cy={-40} rx={110} ry={100} fill="#fff" stroke={INK} strokeWidth={8} /><path d="M-120 -40 C-120 -170 120 -170 120 -40" fill="#ffc8d8" stroke={INK} strokeWidth={8} />
-      <text y={-62} fontSize={44} fontFamily="CapFont" textAnchor="middle" fill="#8ff4ff" stroke={INK} strokeWidth={7} paintOrder="stroke" transform={`scale(${1 + 0.25 * flash(t, W(20), 0.6)})`} style={{ filter: "drop-shadow(0 0 6px #8ff4ff)" }}>30,000</text>
+      <g transform={`translate(0,-205) scale(${1 + 0.2 * flash(t, W(20), 0.6)})`}><rect x={-112} y={-30} width={224} height={60} rx={28} fill="#1b1726" stroke="#8ff4ff" strokeWidth={5} style={{ filter: "drop-shadow(0 0 10px #8ff4ff)" }} /><text y={17} fontSize={46} fontFamily="CapFont" textAnchor="middle" fill="#8ff4ff" style={{ filter: "drop-shadow(0 0 5px #8ff4ff)" }}>30,000</text></g>
       <path d="M-40 -22 Q-30 -32 -20 -22 M20 -22 Q30 -32 40 -22" stroke={INK} strokeWidth={7} fill="none" /><path d={`M-24 6 Q0 ${30 + 10 * Math.sin(t * 6)} 24 6`} stroke={INK} strokeWidth={7} fill="#c04a5a" />
       <circle cx={-70} cy={-4} r={14} fill="#ff9aaa" stroke="none" opacity={0.6} /><circle cx={70} cy={-4} r={14} fill="#ff9aaa" stroke="none" opacity={0.6} />
       {k > 0 && [0, 1, 2].map((i) => <Spark key={i} x={Math.cos(t * 3 + i * 2) * 150} y={-150 + Math.sin(t * 3 + i * 2) * 40} r={18} o={k} />)}
@@ -166,14 +166,14 @@ const wipeK = (t: number) => ip(t, [W(43) - 0.3, W(44) + 0.1], [0, 1]) + ip(t, [
 const nightK = (t: number) => ip(t, [19.4, 19.9, 20.5, 20.95], [0, 1, 1, 0]);
 const SHOT_BATH: Shot = {
   a: 8.6, b: 23.0, set: "bath", fx: (t) => ({ night: nightK(t) }),
-  keys: off(BATH, [[8.6, [0.12, 1.2, 1.48], [0.0, 0.98, 0], 52], [12.0, [0.05, 1.14, 1.48], [0.0, 0.98, 0], 48], [W(43), [0.0, 1.1, 1.48], [0.0, 1.0, 0], 42], [W(44) + 0.4, [0.0, 1.08, 1.48], [0.0, 1.03, 0], 34], [18.5, [0.03, 1.1, 1.48], [0.0, 1.0, 0], 40], [21.0, [0.0, 1.1, 1.48], [0, 1.0, 0], 42], [23.0, [0.0, 1.08, 1.48], [0, 1.03, 0], 34]]),
+  keys: off(BATH, [[8.6, [0.12, 1.22, 1.48], [0.0, 1.06, 0], 54], [12.0, [0.05, 1.18, 1.48], [0.0, 1.07, 0], 50], [W(43), [0.0, 1.16, 1.48], [0.0, 1.1, 0], 46], [W(44) + 0.4, [0.0, 1.16, 1.48], [0.0, 1.13, 0], 46], [18.5, [0.03, 1.16, 1.48], [0.0, 1.1, 0], 44], [21.0, [0.0, 1.16, 1.48], [0, 1.1, 0], 46], [23.0, [0.0, 1.16, 1.48], [0, 1.13, 0], 46]]),
   acts: (t, f) => {
     const brushing = t < 12.9; const wiping = (t > W(43) - 0.3 && t < W(44) + 0.05) || (t > W(52) - 0.25 && t < W(53));
     const mouth = MP.clone().add(V(-0.03 + 0.04 * Math.sin(t * 16), 0.985, 0.12));
     const wipeP = MP.clone().add(V(0.12 + 0.16 * Math.cos(t * 11), 1.05 + 0.1 * Math.sin(t * 11), 0.85));
     const n = miloN(t); const red = flash(t, W(44) + 0.1, 1.6) + flash(t, W(53) + 0.1, 1.6);
     const scream = t > W(53) && t < W(53) + 1.4;
-    return [{ lk: MILO, at: MP.clone().add(V(0, 0, wiping ? 0.12 : t > W(44) && t < W(44) + 1.2 ? 0.1 : 0)), h: MH, blink: blinkAt(f, 3), lean: Math.sin(t * 1.4) * 2.5, brow: fmt(n), browC: browCol(n, red), browK: 1 + 0.35 * red,
+    return [{ lk: MILO, at: MP.clone().add(V(0, 0, wiping ? 0.12 : t > W(44) && t < W(44) + 1.2 ? 0.1 : 0)), h: MH, blink: blinkAt(f, 3), lean: Math.sin(t * 1.4) * 2.5, brow: fmt(n), browC: browCol(n, red), browK: 1 + 0.12 * red,
       emo: emoAt(t, [[8.6, "happy"], [9.6, "laugh"], [10.6, "happy"], [11.4, "smug"], [12.2, "laugh"], [12.9, "nervous"], [13.8, "smug"], [W(43), "nervous"], [W(44) + 0.15, "shock"], [17.0, "nervous"], [W(47), "shock"], [18.6, "sad"], [W(50), "shock"], [19.9, "sad"], [20.4, "nervous"], [W(52), "nervous"], [W(53) + 0.15, "shock"], [22.4, "sad"]]),
       arms: scream ? "face" : t > W(44) + 1.6 && t < W(47) ? "face" : brushing || wiping ? "face" : "down", armsB: brushing || wiping ? "down" : t > W(47) && t < 19.4 ? "fists" : undefined, am: brushing || wiping ? 1 : t > W(47) && t < 19.4 ? 0.6 + 0.3 * Math.sin(t * 7) : 0,
       wR: brushing ? mouth : wiping ? wipeP : undefined, wRk: brushing ? 1 : wiping ? ip(t, [W(43) - 0.3, W(43)], [0, 1]) + ip(t, [W(52) - 0.25, W(52)], [0, 1]) : 0,
@@ -193,10 +193,10 @@ const SHOT_BATH: Shot = {
       {nightK(t) > 0 && <><rect width={1080} height={1920} fill="#0c1640" opacity={nightK(t) * 0.55} /><circle cx={760} cy={420} r={50} fill="#fff6d0" opacity={nightK(t)} style={{ filter: "drop-shadow(0 0 30px #fff6d0)" }} />
         {Array.from({ length: 14 }, (_, i) => <circle key={i} cx={(i * 211) % 1080} cy={150 + ((i * 97) % 500)} r={4} fill="#fff" opacity={nightK(t) * (0.5 + 0.5 * Math.sin(t * 6 + i))} />)}</>}
       <Title text="PLENTY OF TIME" k={pop(t, W(33))} o={hold(t, W(33), 12.9)} size={96} color="#8ff4ff" y={1330} />
-      <Badge x={540} y={420} text="-550" k={pop(t, W(48)) * hold(t, W(48), 19.3)} col="#ff5a5a" size={150} arrow="down" />
-      <Title text="OVERNIGHT?!" k={pop(t, W(50))} o={hold(t, W(50), 20.6)} size={110} color="#ffffff" y={420} />
-      <Title text="NEXT MORNING" k={pop(t, W(51))} o={hold(t, W(51), W(53))} size={100} color="#ffd34a" y={420} />
-      <Badge x={540} y={420} text="-1,000" k={pop(t, W(54)) * hold(t, W(54), 23)} col="#ff5a5a" size={140} arrow="down" />
+      <Badge x={540} y={1330} text="-550" k={pop(t, W(48)) * hold(t, W(48), 19.3)} col="#ff5a5a" size={150} arrow="down" />
+      <Title text="OVERNIGHT?!" k={pop(t, W(50))} o={hold(t, W(50), 20.6)} size={110} color="#ffffff" y={1330} />
+      <Title text="NEXT MORNING" k={pop(t, W(51))} o={hold(t, W(51), W(53))} size={100} color="#ffd34a" y={1330} />
+      <Badge x={540} y={1330} text="-1,000" k={pop(t, W(54)) * hold(t, W(54), 23)} col="#ff5a5a" size={140} arrow="down" />
       {/* the mirror itself: glass streaks + rounded frame + soft inner shadow (we are inside it) */}
       <path d="M-80 520 L520 -80 L600 -80 L-80 600 Z" fill="#ffffff" opacity={0.07} /><path d="M380 1990 L1160 1210 L1160 1260 L430 1990 Z" fill="#ffffff" opacity={0.06} />
       <rect x={14} y={14} width={1052} height={1892} rx={70} fill="none" stroke="#000" strokeOpacity={0.25} strokeWidth={60} style={{ filter: "blur(16px)" }} />
@@ -267,7 +267,7 @@ const SHOT_DUSK: Shot = {
 
 // S6 · 35.8 → 54.9 · Grandpa's room: memory of "3", Milo stares, 1,553, the hug, the talk, the second hug
 const GP = GRAN.clone().add(V(0.95, 0, -0.85));
-const MSTART = GRAN.clone().add(V(-0.25, 0, -0.4)), MHUG = GRAN.clone().add(V(0.43, 0, -0.85));
+const MSTART = GRAN.clone().add(V(-0.25, 0, -0.4)), MHUG = GRAN.clone().add(V(0.37, 0, -0.85));
 const hugK = (t: number) => Math.max(ip(t, [HUG1, HUG1 + 0.45], [0, 1], eo) * (1 - ip(t, [W(112) - 0.2, W(112) + 0.2], [0, 0.55])), ip(t, [HUG2, HUG2 + 0.4], [0, 1], eo));
 const miloPos = (t: number) => MSTART.clone().lerp(MHUG, ip(t, [43.3, HUG1 + 0.2], [0, 1], Easing.inOut(Easing.quad)));
 const memK = (t: number) => ip(t, [W(88) - 0.15, W(88) + 0.25, 38.35, 38.65], [0, 1, 1, 0]);
@@ -275,45 +275,54 @@ const granActs = (t: number, f: number, alone = false): Act[] => {
   const mp = alone ? MSTART : miloPos(t); const hk = alone ? 0 : hugK(t); const gn = alone ? 3 : granN(t); const mn = miloN(t);
   const glow = alone ? 0 : ip(t, [HUG1 + 0.3, HUG1 + 0.6], [0, 1]) * (1 - ip(t, [46.6, 47.0], [0, 1])) + ip(t, [HUG2 + 0.3, HUG2 + 0.6], [0, 1]);
   const mem = alone ? 0 : memK(t);
-  const gShoulder = GP.clone().add(V(-0.22, 1.05, 0.02)); const mFar = mp.clone().add(V(-0.12, 0.84, 0.03)), mBack = mp.clone().add(V(0.05, 0.6, 0.0));
-  const gWaist = GP.clone().add(V(-0.05, 0.62, -0.02)), gBack = GP.clone().add(V(0.1, 0.75, -0.02));
+  const mFar = mp.clone().add(V(-0.16, 0.84, 0.0)); const gBelly = GP.clone().add(V(-0.03, 0.6, 0.0)), gBelly2 = GP.clone().add(V(0.01, 0.64, 0.0));
   const grandpa: Act = { lk: GRANDPA, at: GP, h: GH, glasses: true, blink: blinkAt(f, 11), z: 0.0,
     emo: alone ? emoAt(t, [[0, "sad"], [56.5, "nervous"], [57.6, "sad"]]) : emoAt(t, [[35.8, "happy"], [36.5, "laugh"], [W(88), "sad"], [38.5, "happy"], [W(98), "smug"], [41.3, "happy"], [42.6, "laugh"], [43.4, "happy"], [HUG1 + 0.3, "laugh"], [45.4, "happy"], [W(112), "nervous"], [W(116), "nervous"], [49.4, "happy"], [W(119), "laugh"], [51.0, "happy"], [52.2, "laugh"], [HUG2, "happy"], [54.2, "laugh"]]),
     talk: alone ? 0 : talkAt(t, [[W(116), WE(116)], [W(119), WE(124)]]), arms: hk > 0.05 ? "down" : alone ? "down" : "hip", armsB: alone ? undefined : t < 36.9 ? "wave" : undefined, am: ip(t, [35.9, 36.2, 36.7, 36.9], [0, 1, 1, 0]),
-    prop: hk > 0.05 ? undefined : <Cane />, wR: gShoulder.clone().lerp(mFar, 1), wRk: hk, wL: mBack, wLk: hk * 0.9,
+    prop: hk > 0.05 ? undefined : <Cane />, noArmR: hk > 0.05, wL: gBelly2, wLk: hk,
     lean: -hk * 5 + Math.sin(t * 1.2) * 2, tilt: -hk * 9, brow: fmt(mem > 0.5 ? 3 : gn), browC: mem > 0.5 ? "#ff5a5a" : glow > 0 ? "#ffe27a" : browCol(gn), browK: 1 + 0.2 * glow + 0.3 * flash(t, W(102), 1.0) };
   const milo: Act = { lk: MILO, at: mp, h: MH, blink: blinkAt(f, 12), z: -0.3, walk: !alone && t > 43.3 && t < HUG1 + 0.15 ? t * 8 : undefined,
     emo: emoAt(t, [[35.8, "happy"], [36.6, "nervous"], [W(94), "shock"], [39.3, "nervous"], [W(98), "shock"], [41.0, "nervous"], [W(103), "shock"], [42.4, "happy"], [43.2, "laugh"], [HUG1 + 0.3, "happy"], [45.2, "laugh"], [W(112), "nervous"], [47.0, "shock"], [W(116), "nervous"], [49.3, "sad"], [W(122), "nervous"], [W(125), "happy"], [52.4, "laugh"], [W(127), "happy"], [HUG2, "laugh"], [54.3, "happy"]]),
     talk: alone ? 0 : talkAt(t, [[W(112), WE(113)]], 0.4) + talkAt(t, [[W(127), WE(128)]]), arms: "down", lean: hk * 5 + Math.sin(t * 1.4) * 2, tilt: hk * 9,
-    wR: gWaist, wRk: hk, wL: gBack, wLk: hk, brow: fmt(mn), browC: glow > 0 ? "#ffe27a" : browCol(mn), browK: 1 + 0.15 * glow };
+    wR: gBelly, wRk: hk, noArmL: hk > 0.05, brow: fmt(mn), browC: glow > 0 ? "#ffe27a" : browCol(mn), browK: 1 + 0.15 * glow };
   return alone ? [grandpa] : [milo, grandpa];
 };
 const goldFlow = (t: number, P: Proj, A: Act[], k: number) => { if (k <= 0 || A.length < 2) return null; const [mx, my, ms] = browScr(A[0], P); const [gx, gy, gs] = browScr(A[1], P);
   return <g>{Array.from({ length: 10 }, (_, i) => { const u = ((t * 0.9 + i / 10) % 1); const x = mx + (gx - mx) * u; const y = my + (gy - my) * u - Math.sin(u * Math.PI) * 140 * ms; return <Spark key={i} x={x} y={y} r={(10 + (i % 3) * 5) * ms * 2} o={k * Math.sin(u * Math.PI)} />; })}
     {Array.from({ length: 3 }, (_, i) => { const u = ((t * 0.7 + i / 3) % 1); return <text key={`p${i}`} x={gx + 60 * gs} y={gy - u * 150 * gs} fontSize={60 * gs} fontFamily="CapFont" fill="#ffe27a" stroke={INK} strokeWidth={7 * gs} paintOrder="stroke" opacity={k * (1 - u)}>+1</text>; })}</g>; };
+// hug arms drawn as separate layers so they wrap correctly:
+//  · Milo's inner arm goes BEHIND Grandpa's back (layer under both bodies) — only the hand peeks out at Grandpa's far side
+//  · Grandpa's inner arm goes OVER Milo's shoulders (layer above both bodies) — classic arm-around-the-shoulders
+const armOf = (A: Act, P: Proj, sh: number, tgt: V3, k: number, bulge: number) => { const { fx, fy, s } = place(A, P); const L = ((A.lean ?? 0) * Math.PI) / 180;
+  const dx = sh - 211, dy = 330 - 530; const sx = fx + s * (dx * Math.cos(L) - dy * Math.sin(L)), sy = fy + s * (530 - 866 + dx * Math.sin(L) + dy * Math.cos(L));
+  const [tx, ty] = P.scr(tgt); const hx = sx + (tx - sx) * k, hy = sy + 120 * s * (1 - k) + (ty - sy) * k; const mx = (sx + hx) / 2, my = (sy + hy) / 2 + bulge * s;
+  return <g><path d={`M${sx} ${sy} Q${mx} ${my} ${hx} ${hy}`} stroke={INK} strokeWidth={10 * s} fill="none" strokeLinecap="round" /><circle cx={hx} cy={hy} r={13 * s} fill={INK} /></g>; };
+const hugUnder = (t: number, P: Proj, A: Act[], hk: number) => hk <= 0.05 || A.length < 2 ? null : armOf(A[0], P, 292, GP.clone().add(V(0.12, 0.66, 0)), hk, 40);
+const hugOver = (t: number, P: Proj, A: Act[], hk: number) => hk <= 0.05 || A.length < 2 ? null : armOf(A[1], P, 128, A[0].at.clone().add(V(-0.13, 0.7, 0)), hk, 70);
 const SHOT_GRAN: Shot = {
   a: 35.8, b: 54.9, set: "gran", fx: (t) => ({ sepia: memK(t) }),
-  keys: off(GRAN, [[35.8, [0.2, 1.5, 2.6], [0.6, 1.15, -1.0], 46], [37.4, [0.5, 1.4, 1.6], [0.85, 1.25, -0.9], 40], [38.6, [0.0, 1.15, 0.95], [-0.25, 1.0, -0.4], 40], [39.6, [0.0, 1.13, 0.85], [-0.25, 1.0, -0.4], 38],
-    [40.4, [0.85, 1.38, 0.35], [0.95, 1.4, -0.85], 34], [42.0, [0.9, 1.4, 0.15], [0.95, 1.4, -0.85], 30], [43.4, [0.55, 1.35, 1.7], [0.6, 1.1, -0.7], 44], [45.5, [0.6, 1.25, 1.3], [0.7, 1.05, -0.85], 40],
+  keys: off(GRAN, [[35.8, [0.2, 1.5, 2.6], [0.6, 1.15, -1.0], 46], [37.4, [0.5, 1.4, 1.6], [0.85, 1.25, -0.9], 40], [38.6, [0.0, 1.2, 1.0], [-0.25, 1.1, -0.4], 42], [39.6, [0.0, 1.2, 0.9], [-0.25, 1.1, -0.4], 40],
+    [40.4, [0.85, 1.42, 0.6], [0.95, 1.45, -0.85], 40], [42.0, [0.9, 1.44, 0.45], [0.95, 1.47, -0.85], 37], [43.4, [0.55, 1.35, 1.7], [0.6, 1.1, -0.7], 44], [45.5, [0.6, 1.25, 1.3], [0.7, 1.05, -0.85], 40],
     [W(112), [0.35, 1.15, 1.6], [0.55, 1.0, -0.85], 42], [W(116), [1.0, 1.3, 1.6], [0.8, 1.15, -0.85], 40], [W(122), [0.4, 1.15, 1.6], [0.6, 1.02, -0.85], 40], [HUG2, [0.7, 1.25, 1.6], [0.72, 1.05, -0.85], 42], [54.9, [0.72, 1.2, 1.25], [0.72, 1.06, -0.85], 38]]),
-  acts: (t, f) => granActs(t, f),
+  acts: (t, f) => granActs(t, f), under: (t, P, f, A) => hugUnder(t, P, A, hugK(t)),
   dof: (t) => t > 38.4 && t < 39.8 ? MSTART.clone().add(V(0, 1.0, 0)) : t > 39.8 && t < 43.2 ? GP.clone().add(V(0, 1.3, 0)) : GRAN.clone().add(V(0.7, 1.05, -0.85)),
   over: (t, P, f, A) => { const [gx, gy, gs] = browScr(A[1], P); const k1 = pop(t, W(102)); const hk = hugK(t);
     const glow = ip(t, [HUG1 + 0.3, HUG1 + 0.6], [0, 1]) * (1 - ip(t, [46.6, 47.0], [0, 1])) + ip(t, [HUG2 + 0.3, HUG2 + 0.6], [0, 1]);
     return <>
+      {hugOver(t, P, A, hk)}
       {goldFlow(t, P, A, glow)}
       {memK(t) > 0 && <g opacity={memK(t)}><rect width={1080} height={1920} fill="#5a3a1a" opacity={0.22} /><text x={540} y={420} fontSize={90} fontFamily="CapFont" textAnchor="middle" fill="#f4e2c0" stroke={INK} strokeWidth={14} paintOrder="stroke">BEFORE</text></g>}
-      <Badge x={540} y={420} text="1,553" k={k1 * hold(t, W(102), 43.6)} col="#b4ffb0" size={170} />
+      
       {t > W(103) + 0.3 && <g opacity={hold(t, W(103) + 0.3, 43.6)}><text x={540} y={1330} fontSize={78} fontFamily="CapFont" textAnchor="middle" fill="#ffffff" stroke={INK} strokeWidth={13} paintOrder="stroke">3 + 1,550 = 1,553</text></g>}
       {hk > 0.6 && t > HUG2 && [0, 1, 2].map((i) => { const u = ((t * 0.6 + i / 3) % 1); return <Heart key={i} x={gx + (i - 1) * 150 * gs - 120 * gs} y={gy - (120 + u * 260) * gs} s={gs * 1.6} o={1 - u} />; })}
-      <Title text="EVERY HUG" k={pop(t, W(108))} o={hold(t, W(108), 46.3)} size={110} color="#ffe27a" y={420} />
-      <Title text="A MIRACLE" k={pop(t, W(124))} o={hold(t, W(124), W(125) + 0.4)} size={110} color="#ffe27a" y={420} />
+      <Title text="EVERY HUG" k={pop(t, W(108))} o={hold(t, W(108), 46.3)} size={110} color="#ffe27a" y={1330} />
+      <Title text="A MIRACLE" k={pop(t, W(124))} o={hold(t, W(124), W(125) + 0.4)} size={110} color="#ffe27a" y={1330} />
     </>; },
 };
 
 // S7 · 54.9 → end · split: YES (hug, golden days) vs NO (Grandpa alone with his "3")
 const SPLIT_TOP: Shot = { a: 54.9, b: END, set: "gran", keys: off(GRAN, [[54.9, [0.72, 1.18, 1.15], [0.72, 1.05, -0.85], 38], [END, [0.72, 1.15, 0.95], [0.72, 1.05, -0.85], 34]]),
-  acts: (t, f) => granActs(t, f), dof: () => GRAN.clone().add(V(0.72, 1.05, -0.85)), over: (t, P, f, A) => <>{goldFlow(t, P, A, 1)}</> };
+  acts: (t, f) => granActs(t, f), under: (t, P, f, A) => hugUnder(t, P, A, hugK(t)), dof: () => GRAN.clone().add(V(0.72, 1.05, -0.85)), over: (t, P, f, A) => <>{hugOver(t, P, A, hugK(t))}{goldFlow(t, P, A, 1)}</> };
 const SPLIT_BOT: Shot = { a: 54.9, b: END, set: "gran", keys: off(GRAN, [[54.9, [0.6, 1.35, 1.5], [0.9, 1.15, -0.85], 38], [END, [0.75, 1.35, 1.2], [0.95, 1.2, -0.85], 34]]),
   acts: (t, f) => granActs(t, f, true), dof: () => GP.clone().add(V(0, 1.2, 0)), fx: () => ({ sepia: 0.35 }) };
 
