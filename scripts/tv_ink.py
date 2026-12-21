@@ -1130,11 +1130,11 @@ def shot3(f0, f1):
     def stack_at(f):
         sc.frame_set(f)
         return root.matrix_world @ top_local
-    smoke_cards(stack_at, f0, f1, cam, n=110, life=70, drift=(-30, 4, -14), r0=2.0, r1=12, opacity=0.8, seed=3)
+    smoke_cards(stack_at, f0, f1, cam, n=70, life=70, drift=(-30, 4, -14), r0=2.4, r1=13, opacity=0.8, seed=3)
     # low cloud that rolls across his face
     for k_, off in enumerate(((4.5, -3.0, 0.5), (-4.0, -2.5, 0.0), (5.0, -2.0, -3.5))):
         smoke_cards(lambda f, off=off: face + Vector((off[0] - (f - f0) * 0.07, off[1], off[2])), hit - 22, f1, cam,
-                    n=45, life=40, drift=(-10, -1, 6), r0=1.5, r1=6.0, opacity=0.6, rgb=(0.12, 0.115, 0.11), seed=4 + k_)
+                    n=20, life=40, drift=(-10, -1, 6), r0=1.8, r1=6.5, opacity=0.6, rgb=(0.12, 0.115, 0.11), seed=4 + k_)
     F.key(cam, f0, location=(kx - 10, ky - 22, hgt * 0.86))
     F.key(cam, f1, location=(kx - 8, ky - 17, hgt * 0.88))
     F.key(aim, f0, location=(kx, ky, hgt * 0.78))
