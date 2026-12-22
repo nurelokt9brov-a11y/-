@@ -46,11 +46,12 @@ while i < len(W):
     i = j
 
 # master frame list for this language
-seq = []
+seq, cap_y = [], []
 for k in range(1, 11):
     files = sorted(glob.glob(os.path.join(FILM, "shot%d" % k, "f*.png")))
     assert len(files) >= LEN[k], "shot %d: %d frames, need %d" % (k, len(files), LEN[k])
     seq += files[-LEN[k]:]
+    cap_y += [{8: 0.50}.get(k, 0.62)] * LEN[k]  # shot 8: above the markers, not over them
 
 tmp = os.path.join(FILM, "final_" + LANG)
 os.makedirs(tmp, exist_ok=True)
@@ -60,7 +61,7 @@ for n, src in enumerate(seq):
     txt = next((c[2] for c in chunks if c[0] <= t < c[1]), None)
     if txt:
         d = ImageDraw.Draw(im)
-        d.text((im.width // 2, int(im.height * 0.62)), txt, font=FONT, fill="white", anchor="mm",
+        d.text((im.width // 2, int(im.height * cap_y[n])), txt, font=FONT, fill="white", anchor="mm",
                stroke_width=6, stroke_fill=(20, 20, 20))
     im.save(os.path.join(tmp, "c%04d.png" % n))
 ms = int(OFF2 * 1000)

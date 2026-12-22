@@ -1379,6 +1379,11 @@ def device(clear_shell=False):
     for i in range(4):
         F.cyl("dev_grill", (0, 0, 6.3 + i * 0.001), 1.4 - i * 0.32, 0.08, metal, parent=root, verts=48)
     F.cyl("dev_neck", (0, 0, 0.5), 1.05, 1.0, metal, parent=root, verts=48)
+    if not clear_shell:
+        slot = F.mat("devslot", (0.01, 0.01, 0.012), 0.6)
+        for i in range(16):
+            a = i * math.pi / 8
+            box("dev_slot", (1.6 * math.cos(a), 1.6 * math.sin(a), 5.15), (0.1, 0.22, 1.0), slot, 0.03, root).rotation_euler = (0, 0, a)
     for sg in (-1, 1):  # clamp jaws
         j = box("dev_jaw", (sg * 1.15, 0, 0.35), (0.3, 1.6, 0.7), metal, 0.05, root)
         j.name = "dev_jaw_%s" % ("L" if sg < 0 else "R")
@@ -1417,8 +1422,9 @@ def shot5(f0, f1):
     keyvis(led_r, [(f0, True), (land + 12, False)])
     keyvis(led_g, [(f0, False), (land + 12, True)])
     # black smoke until the device lands, then only faint clean wisps from its top
-    smoke_cards(lambda f: top + Vector((0, 0, 0.5)), f0, land, cam, n=60, life=40, drift=(14, 4, 24),
-                r0=1.2, r1=9, opacity=0.9, seed=11)
+    smoke_cards(lambda f: top + Vector((0, 0, 0.5)), f0, land, cam, n=110, life=40, drift=(9, 4, 24),
+                r0=1.5, r1=8, opacity=1.0, rgb=(0.02, 0.02, 0.02), seed=11)
+    F.cyl("stackhole", top + Vector((0, 0, 0.06)), 0.62, 0.12, F.mat("sootyhole", (0.004, 0.004, 0.004), 0.95), verts=32)
     smoke_cards(lambda f: top + Vector((0, 0, 6.6)), land + 14, f1, cam, n=24, life=30, drift=(8, 2, 14),
                 r0=1.0, r1=5, opacity=0.18, rgb=(0.8, 0.82, 0.85), seed=12)
     F.key(cam, f0, location=top + Vector((16, -18, 6)))
@@ -1459,10 +1465,10 @@ def shot6(f0, f1):
             keyvis(e, on)
     # soot particles: rise from the stack, drift to the nearest plate, stick
     soot = F.mat("sootgrain", (0.01, 0.01, 0.01), 0.9)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.07)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.045)
     proto = bpy.context.active_object
     proto.data.materials.append(soot)
-    for i in range(260):
+    for i in range(700):
         o = proto.copy()
         bpy.context.scene.collection.objects.link(o)
         b = f0 + int(rnd.random() * (f1 - f0 - 12))
@@ -1555,10 +1561,10 @@ def shot7(f0, f1):
     F.key(cart, f0 + 58, location=(-3.2, 4, 11.5), rotation_euler=(0, math.radians(125), 0))
     F.key(cart, f0 + 72, location=(-8, 4, 15), rotation_euler=(0, math.radians(40), 0))
     # powder stream: many falling grains
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.09)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.065)
     proto = bpy.context.active_object
-    proto.data.materials.append(F.mat("grain", (0.015, 0.015, 0.015), 0.9))
-    for i in range(380):
+    proto.data.materials.append(F.mat("grain", (0.008, 0.008, 0.008), 1.0))
+    for i in range(1300):
         o = proto.copy()
         bpy.context.scene.collection.objects.link(o)
         b = f0 + 10 + int(rnd.random() * 46)
@@ -1657,8 +1663,9 @@ def shot8(f0, f1):
     clear.use_nodes = True
     b = clear.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (0.95, 0.95, 0.95, 1)
-    b.inputs["Transmission Weight"].default_value = 0.9
-    b.inputs["Roughness"].default_value = 0.08
+    b.inputs["Transmission Weight"].default_value = 1.0
+    b.inputs["Roughness"].default_value = 0.0
+    b.inputs["IOR"].default_value = 1.06  # thin plastic tube, not a solid glass rod
     ink = ink_liquid_mat()
     red = F.mat("mstripe", (0.75, 0.08, 0.06), 0.45)
     fills = []
@@ -1684,12 +1691,12 @@ def shot8(f0, f1):
         F.key(lvl, int(a + seg - 4), scale=(1, 1, 60), location=(x, 4, 1.25 + 2.95))
     keyvis(stream, [(f0, False)] + [(int(f0 + 6 + i * seg + 2), True) for i in range(5)] +
            [(int(f0 + 6 + (i + 1) * seg - 4), False) for i in range(5)])
-    stopwatch(Vector((0, 2, 19)), f0 + 20, f1 - 6, 45).scale = (0.8, 0.8, 0.8)
+    stopwatch(Vector((0, 2, 18.6)), f0 + 20, f1 - 6, 45).scale = (0.8, 0.8, 0.8)
     cam, cd, aim = F.camera(lens=36)
     F.key(cam, f0, location=(-1.5, -24, 12))
     F.key(cam, f1, location=(0.5, -21, 11.5))
-    F.key(aim, f0, location=(-0.5, 3, 9.5))
-    F.key(aim, f1, location=(0, 3, 9.5))
+    F.key(aim, f0, location=(-0.5, 3, 10.3))
+    F.key(aim, f1, location=(0, 3, 10.9))
     dof(cd, aim, 2.2)
     lights((0, 4, 5), 0.35)
 
@@ -1780,26 +1787,46 @@ def shot9(f0, f1):
     top = [(-32.6 + 2.0 * math.cos(t / 40 * math.pi), 14.2 + 2.6 * math.sin(t / 40 * math.pi) * (0.8 + 0.35 * abs(math.sin(t / 40 * math.pi * 3.5))))
            for t in range(41)]
     cloud = [top + [(-34.6, 14.2), (-30.6, 14.2)]]
-    sy, sz = -22.9, 14.6
-    sun = [[(sy + 1.1 * math.cos(t / 16 * 2 * math.pi), sz + 1.1 * math.sin(t / 16 * 2 * math.pi)) for t in range(17)]] + \
-          [[(sy + 1.5 * math.cos(a), sz + 1.5 * math.sin(a)), (sy + 2.1 * math.cos(a), sz + 2.1 * math.sin(a))]
+    sy, sz = -24.0, 13.4
+    sun = [[(sy + 0.9 * math.cos(t / 16 * 2 * math.pi), sz + 0.9 * math.sin(t / 16 * 2 * math.pi)) for t in range(17)]] + \
+          [[(sy + 1.25 * math.cos(a), sz + 1.25 * math.sin(a)), (sy + 1.7 * math.cos(a), sz + 1.7 * math.sin(a))]
            for a in [i * math.pi / 4 for i in range(8)]]
-    air = [[(-44.6, 13), (-43.8, 16.6), (-43.0, 13)], [(-44.25, 14.4), (-43.35, 14.4)],      # A (camera sees +y to the right)
-           [(-42.2, 16.6), (-42.2, 13)],                                                      # I
-           [(-41.3, 13), (-41.3, 16.6), (-40.2, 15.8), (-41.3, 15.0), (-40.2, 13)]]           # R
+    air = [[(-44.9, 12.4), (-44.2, 15.6), (-43.5, 12.4)], [(-44.6, 13.6), (-43.8, 13.6)],    # A (camera sees +y to the right)
+           [(-42.8, 15.6), (-42.8, 12.4)],                                                    # I
+           [(-42.1, 12.4), (-42.1, 15.6), (-41.1, 14.9), (-42.1, 14.2), (-41.1, 12.4)]]       # R
     d0, d1 = f0 + 2, f0 + 86
-    for k_, (rig, yaw1) in enumerate(((leo, 22), (kai, 18), (mia, 14))):  # done: they turn round to us, grinning
+    for k_, (rig, yaw1) in enumerate(((leo, -235), (kai, -241), (mia, -247))):  # done: they turn round to us, grinning
         F.key(rig, d1 + 2 + k_, rotation_euler=(0, 0, yaw))
-        F.key(rig, d1 + 14, rotation_euler=(0, 0, math.radians(yaw1)))
-    draw_strokes(kai, hk, cloud, wx, d0, d1, seed=1.0, f_end=f1 + 1)
-    draw_strokes(mia, hm, sun, wx, d0, d1, seed=2.5, f_end=f1 + 1)
-    draw_strokes(leo, hl, air, wx, d0, d1, seed=4.0, f_end=f1 + 1)
-    dust((wx + 8, -40, 14), (16, 40, 16), 40, f0, f1, 9)
-    cam, cd, aim = F.camera(lens=33)
-    F.key(cam, f0, location=(wx + 15, -58, 15.5))
-    F.key(cam, f1, location=(wx + 11, -66, 15.5))
-    F.key(aim, f0, location=(wx + 1.5, -40, 13.6))
-    F.key(aim, f1, location=(wx + 4.0, -38, 13.4))
+        F.key(rig, d1 + 16, rotation_euler=(0, 0, math.radians(yaw1)))
+    draw_strokes(kai, hk, cloud, wx + 0.05, d0, d1, seed=1.0, f_end=f1 + 1)
+    draw_strokes(mia, hm, sun, wx + 0.05, d0, d1, seed=2.5, f_end=f1 + 1)
+    draw_strokes(leo, hl, air, wx + 0.05, d0, d1, seed=4.0, f_end=f1 + 1)
+    # the big picture grows above them in the same ink: skyline, birds, a tree of smoke turning into leaves
+    ink = ink_mat()
+    sky = [(-58, 19.6), (-54, 19.6), (-54, 25), (-51.5, 25), (-51.5, 21.6), (-49, 21.6), (-49, 28), (-47.6, 30), (-46.2, 28),
+           (-46.2, 22.4), (-43.5, 22.4), (-43.5, 26), (-40, 26), (-40, 20.8), (-37.6, 20.8), (-37.6, 24), (-34.2, 27), (-30.8, 24),
+           (-30.8, 20.8), (-28, 20.8), (-28, 29), (-24.5, 29), (-24.5, 22), (-21.5, 22), (-21.5, 25.4), (-18, 25.4), (-18, 19.6), (-8, 19.6)]
+    big = [([sky], f0, f0 + 78, 0.24)]
+    for n_, (by, bz, r_) in enumerate(((-43, 29.5, 1.5), (-38.5, 31.2, 1.2), (-33, 30.2, 1.6), (-52.5, 29.6, 1.2), (-22, 31.6, 1.3))):
+        arc = lambda c_, sgn: [(c_ + r_ * math.cos(math.pi * q / 10), bz + 0.55 * r_ * math.sin(math.pi * q / 10)) for q in range(10, -1, -1)]
+        big.append(([arc(by - r_, 1) + arc(by + r_, 1)], f0 + 34 + 8 * n_, f0 + 48 + 8 * n_, 0.16))
+    for win_y in (-52.7, -47.6, -41.7, -26.2, -19.8):
+        big.append(([[(win_y - 0.6, 22.9), (win_y - 0.6, 24.1), (win_y + 0.6, 24.1), (win_y + 0.6, 22.9), (win_y - 0.62, 22.9)]],
+                    f0 + 40, f0 + 70, 0.12))
+    for lines, a0, a1, dep in big:
+        for L in lines:
+            o = stroke([(wx, y, z) for y, z in L], ink, dep, flat_x=wx + 0.07)
+            for f_, v_ in ((f0 - 1, 0.0), (a0, 0.0), (a1, 1.0)):
+                o.data.bevel_factor_end = v_
+                o.data.keyframe_insert("bevel_factor_end", frame=f_)
+    dust((wx + 8, -36, 14), (16, 40, 16), 40, f0, f1, 9)
+    cam, cd, aim = F.camera(lens=30)
+    F.key(cam, f0, location=(wx + 20, -21, 15.5))
+    F.key(cam, d1, location=(wx + 34, -21, 15.5))
+    F.key(cam, f1, location=(wx + 34.5, -22.5, 15.0))
+    F.key(aim, f0, location=(wx + 1.5, -33.5, 15.0))
+    F.key(aim, d1, location=(wx + 1.5, -35.6, 16.5))
+    F.key(aim, f1, location=(wx + 2.5, -35.6, 15.5))
     dof(cd, aim, 2.0)
     lights((wx + 4, -36, 14), 0.45)
 
