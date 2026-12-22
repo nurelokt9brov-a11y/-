@@ -234,10 +234,19 @@ let hero;
 function lobby(){clear();mode='lobby';zoom=false;engine(0);setSky(1);$('hud').hidden=$('end').hidden=true;$('lobby').hidden=false;let hx=92,hz=120;for(let i=0;i<200&&solids.some(q=>q.x1>hx-4&&q.x0<hx+4&&q.z1>hz-6&&q.z0<hz+7);i++){hx=74+i%20*2;hz=118+Math.floor(i/20)*2}const y=height(hx,hz);
  hero=newMan(SK[S.skin],false,'');hero.gun.userData.c=GS[S.gs][0];Object.assign(hero,{x:hx,y,z:hz,air:false,yaw:-.8,ar:0,gr:true});gunMesh(hero.gun,'rifle');men=[hero];car(hx-3.4,hz-3.2);cars[0].yaw=.75;place3(cars[0]);
  for(let i=0;i<4;i++){const b=newMan([COL[i*2+1],0x39424c,0x2a1c16,0,i%3],true,'');Object.assign(b,{x:hx+[-6,8,-15,17][i],y:y+[9,13,16,8][i],z:hz-[20,27,34,24][i],yaw:.5*i-.6});b.can.visible=true;men.push(b)}me=hero;wall.visible=false;missions();texts();song()}
-function texts(){document.documentElement.lang=S.lang;$('set').dir=S.lang==='ar'?'rtl':'ltr';const l=level(),k=rank();$('play').textContent=T('play');$('again').textContent=T('again');$('home').textContent=T('lobby');$('lv').textContent=T('level',l)+' · '+T('r'+(k+1))+' · '+T('wins')+': '+S.wins;$('lvb').firstChild.style.width=(S.xp-xpAt(l))/(xpAt(l+1)-xpAt(l))*100+'%';$('money').textContent='● '+S.coins;$('bSkin').textContent=T('outfit');$('bGun').textContent=T('guns');$('bMis').textContent=T('missions')+' '+missions().filter(m=>m.ok).length+'/3';
+function texts(){document.documentElement.lang=S.lang;$('set').dir=S.lang==='ar'?'rtl':'ltr';const l=level(),k=rank();$('play').textContent=T('play');$('again').textContent=T('again');$('home').textContent=T('lobby');$('bChat').textContent=$('eChat').textContent=T('chat');$('lv').textContent=T('level',l)+' · '+T('r'+(k+1))+' · '+T('wins')+': '+S.wins;$('lvb').firstChild.style.width=(S.xp-xpAt(l))/(xpAt(l+1)-xpAt(l))*100+'%';$('money').textContent='● '+S.coins;$('bSkin').textContent=T('outfit');$('bGun').textContent=T('guns');$('bMis').textContent=T('missions')+' '+missions().filter(m=>m.ok).length+'/3';
  for(const m of['solo','squad','rush']){const b=$('m_'+m);b.textContent=T(m);b.className=S.mode===m?'on':''}}
 for(const m of['solo','squad','rush'])$('m_'+m).onclick=()=>{S.mode=m;save();texts()};
 $('bSkin').onclick=()=>shop('skin');$('bGun').onclick=()=>shop('gun');$('bMis').onclick=()=>shop('mis');
+/* World chat: lives at chat/ on the same site. Where a page may not embed it, it opens in its own tab */
+const CHAT='https://nurelokt9brov-a11y.github.io/-/chat/',inside=/github\.io$/.test(location.hostname)||location.protocol==='file:';
+function chat(say){const q=say?'#say='+encodeURIComponent(say):'';if(!inside){open(CHAT+q,'_blank','noopener');return}
+ const c=$('chat'),f=document.createElement('iframe');f.title=T('chat');f.src='../../chat/index.html?game'+q;f.allow='clipboard-write';c.append(f);c.hidden=false;c.className=rot||VW<560?'up':'';$('chatX').textContent=c.className?'✕  Storm Isle':'✕';$('chatX').setAttribute('aria-label',T('close'));paused=true;chatFit()}
+function chatOff(){$('chat').hidden=true;$('chat').querySelector('iframe')?.remove();paused=false}
+/* Keep the typing line above the phone keyboard */
+function chatFit(){const v=window.visualViewport,c=$('chat');if(c.hidden)return;c.classList.toggle('up',rot||VW<560);$('chatX').textContent=c.classList.contains('up')?'✕  Storm Isle':'✕';if(v){c.style.height=v.height+'px';c.style.top=v.offsetTop+'px'}}
+if(window.visualViewport){visualViewport.addEventListener('resize',chatFit);visualViewport.addEventListener('scroll',chatFit)}
+$('chatX').onclick=chatOff;$('bChat').onclick=()=>chat();$('eChat').onclick=()=>chat('Storm Isle: '+$('eT').textContent+' · '+T('kills')+': '+kills);
 const hex=c=>'#'+c.toString(16).padStart(6,'0');let tryS=0;
 function shop(v){const s=$('set');s.hidden=false;s.classList.add('half');const gun=v==='gun',L=gun?GS:SK,own=gun?S.gown:S.own,cur=gun?S.gs:S.skin;if(shop.v!==v){shop.v=v;tryS=cur}
  let o=`<div class="top"><h2>${T(gun?'guns':v==='mis'?'missions':'outfit')}</h2><button id="x2">${T('close')}</button></div>`;

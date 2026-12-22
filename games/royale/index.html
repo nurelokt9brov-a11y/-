@@ -4,7 +4,7 @@
 <title>Storm Isle</title>
 <link rel="artifact-thumbnail" href="thumb.jpg">
 <meta property="og:title" content="Storm Isle"><meta property="og:description" content="Drop, loot, drive and be the last one standing"><meta property="og:image" content="https://nurelokt9brov-a11y.github.io/-/games/royale/thumb.jpg"><meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="Full-screen 3D battle royale shooter for phones. Parachute onto an island with 39 computer opponents, find weapons, armor and medkits, stay inside the shrinking zone and be the last one standing. Left thumb moves, right thumb aims and shoots; keyboard and mouse also work. Drive cars, throw grenades, chase airdrops, play solo, squad or team battle, finish missions and buy outfits with coins earned in play. 13 languages. Similar to mobile battle royale and survival shooter games.">
+<meta name="claude:search" content="Full-screen 3D battle royale shooter for phones. Parachute onto an island with 39 computer opponents, find weapons, armor and medkits, stay inside the shrinking zone and be the last one standing. Left thumb moves, right thumb aims and shoots; keyboard and mouse also work. Drive cars, throw grenades, chase airdrops, play solo, squad or team battle, finish missions, open the world chat to talk with other people, and buy outfits with coins earned in play. 13 languages. Similar to mobile battle royale and survival shooter games.">
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#14212b;--y:#ffd02e;--r:#ff5a36}
@@ -55,6 +55,8 @@ button svg{display:block;width:28px;height:28px;fill:#fff;pointer-events:none}
 #set.half{right:46%;background:#14212be8}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.grid button{height:62px;border-radius:12px;border:3px solid #0000;display:grid;place-items:end center;padding:3px}.grid .on{border-color:#fff}.grid small{background:#14212bd0;border-radius:7px;padding:2px 6px;font-size:13px}.grid small:empty{display:none}
 #buy{width:100%;background:var(--y);color:var(--ink);border-radius:14px;min-height:54px;font-size:20px}#buy:disabled{opacity:.5}.mi>div{flex:1}.mi .b i{background:var(--y)}.mi.on .b{display:none}
 #play,#again{background:var(--y);color:var(--ink);font-size:26px;font-weight:900;border-radius:16px;min-height:64px;width:min(88cqw,360px)}
+#bChat{background:#d62f3a!important}#eChat{background:#d62f3a;border-radius:14px;padding:8px 20px;font-size:16px;min-height:44px}
+#chat{position:fixed;left:0;top:0;width:min(58%,560px);height:100%;z-index:50;display:flex;flex-direction:column;background:#d62f3a;box-shadow:0 0 0 100vmax #14212b80}#chat iframe{flex:1;border:0;width:100%;min-height:0;background:#fff}#chat button{position:absolute;left:calc(100% + 12px);top:12px;width:52px;height:52px;border-radius:16px;background:var(--y);color:var(--ink);font-size:24px}#chat.up{width:100%}#chat.up button{position:static;width:100%;height:calc(50px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);border-radius:0;font-size:18px;font-weight:800}
 #end{display:grid;align-content:center;justify-items:center;gap:14px;background:#14212ba6;padding:20px;text-align:center}
 #end h2{margin:0;font-size:clamp(32px,9cqw,54px);line-height:1.05;font-weight:900;max-width:12em}#end p{margin:0;font-size:20px}
 #home{background:#14212b;border-radius:14px;padding:12px 26px}
@@ -75,11 +77,12 @@ button svg{display:block;width:28px;height:28px;fill:#fff;pointer-events:none}
 <div id="stat"><div id="guns"><button id="g0"></button><button id="g1"></button></div><div class="b" id="ar"><i></i></div><div class="b" id="hp"><i></i></div></div>
 <div id="act"><button id="fire" aria-label="Fire"><svg viewBox="0 0 32 32"><path d="M13 2h6v7h-6zM13 23h6v7h-6zM2 13h7v6H2zM23 13h7v6h-7z"/><circle cx="16" cy="16" r="4"/></svg></button><button id="jump" aria-label="Jump"><svg viewBox="0 0 32 32"><path d="M16 3l11 12h-7v13h-8V15H5z"/></svg></button><button id="rel" aria-label="Reload"><svg viewBox="0 0 32 32"><path d="M16 5a11 11 0 1 0 11 11h-4a7 7 0 1 1-7-7v5l9-7-9-7z"/></svg></button><button id="aimb" aria-label="Aim"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="M14 1h4v4a11 11 0 0 1 9 9h4v4h-4a11 11 0 0 1-9 9v4h-4v-4a11 11 0 0 1-9-9H1v-4h4a11 11 0 0 1 9-9zm2 8a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></button><button id="med" aria-label="Medkit"><svg viewBox="0 0 32 32"><path d="M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8z"/></svg><b></b></button><button id="nade" aria-label="Grenade"><svg viewBox="0 0 32 32"><path d="M12 3h9v4h-2v3a9 9 0 1 1-6 0V7h-1zM23 4l5 5-2 2-5-5z"/></svg><b></b></button><button id="duck" aria-label="Crouch"><svg viewBox="0 0 32 32"><path d="M13 3h6v12h7L16 27 6 15h7zM5 28h22v3H5z"/></svg></button></div>
 <button id="car" hidden></button><div id="stick" hidden><i></i></div></div>
-<div id="lobby"><h1><span>Storm</span> <span>Isle</span></h1><div id="low"><div id="lv" class="t"></div><div class="b" id="lvb"><i></i></div><div id="modes"><button id="m_solo"></button><button id="m_squad"></button><button id="m_rush"></button></div><button id="play"></button></div><div id="right"><div id="money"></div><button id="bSkin"></button><button id="bGun"></button><button id="bMis"></button></div></div>
-<div id="end" hidden><h2 id="eT"></h2><p id="eP"></p><button id="again"></button><button id="home"></button></div>
+<div id="lobby"><h1><span>Storm</span> <span>Isle</span></h1><div id="low"><div id="lv" class="t"></div><div class="b" id="lvb"><i></i></div><div id="modes"><button id="m_solo"></button><button id="m_squad"></button><button id="m_rush"></button></div><button id="play"></button></div><div id="right"><div id="money"></div><button id="bSkin"></button><button id="bGun"></button><button id="bMis"></button><button id="bChat"></button></div></div>
+<div id="end" hidden><h2 id="eT"></h2><p id="eP"></p><button id="again"></button><button id="home"></button><button id="eChat"></button></div>
 <button id="gear" aria-label="Settings"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="M13 1h6l1 4 3 1 4-2 4 4-2 4 1 3 1 1v0l0 5-4 1-1 3 2 4-4 4-4-2-1 1-1 4h-5l-1-4-3-1-4 2-4-4 2-4-1-3-4-1v-5l4-1 1-3-2-4 4-4 4 2 3-1zm3 10a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></button>
 <div id="set" hidden><div></div></div>
 </div>
+<div id="chat" hidden><button id="chatX"></button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="words.js"></script><script src="world.js"></script><script src="game.js"></script>
+<script src="words.js?4"></script><script src="world.js"></script><script src="game.js?4"></script>
 </body></html>
