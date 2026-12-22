@@ -233,8 +233,9 @@ def frame(t, hero, set_tint, cam, ch, ch_tint, fx):
         f = P.fwd(HYAW)
         s = P.side_r(HYAW)
         u_ = ease(span(t, 11.8, 13.2))
-        pos = hh + f * (1.5 - 0.35 * u_) - s * 0.3 - up * 0.55
-        tg, lens = hh + up * 0.05 + Vector((0, 0.3, 0.05)), 32
+        # side-front, low, on the side away from the Champion's punching arm (never inside him)
+        pos = hh + Vector((1.3 - 0.3 * u_, 0.45 - 0.05 * u_, -0.55 + 0.05 * u_))
+        tg, lens = hh + Vector((0, 0.3, 0.02)), 30
     cam.set(pos, tg, lens=lens, fstop=11, shake=0)
     # where the two heads are on screen (for the 2D power tags)
     sc = bpy.context.scene
