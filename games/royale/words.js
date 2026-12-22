@@ -49,3 +49,18 @@ ja:`フレンド|オンライン|プレイヤーを探しています…|ボッ�
 ko:`친구|온라인|플레이어 찾는 중…|봇과 플레이|초대|참가|아니요|분대 나가기|리더가 시작합니다|먼저 채팅에서 친구를 추가하세요|연결이 끊겼어요|{} 님이 분대에 초대했어요|사람들과 하려면 월드 채팅에 로그인하세요|지금은 자리가 없어요|초대함|리더`,
 zh:`好友|在线|正在寻找玩家…|和机器人玩|邀请|加入|不|离开小队|由队长开始比赛|请先在聊天中添加好友|连接已断开|{}邀请你加入小队|登录世界聊天即可与真人对战|暂时没有空位|已邀请|队长`};
 for(const k in WORDS)WORDS3[k].split('|').forEach((w,i)=>WORDS[k][2][WK3[i]]=w);
+const WORDS4={
+en:`Add|Your code|Friend’s code|Share|Request sent|No player with this code|{} wants to be friends|Accept`,
+ru:`Добавить|Твой код|Код друга|Поделиться|Заявка отправлена|Нет игрока с таким кодом|{} хочет дружить|Принять`,
+es:`Añadir|Tu código|Código del amigo|Compartir|Solicitud enviada|Nadie tiene ese código|{} quiere ser tu amigo|Aceptar`,
+pt:`Adicionar|Seu código|Código do amigo|Enviar|Pedido enviado|Ninguém tem esse código|{} quer ser seu amigo|Aceitar`,
+fr:`Ajouter|Ton code|Code de l’ami|Partager|Demande envoyée|Aucun joueur avec ce code|{} veut être ton ami|Accepter`,
+de:`Hinzufügen|Dein Code|Code des Freundes|Teilen|Anfrage gesendet|Kein Spieler mit diesem Code|{} möchte befreundet sein|Annehmen`,
+tr:`Ekle|Kodun|Arkadaşın kodu|Paylaş|İstek gönderildi|Bu kodla oyuncu yok|{} arkadaş olmak istiyor|Kabul et`,
+id:`Tambah|Kodemu|Kode teman|Bagikan|Permintaan terkirim|Tidak ada pemain dengan kode ini|{} ingin berteman|Terima`,
+hi:`जोड़ें|आपका कोड|दोस्त का कोड|शेयर करें|अनुरोध भेजा गया|इस कोड का कोई खिलाड़ी नहीं|{} दोस्त बनना चाहता है|स्वीकारें`,
+ar:`إضافة|رمزك|رمز الصديق|مشاركة|تم إرسال الطلب|لا يوجد لاعب بهذا الرمز|{} يريد أن يصبح صديقك|قبول`,
+ja:`追加|あなたのコード|友達のコード|共有|申請を送りました|このコードのプレイヤーはいません|{}からフレンド申請|承認`,
+ko:`추가|내 코드|친구 코드|공유|요청을 보냈어요|이 코드의 플레이어가 없어요|{} 님의 친구 요청|수락`,
+zh:`添加|你的代码|好友代码|分享|请求已发送|没有使用此代码的玩家|{}想加你为好友|接受`};
+for(const k in WORDS)WORDS4[k].split('|').forEach((w,i)=>WORDS[k][2]['add myCode hisCode share asked noCode wants ok'.split(' ')[i]]=w);

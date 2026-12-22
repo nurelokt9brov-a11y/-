@@ -2,18 +2,24 @@
    Players send to the host, the host sends one picture of the match to everyone. If the host leaves, the next player takes over. */
 const NET=(()=>{
 const URL_='https://ourutndvrayfkssknqfx.supabase.co',KEY_='sb_publishable_6UhoQ40tYfLcGB6z0RdUTQ_RXnKxe36'; /* publishable: made to be public, online.sql guards the data */
-let db,uid=null,mine,party={id:null,members:[],invites:[]},pc=null,here={},finding=0,noteT,opening=null,friends=null,want=false;
+let db,uid=null,mine,party={id:null,members:[],invites:[]},pc=null,here={},finding=0,noteT,opening=null,friends=null,want=false,code='',met=[],asked=new Set(),link=(/[#&]add=([A-Za-z0-9]{8})/.exec(location.hash)||[])[1];
 const note=t=>{const e=$('note');e.textContent=t;e.hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>e.hidden=true,3000)};
 const el=(tag,cls,text,on)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;if(on)e.onclick=async()=>{e.disabled=true;try{await on()}catch(x){oops(x)}e.disabled=false};return e};
-const oops=e=>{console.warn('net',e&&e.message);note(T(e&&/full/.test(e.message)?'full':'lost'))};
+const oops=e=>{console.warn('net',e&&e.message);note(T(e&&/full/.test(e.message)?'full':e&&/not_found|yourself/.test(e.message)?'noCode':'lost'))};
 async function rpc(n,a){const r=await db.rpc(n,a);if(r.error)throw new Error(r.error.message);return r.data}
 const lib=()=>window.supabase?Promise.resolve():new Promise((y,n)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js';s.onload=y;s.onerror=()=>n(new Error('lib'));document.head.append(s)});
 const known=()=>{try{return!!localStorage.getItem('sb-ourutndvrayfkssknqfx-auth-token')||location.protocol==='file:'}catch(e){return false}};
 const connect=()=>opening=opening||(async()=>{await lib();db=db||supabase.createClient(URL_,KEY_,{realtime:{params:{eventsPerSecond:20}}});const{data}=await db.auth.getSession(),s=data.session;if(!s){uid=null;return false}if(uid===s.user.id)return true;
- const me_=await rpc('me');if(!me_)return false;uid=s.user.id;await db.realtime.setAuth();look();if(mine)db.removeChannel(mine);
- mine=db.channel('inv:'+uid);for(const event of['INSERT','UPDATE'])mine.on('postgres_changes',{event,schema:'public',table:'party_members',filter:'who=eq.'+uid},()=>refresh());mine.subscribe();
- if(S.on===undefined){S.on=true;save()}await refresh();return true})().finally(()=>opening=null);
+ const me_=await rpc('me');if(!me_)return false;uid=s.user.id;code=me_.code;await db.realtime.setAuth();look();if(mine)db.removeChannel(mine);
+ mine=db.channel('inv:'+uid);for(const event of['INSERT','UPDATE'])mine.on('postgres_changes',{event,schema:'public',table:'party_members',filter:'who=eq.'+uid},()=>refresh());mine.on('postgres_changes',{event:'*',schema:'public',table:'friends'},()=>pull());mine.subscribe();
+ if(S.on===undefined){S.on=true;save()}await refresh();if(link){const c=link;link=null;history.replaceState(null,'',location.pathname);add({p_code:c}).catch(oops)}else await pull();return true})().finally(()=>opening=null);
 const look=()=>{if(uid)rpc('set_look',{p_look:S.skin*10+S.gs}).then(()=>pc&&pc.state==='joined'&&pc.send({type:'broadcast',event:'sync',payload:{}})).catch(()=>{})};
+/* ---------- friends ---------- */
+let asks=0;async function pull(){friends=await rpc('my_friends').catch(()=>friends||[]);const n=friends.filter(f=>!f.ok&&!f.sent).length;$('bSquad').classList.toggle('new',n>0);if(n>asks&&mode!=='play'){note(T('wants',friends.find(f=>!f.ok&&!f.sent).name));tone(660,.2,.3,'square',990)}asks=n;if(shop.v==='squad')sheet()}
+async function add(a){const x=await rpc('add_friend',a);if(a.p_id)asked.add(a.p_id);note(T(x==='sent'?'asked':'party')+' ✓');await pull()}
+const inp=document.createElement('input');inp.maxLength=8;inp.autocomplete='off';inp.spellcheck=false;inp.setAttribute('autocapitalize','characters');inp.onblur=()=>setTimeout(()=>shop.v==='squad'&&sheet(),250);inp.onkeydown=e=>{if(e.key==='Enter')send()};
+async function send(){const v=inp.value.trim();if(!v)return inp.focus();try{await add({p_code:v});inp.value='';inp.blur()}catch(e){oops(e)}}
+async function share(){const u='https://nurelokt9brov-a11y.github.io/-/games/royale/#add='+code;try{if(navigator.share)await navigator.share({title:'Storm Isle',text:'Storm Isle · '+T('myCode')+': '+code,url:u});else{await navigator.clipboard.writeText(u);note('✓ '+code)}}catch(e){}}
 /* ---------- squad of friends ---------- */
 async function refresh(){if(!uid)return;try{const old=party.id;party=await rpc('my_party');if(party.id!==old){if(pc)db.removeChannel(pc);pc=null;here={};if(party.id)joinParty(party.id)}invite();pals();if(shop.v==='squad')sheet()}catch(e){console.warn(e)}}
 function joinParty(id){const c=pc=db.channel('party:'+id,{config:{private:true,presence:{key:uid},broadcast:{self:false}}});
@@ -27,13 +33,17 @@ function pals(){if(mode!=='lobby'||!hero)return;for(const m of men.filter(m=>m.p
 function invite(){const v=party.invites[0],b=$('inv');b.hidden=!v||mode==='play'||finding>0;if(!v)return;b.firstChild.textContent=T('inv',v.name);$('iY').textContent=T('join');$('iN').textContent=T('no');
  const answer=yes=>async()=>{b.hidden=true;party.invites=[];try{await rpc('party_answer',{p_party:v.party,p_yes:yes});await refresh();if(yes&&mode==='end')lobby()}catch(e){oops(e)}};$('iY').onclick=answer(true);$('iN').onclick=answer(false);if(invite.k!==v.party&&!b.hidden)tone(660,.2,.3,'square',990);invite.k=v.party;clearTimeout(invite.t);invite.t=setTimeout(()=>b.hidden=true,110000)}
 async function squad(){if(!inside){open('https://nurelokt9brov-a11y.github.io/-/games/royale/','_blank','noopener');return}try{if(!await connect()){want=false;note(T('login'));chat();return}}catch(e){return oops(e)}
- shop.v='squad';$('set').hidden=false;$('set').classList.add('half');sheet();try{friends=(await rpc('my_friends')).filter(f=>f.ok)}catch(e){friends=friends||[]}await refresh()}
-function sheet(){const box=$('set').firstElementChild,top=el('div','top'),x=el('button','',T('close'),()=>{$('set').hidden=true;$('set').classList.remove('half');shop.v=null});x.id='x2';top.append(el('h2','',T('party')),x);const out=[top],host=party.host===uid;
+ shop.v='squad';$('set').hidden=false;$('set').classList.add('half');sheet();await pull();await refresh()}
+function sheet(){if(document.activeElement===inp)return;const box=$('set').firstElementChild,top=el('div','top'),x=el('button','',T('close'),()=>{$('set').hidden=true;$('set').classList.remove('half');shop.v=null});x.id='x2';top.append(el('h2','',T('party')),x);const out=[top],host=party.host===uid,all=friends||[];
  const row=(name,...b)=>{const r=el('div','pl');r.append(el('span','',name),...b.filter(Boolean));return r};
+ for(const f of all)if(!f.ok&&!f.sent)out.push(row('★ '+f.name,el('button','go',T('ok'),async()=>{await rpc('accept_friend',{p_id:f.id});await pull()}),el('button','','✕',async()=>{await rpc('remove_friend',{p_id:f.id});await pull()})));
  for(const m of party.members)if(m.id!==uid)out.push(row((m.ok?(here[m.id]?'🟢 ':'⚪ '):'… ')+m.name+(m.id===party.host?' · '+T('lead'):''),host&&m.ok&&el('button','','✕',async()=>{await rpc('party_kick',{p_id:m.id});tell();await refresh()})));
  if(party.members.filter(m=>m.ok).length>1)out.push(row('',el('button','',T('leaveP'),async()=>{await rpc('party_leave');tell();await refresh()})));
- const inP=new Set(party.members.map(m=>m.id));for(const f of friends||[])if(!inP.has(f.id))out.push(row((f.online?'🟢 ':'⚪ ')+f.name,el('button','go',T('invite'),async()=>{await rpc('party_invite',{p_id:f.id});note(T('sent')+': '+f.name);await refresh()})));
- if(!friends)out.push(el('p','','…'));else if(!friends.length){out.push(el('p','',T('needF')));out.push(row('',el('button','go',T('chat'),()=>{$('set').hidden=true;$('set').classList.remove('half');shop.v=null;chat()})))}box.replaceChildren(...out)}
+ const inP=new Set(party.members.map(m=>m.id));for(const f of all)if(f.ok&&!inP.has(f.id))out.push(row((f.online?'🟢 ':'⚪ ')+f.name,el('button','go',T('invite'),async()=>{await rpc('party_invite',{p_id:f.id});note(T('sent')+': '+f.name);await refresh()})));
+ if(!friends)out.push(el('p','','…'));
+ const kn=new Set(all.map(f=>f.id));for(const p of met)if(!kn.has(p.id)&&!asked.has(p.id))out.push(row('★ '+p.name,el('button','',T('add'),()=>add({p_id:p.id}))));
+ inp.placeholder=T('hisCode');inp.setAttribute('aria-label',T('hisCode'));const ln=el('div','pl');ln.append(inp,el('button','go',T('add'),send));out.push(ln);
+ out.push(row(T('myCode')+': '+code,el('button','',T('share'),share)));for(const f of all)if(!f.ok&&f.sent)out.push(row('… '+f.name));box.replaceChildren(...out)}
 /* ---------- finding people ---------- */
 async function play(){if(finding)return;if(!S.on||!inside)return start();
  try{if(!await connect()){want=true;note(T('login'));chat();return}if(mode==='end')lobby();if(party.id&&party.host!==uid&&here[party.host])return note(T('waitL'));
@@ -46,7 +56,7 @@ async function join(id){const run=finding=Date.now();let g=null,end=0,ask=0;$('i
 /* ---------- the match ---------- */
 const now=()=>performance.now()/1000,GUN=Object.keys(W),r1=v=>Math.round(v*10)/10;
 function match(g){const slot={};let out=[],n=0,acc=0,t0,chD,ups={},left=false,cut=0;const L=Math.max(g.load||0,g.players.length),gap=1/clamp(70/(3*L-2),1.4,5);
- g.me=uid;g.host=false;g.ep=0;g.last=0;const heard={};
+ met=g.players.filter(p=>p.id!==uid);g.me=uid;g.host=false;g.ep=0;g.last=0;const heard={};
  const chan=(k,cb)=>{const c=db.channel('match:'+g.id+':'+k,{config:{private:true,broadcast:{self:false}}});if(cb)c.on('broadcast',{event:'m'},p=>{if(!left&&p.payload)try{cb(p.payload)}catch(e){console.warn(e)}});c.subscribe();return c};
  const put=(c,payload)=>c&&c.state==='joined'?(c.send({type:'broadcast',event:'m',payload}),true):false;
  const people=()=>men.filter(m=>m.real&&!m.bot&&!m.gone);
@@ -86,6 +96,6 @@ function match(g){const slot={};let out=[],n=0,acc=0,t0,chD,ups={},left=false,cu
  const hid=()=>{if(document.hidden&&g.host&&people().length>1){put(chD,pack({bye:2}));out=[];g.host=false;for(const k in ups)db.removeChannel(ups[k]);ups={};g.last=now()+3}};document.addEventListener('visibilitychange',hid);
  start(g)}
 $('bSquad').onclick=squad;$('on').onclick=()=>{S.on=!S.on;save();texts();if(S.on&&inside)connect().then(ok=>{if(!ok){want=false;note(T('login'));chat()}}).catch(oops)};
-texts();if(inside&&known())connect().then(()=>texts()).catch(e=>console.warn(e));
+texts();if(inside&&link&&!known()){note(T('login'));chat()}if(inside&&known())connect().then(()=>texts()).catch(e=>console.warn(e));
 return{play,pals,look,back(){if(!inside)return;uid=uid&&known()?uid:null;connect().then(ok=>{texts();if(ok&&want){want=false;play()}}).catch(()=>{})},get uid(){return uid},get party(){return party}}})();
 window.NET=NET;
