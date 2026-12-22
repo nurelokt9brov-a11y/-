@@ -40,6 +40,7 @@ def reset_pose(arm):
         pb.rotation_mode = "QUATERNION"
         pb.rotation_quaternion = (1, 0, 0, 0)
         pb.location = (0, 0, 0)
+        pb.scale = (1, 1, 1)
     bpy.context.view_layer.update()
 
 
@@ -50,6 +51,7 @@ def aim_bone(arm, bone, d):
     q = cur.rotation_difference(Vector(d).normalized())
     p = pb.head.copy()
     pb.matrix = Matrix.Translation(p) @ q.to_matrix().to_4x4() @ Matrix.Translation(-p) @ pb.matrix
+    pb.scale = (1, 1, 1)  # matrix round-trips must not accumulate scale
     bpy.context.view_layer.update()
 
 

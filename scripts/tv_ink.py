@@ -32,6 +32,7 @@ from mathutils import Vector  # noqa: E402
 
 LEN_EN = {1: 62, 2: 96, 3: 78, 4: 162, 5: 82, 6: 80, 7: 116, 8: 100, 9: 128, 10: 72}
 LEN_RU = {1: 77, 2: 104, 3: 101, 4: 161, 5: 114, 6: 89, 7: 130, 8: 122, 9: 142, 10: 103}
+import tv_hands as T  # noqa: E402
 RANGES = {}
 _f = 0
 for _k in range(1, 11):
@@ -411,13 +412,14 @@ def smoke_card_mat(name, rgb, seed):
 
 
 def smoke_cards(path, f0, f1, cam, n=90, life=60, drift=(8, 30, 40), r0=2.0, r1=18.0, opacity=0.9,
-                rgb=(0.05, 0.048, 0.045), seed=1):
+                rgb=(0.05, 0.048, 0.045), seed=1, prewarm=True):
     """Plume of camera-facing cloud cards. path(frame) -> emitter world position."""
     import random
     rnd = random.Random(seed)
     sc = bpy.context.scene
     for i in range(n):
-        b = int(f0 - life + i * (f1 - f0 + life) / max(1, n - 1))
+        s0 = f0 - life if prewarm else f0  # prewarm: the plume already exists on the first frame
+        b = int(s0 + i * (f1 - s0) / max(1, n - 1))
         sc.frame_set(min(max(b, f0), f1))
         org = Vector(path(min(max(b, f0), f1)))
         bpy.ops.mesh.primitive_plane_add(size=2, location=org)
@@ -805,6 +807,20 @@ def place_person(name, loc=(0, 0), yaw=0.0, extra=()):
         bpy.context.scene.collection.objects.link(o)
         if o.type == "ARMATURE":
             arm = o
+    if name in ("arjun", "priya"):  # warm brown Indian skin (the CC0 texture is too pale)
+        for o in dst.objects:
+            for sl in getattr(o, "material_slots", []):
+                m = sl.material
+                if o.type == "MESH" and m and m.name.startswith("skin") and "tone" not in m.node_tree.nodes:
+                    n, l = m.node_tree.nodes, m.node_tree.links
+                    bc = n["Principled BSDF"].inputs["Base Color"]
+                    src_ = bc.links[0].from_socket
+                    mx = n.new("ShaderNodeMix")
+                    mx.name, mx.data_type, mx.blend_type = "tone", "RGBA", "MULTIPLY"
+                    mx.inputs["Factor"].default_value = 1.0
+                    mx.inputs[7].default_value = (0.66, 0.47, 0.35, 1)
+                    l.new(src_, mx.inputs[6])
+                    l.new(mx.outputs[2], bc)
     arm.location = (loc[0], loc[1], -arm["foot"])
     arm.rotation_euler = (0, 0, yaw)
     bpy.context.view_layer.update()
@@ -910,6 +926,17 @@ def stroke(points, m, depth=0.16, flat_x=None):
     cu.dimensions = "3D"
     cu.bevel_depth = depth
     cu.bevel_resolution = 3
+    cu.bevel_factor_mapping_end = "SPLINE"  # ink length follows the pen by distance, not by point count
+    # sharp corners: extra points right beside each corner keep the full line width on diagonals
+    P = [Vector(q) for q in points]
+    dense = [P[0]]
+    for a_, b_, c_ in zip(P, P[1:], P[2:]):
+        if (b_ - a_).angle(c_ - b_, 0) > 0.6:
+            dense += [b_ + (a_ - b_).normalized() * 0.03, b_, b_ + (c_ - b_).normalized() * 0.03]
+        else:
+            dense.append(b_)
+    points = [tuple(q) for q in dense + [P[-1]]]
+    cu.use_fill_caps = True
     sp = cu.splines.new("POLY")
     sp.points.add(len(points) - 1)
     for i, p in enumerate(points):
@@ -941,13 +968,13 @@ def shot1(f0, f1):
     # letters I N K on the wall (y, z), drawn left to right as seen from camera (+y -> -y)
     zb, zt = hgt * 0.68, hgt * 0.92
     letters = [
-        [(7.0, zt), (7.0, zb)],                                   # I
-        [(5.6, zb), (5.6, zt), (3.6, zb), (3.6, zt)],             # N
-        [(2.2, zt), (2.2, zb)], [(0.4, zt), (2.2, (zb + zt) / 2), (0.3, zb)],  # K
+        [(7.1, zt), (7.1, zb)],                                   # I
+        [(6.0, zb), (6.0, zt), (4.3, zb), (4.3, zt)],             # N
+        [(3.0, zt), (3.0, zb)], [(1.3, zt), (3.0, (zb + zt) / 2), (1.2, zb)],  # K
     ]
     m = ink_mat()
     letters = [[(7.3 - y, z) for y, z in L] for L in letters]  # camera sees +y on the right
-    strokes = [stroke([(wx, y, z) for y, z in L], m, 0.21, flat_x=wx + 0.02) for L in letters]
+    strokes = [stroke([(wx, y, z) for y, z in L], m, 0.17, flat_x=wx + 0.02) for L in letters]
     lens = [sum((Vector(L[i + 1]) - Vector(L[i])).length for i in range(len(L) - 1)) for L in letters]
     total = sum(lens) + 1.2 * (len(letters) - 1)  # pen-up hops count as time too
     d0, d1 = f0 + 2, f0 + 44
@@ -957,7 +984,7 @@ def shot1(f0, f1):
     arm.keyframe_insert("rotation_euler", frame=d1 + 3)
     arm.rotation_euler = (0, 0, yaw1)
     arm.keyframe_insert("rotation_euler", frame=d1 + 16)
-    arm.location = (wx + 6.6, 3.6, arm.location.z)
+    arm.location = (wx + 4.5, 2.2, arm.location.z)
     arm.keyframe_insert("location", frame=f0)
 
     def pen_at(dist):
@@ -984,47 +1011,44 @@ def shot1(f0, f1):
             rem -= ln + 1.2
         return pos, prog
 
+    held, miss = T.Held(marker_obj(), arm, "R"), []
+    T.light_view(True)
     for f in range(f0, f1 + 1):
         dist = total * min(1.0, max(0.0, (f - d0) / (d1 - d0)))
         pos, prog = pen_at(dist)
         for o, p in zip(strokes, prog):
             o.data.bevel_factor_end = p
             o.data.keyframe_insert("bevel_factor_end", frame=f)
-        if f <= d1 and f % 2 == 0:
-            tgt = Vector((wx + 1.3, pos.x, pos.y))
-
+        if f <= d1:
             bpy.context.scene.frame_set(f)
+            tip = Vector((wx + 0.05, pos.x, pos.y))
 
-            def pose_draw(a, tgt=tgt, f=f):
-                relax_left(a)
+            def body(a, f=f, pos=pos):
                 alive(a, f, 0.8)
-                reach(a, "R", tgt)
-                grip(a)
-            F.key_pose(arm, f, pose_draw)
+                F.turn(a, "head", "X", 4 - 5 * (pos.y - hgt * 0.8))
 
-    def show(a, f):
-        k = (f - (d1 + 16)) / 30.0
-        relax_left(a)
+            F.key_pose(arm, f, lambda a, f=f, tip=tip: miss.append(T.draw_pose(a, f, tip, held, body)))
+    print("shot1 pen miss max %.4f" % max(miss))
+
+    def show_body(a, f):
+        k = (f - (d1 + 14)) / 30.0
         alive(a, f, 1.0, 3.0)
-        lift = 0.12 * math.sin(k * 5.0)  # presents the marker, small pumps on the beat
-        F.aim_bone(a, "upperarm01.R", (-0.25, -0.35 - lift, -1))
-        F.aim_bone(a, "upperarm02.R", (-0.25, -0.35 - lift, -1))
-        F.aim_bone(a, "lowerarm01.R", (0.25 + 0.1 * math.sin(k * 3.3), -0.8, 0.6 + lift))
-        F.aim_bone(a, "lowerarm02.R", (0.25 + 0.1 * math.sin(k * 3.3), -0.8, 0.6 + lift))
-        grip(a)
         F.turn(a, "head", "X", 6 * math.sin(k * 6.0))  # nods while "talking"
-    for f in range(d1 + 16, f1 + 1, 3):
-        F.key_pose(arm, f, lambda a, f=f: show(a, f))
-    mk = marker_obj()
-    follow_hand(mk, arm, "R", f0, f1, 1, out=0.35)
+    for f in range(d1 + 14, f1 + 2, 2):
+        sc_ = bpy.context.scene
+        sc_.frame_set(f)
+        k = (f - d1) / 30.0
+        F.key_pose(arm, f, lambda a, f=f, k=k: T.show_pose(a, f, hgt, held, z=0.755 + 0.012 * math.sin(k * 5),
+                                                           body=lambda a_: show_body(a_, f)))
+    held.finish(f0, f1)
     city_world()
     dust((wx + 6, 2, hgt * 0.7), (16, 26, 14), 45, f0, f1, 7)
     cam, cd, aim = F.camera(lens=32)
     dof(cd, aim, 0.6)
-    F.key(cam, f0, location=(9, -20, hgt * 0.78))
-    F.key(cam, f1, location=(7, -15, hgt * 0.76))
-    F.key(aim, f0, location=(wx + 3, 3.5, hgt * 0.74))
-    F.key(aim, f1, location=(wx + 5, 3.0, hgt * 0.72))
+    F.key(cam, f0, location=(6.5, -14.5, hgt * 0.84))
+    F.key(cam, f1, location=(3.6, -12.5, hgt * 0.84))
+    F.key(aim, f0, location=(wx + 1.9, 3.0, hgt * 0.77))
+    F.key(aim, f1, location=(wx + 3.9, 1.6, hgt * 0.78))
     lights((wx + 4, 3, hgt * 0.7), 0.45)
 
 
@@ -1090,39 +1114,38 @@ def shot3(f0, f1):
     hit = f0 + 38  # smoke reaches his face
     face = Vector((kx, ky, hgt * 0.92))
 
-    def pose(a, f):
-        relax_left(a)
-        F.aim_bone(a, "upperarm01.R", (-0.3, -0.05, -1))  # right arm hangs relaxed too (no A-pose)
-        F.aim_bone(a, "upperarm02.R", (-0.3, -0.05, -1))
-        F.aim_bone(a, "lowerarm01.R", (-0.12, -0.3, -1))
-        F.aim_bone(a, "lowerarm02.R", (-0.12, -0.3, -1))
-        grip(a, "R", 0.3)
-        alive(a, f, 1.0, 5.0)
-        if f < hit:
-            F.turn(a, "head", "Z", 20 * math.sin((f - f0) / 30.0 * 1.4))  # looks round at the street
-            return
-        k = min(1.0, (f - hit) / 8.0)
-        cough = max(0.0, math.sin((f - hit) * 0.75)) * k
-        F.turn(a, "spine03", "X", 10 * cough)
-        F.turn(a, "neck01", "X", 8 * cough)
-        F.turn(a, "head", "Z", 30 * k)
-        F.turn(a, "head", "X", 8 * k)
-        # right fist to the mouth
-        head = a.matrix_world @ a.pose.bones["head"].head  # ~eye level in this rig
-        fwd = Vector((math.sin(a.rotation_euler.z), -math.cos(a.rotation_euler.z), 0))
-        reach(a, "R", head + fwd * 1.4 + Vector((0, 0, -2.2)) + a.matrix_world.to_3x3() @ Vector((-0.7, 0, 0)), bend=(-0.25, -0.2, -0.6))  # wrist under the chin, fist at the mouth
-        grip(a)
-        # left hand fans the smoke away at chest height
-        wave = math.sin((f - hit) * 0.45)
-        F.aim_bone(a, "upperarm01.L", (0.35, -0.45, -0.75))
-        F.aim_bone(a, "upperarm02.L", (0.35, -0.45, -0.75))
-        F.aim_bone(a, "lowerarm01.L", (0.25 + 0.3 * wave, -0.9, 0.35))
-        F.aim_bone(a, "lowerarm02.L", (0.25 + 0.3 * wave, -0.9, 0.35))
-        grip(a, "L", 0.1)  # open palm fanning the smoke
+    def walk_by(a, f):  # stands on the kerb, looks round at the street
+        alive(a, f, 1.2, 5.0)
+        F.turn(a, "head", "Z", 22 * math.sin((f - f0) / 30.0 * 2.2))
+        T.hang(a, "L", f / 8.0)
+        T.hang(a, "R", f / 8.0 + 2)
+
+    def coughing(a, f):
+        cough = max(0.0, math.sin((f - hit) * 0.62)) ** 2
+        alive(a, f, 0.8, 5.0)
+        F.turn(a, "spine03", "X", 5 + 12 * cough)
+        F.turn(a, "neck01", "X", 4 + 9 * cough)
+        F.turn(a, "head", "X", 6 * cough)
+        F.turn(a, "jaw", "X", 9 * cough)
+        w, pb = a.matrix_world, a.pose.bones
+        mouth = w @ pb["jaw"].tail
+        # right fist in front of the mouth: forearm comes from below, thumb side to the lips
+        fd, pd = T.loc(a, (0.75, -0.25, 0.55)), T.loc(a, (0.1, 0.75, -0.55))
+        fist = mouth + T.loc(a, (0.05, -0.62, -0.12))
+        wr = fist - fd.normalized() * 0.95 - pd.normalized() * 0.25
+        T.ik(a, "R", wr, T.loc(a, (-0.6, -0.2, -1)))
+        T.orient(a, "R", fd, pd)
+        grip(a, "R", 0.95)
+        # left palm fans the smoke away in front of the shoulder
+        wave = math.sin((f - hit) * 0.55)
+        T.hand_to(a, "L", T.at(a, 2.9 + 0.7 * wave, -3.4, hgt * (0.80 + 0.02 * wave)), (0.25 + 0.35 * wave, -0.45, 1),
+                  (0.35, -1, -0.3), (0.7, 0.3, -1), 0.25)
     sc = bpy.context.scene
-    for f in range(f0, f1 + 1, 2):
+    T.light_view(True)
+    for f in range(f0, f1 + 2, 2):
         sc.frame_set(f)
-        F.key_pose(arm, f, lambda a, f=f: pose(a, f))
+        F.key_pose(arm, f, lambda a, f=f: T.blend(a, lambda b: walk_by(b, f), lambda b: coughing(b, f), (f - hit + 6) / 9.0))
+    T.light_view(False)
     # the truck passes behind him on the road, its smoke blows onto the pavement
     root, top_local = truck()
     road_x = wx + 30 + 70 * 0.3
@@ -1137,15 +1160,16 @@ def shot3(f0, f1):
     def stack_at(f):
         sc.frame_set(f)
         return root.matrix_world @ top_local
-    smoke_cards(stack_at, f0, f1, cam, n=70, life=70, drift=(-30, 4, -14), r0=2.4, r1=13, opacity=0.8, seed=3)
-    # low cloud that rolls across his face
-    for k_, off in enumerate(((4.5, -3.0, 0.5), (-4.0, -2.5, 0.0), (5.0, -2.0, -3.5))):
-        smoke_cards(lambda f, off=off: face + Vector((off[0] - (f - f0) * 0.07, off[1], off[2])), hit - 22, f1, cam,
-                    n=30, life=40, drift=(-10, -1, 6), r0=1.8, r1=6.5, opacity=0.6, rgb=(0.12, 0.115, 0.11), seed=4 + k_)
-    F.key(cam, f0, location=(kx - 10, ky - 22, hgt * 0.86))
-    F.key(cam, f1, location=(kx - 8, ky - 17, hgt * 0.88))
-    F.key(aim, f0, location=(kx, ky, hgt * 0.78))
-    F.key(aim, f1, location=(kx, ky, hgt * 0.82))
+    # plume trails back and sinks toward the pavement behind him
+    smoke_cards(stack_at, f0, f1, cam, n=80, life=60, drift=(-14, 6, 3), r0=2.0, r1=11, opacity=0.9, seed=3)
+    # dark puffs reach him only after the truck is beside him; they roll past, the face stays readable
+    for k_, off in enumerate(((7, 3.0, 1.0), (6, 2.5, -2.5), (6.5, -2.5, -4.0))):
+        smoke_cards(lambda f, off=off: face + Vector(off), hit - 14, f1, cam, n=26, life=36, drift=(-15, 0.5, 4.0),
+                    r0=1.2, r1=4.6, opacity=0.8, rgb=(0.05, 0.048, 0.046), seed=4 + k_, prewarm=False)
+    F.key(cam, f0, location=(kx - 7, ky - 18, hgt * 0.86))
+    F.key(cam, f1, location=(kx - 5, ky - 13.5, hgt * 0.88))
+    F.key(aim, f0, location=(kx + 0.6, ky, hgt * 0.76))
+    F.key(aim, f1, location=(kx + 0.4, ky, hgt * 0.80))
     dof(cd, aim, 0.6)
     lights((kx, ky, hgt * 0.75), 0.4)
 
@@ -1204,9 +1228,9 @@ def exhaust_pipe(name="pipe"):
     bpy.context.scene.collection.objects.link(root)
     m = F.mat("pipemetal", (0.55, 0.52, 0.5), 0.35, 1.0)
     soot = F.mat("pipesoot", (0.02, 0.02, 0.02), 0.9)
-    F.cyl("pipe", (0, 0, 0), 0.5, 6, m, (0, math.pi / 2, 0), root, 32)
-    F.cyl("flange", (-3.05, 0, 0), 0.9, 0.3, m, (0, math.pi / 2, 0), root, 32)
-    F.cyl("mouth", (3.02, 0, 0), 0.42, 0.08, soot, (0, math.pi / 2, 0), root, 32)
+    F.cyl("pipe", (0, 0, 0), 0.3, 5.2, m, (0, math.pi / 2, 0), root, 32)
+    F.cyl("flange", (-2.65, 0, 0), 0.58, 0.18, m, (0, math.pi / 2, 0), root, 32)
+    F.cyl("mouth", (2.6, 0, 0), 0.25, 0.06, soot, (0, math.pi / 2, 0), root, 32)
     return root
 
 
@@ -1245,91 +1269,82 @@ def shot4(f0, f1):
     h1 = arjs[0][1]
     keyvis(arjs[0][0], [(f0, True), (idea, False)])
     keyvis(arjs[1][0], [(f0, False), (idea, True)])
-    pri, h2 = place_person("priya", (4.4, 0.6), math.radians(-25), E2)
+    pri, h2 = place_person("priya", (3.5, 0.4), math.radians(-25), E2)
     pipe = exhaust_pipe()
-    pipe.rotation_mode = "QUATERNION"
     sc = bpy.context.scene
+    held = T.Held(pipe, arjs[0][0], "L", axis="X")
+    rigs = [a for a, _ in arjs]
 
-    def pa(a, f):
-        alive(a, f, 0.8, 1.0)
+    def pipe_line(a, f):
         k = (f - f0) / 30.0
-        w3 = a.matrix_world.to_3x3()
-        if f < idea:  # both fists on the pipe at chest height, turning it and studying it
-            F.turn(a, "head", "X", 16)
-            F.turn(a, "neck01", "X", 6)
-            ang = 0.35 * math.sin(k * 1.3)
-            ctr = Vector((a.location.x, a.location.y, 0)) + w3 @ Vector((0.4, -2.4, 0))
-            ctr.z = h1 * 0.6 + 0.25 * math.sin(k * 1.7)  # chest height above the floor (rig origin is not at the feet)
-            axis = w3 @ Vector((math.cos(ang), 0.25 * math.sin(k * 0.9), math.sin(ang) * 0.6))
-            reach(a, "L", ctr + axis.normalized() * 1.6 + w3 @ Vector((0, 0.5, -0.5)), bend=(0.35, 0, -0.45))
-            reach(a, "R", ctr - axis.normalized() * 1.6 + w3 @ Vector((0, 0.5, -0.5)), bend=(-0.35, 0, -0.45))
-            grip(a, "R", 0.95)
-            grip(a, "L", 0.95)
-        else:  # pipe hangs from the left fist; right index finger up, big grin at Priya
-            F.aim_bone(a, "upperarm01.L", (0.3, -0.1, -1))
-            F.aim_bone(a, "upperarm02.L", (0.3, -0.1, -1))
-            F.aim_bone(a, "lowerarm01.L", (0.15, -0.55, -0.8))
-            F.aim_bone(a, "lowerarm02.L", (0.15, -0.55, -0.8))
-            grip(a, "L", 0.95)
-            u = min(1.0, (f - idea) / 6.0)
-            F.aim_bone(a, "upperarm01.R", (-0.3, -0.45 * u, -1 + 0.6 * u))
-            F.aim_bone(a, "upperarm02.R", (-0.3, -0.45 * u, -1 + 0.6 * u))
-            F.aim_bone(a, "lowerarm01.R", (0.1, -0.35, -0.3 + 1.3 * u))
-            F.aim_bone(a, "lowerarm02.R", (0.1, -0.35, -0.3 + 1.3 * u))
-            point_hand(a, "R")
-            F.turn(a, "head", "Z", 22 * u)
-            F.turn(a, "head", "Y", -6 * u)
-            talk(a, f, 1.0, 3.0)
+        d = T.loc(a, (1, 0.10 * math.sin(k * 1.7), 0.18 + 0.22 * math.sin(k * 1.3)))
+        return T.at(a, 0.1 + 0.15 * math.sin(k * 1.1), -3.0, h1 * (0.635 + 0.012 * math.sin(k * 2.1))), d.normalized()
 
-    for f in range(f0, f1 + 1, 2):
-        sc.frame_set(f)
-        for arm_, _ in arjs:
-            F.key_pose(arm_, f, lambda a, f=f: pa(a, f))
-        sc.frame_set(f)
-        live = arjs[0][0] if f < idea else arjs[1][0]
-        L, R = fist_center(live, "L"), fist_center(live, "R")
-        if f < idea:  # pipe sits in both fists
-            d = (L - R).normalized()
-            F.key(pipe, f, location=(L + R) / 2, rotation_quaternion=d.to_track_quat("X", "Z"))
-        else:  # carried in the left fist, hanging along the leg
-            fwd = live.matrix_world.to_3x3() @ Vector((0.15, -0.35, -1.0))
-            F.key(pipe, f, location=L + fwd.normalized() * 2.2, rotation_quaternion=fwd.normalized().to_track_quat("X", "Z"))
+    def left_hold(a, f):
+        c, d = pipe_line(a, f)
+        T.hold_cylinder(a, "L", c + d * 1.15, d, 0.3, T.loc(a, (0, -0.35, -1)), T.loc(a, (-0.1, -1, 0.35)), T.loc(a, (0.6, 0.3, -1)))
+        held.put(f, c, d)
 
-        def pp(a, f=f):
-            alive(a, f, 1.1, 4.0)
-            relax_left(a)
-            k = (f - f0) / 30.0
-            if f < idea:  # talks and explains with the hand, looking at the pipe then at him
-                talk(a, f, 1.0, 0.0)
-                g = math.sin(k * 3.1)
-                F.aim_bone(a, "upperarm01.R", (-0.35, -0.35, -0.85))
-                F.aim_bone(a, "upperarm02.R", (-0.35, -0.35, -0.85))
-                F.aim_bone(a, "lowerarm01.R", (-0.35 + 0.25 * g, -0.85, 0.35 + 0.2 * math.sin(k * 4.3)))
-                F.aim_bone(a, "lowerarm02.R", (-0.35 + 0.25 * g, -0.85, 0.35 + 0.2 * math.sin(k * 4.3)))
-                grip(a, "R", 0.3)
-                F.turn(a, "head", "Z", 20 + 8 * math.sin(k * 1.4))
-                F.turn(a, "head", "X", 6)
-            else:  # turns to him: claps her hands once, laughing
-                u = min(1.0, (f - idea) / 8.0)
-                clap = 0.5 + 0.5 * math.cos(min(math.pi * 2, (f - idea) * 0.5))
-                for sd, sx in (("R", -1), ("L", 1)):
-                    F.aim_bone(a, "upperarm01." + sd, (0.25 * sx, -0.45, -0.85))
-                    F.aim_bone(a, "upperarm02." + sd, (0.25 * sx, -0.45, -0.85))
-                    F.aim_bone(a, "lowerarm01." + sd, (-sx * (0.2 + 0.5 * clap), -0.9, 0.45))
-                    F.aim_bone(a, "lowerarm02." + sd, (-sx * (0.2 + 0.5 * clap), -0.9, 0.45))
-                F.turn(a, "head", "Z", 30 * u)
-                F.turn(a, "head", "X", -6 * u)
-                talk(a, f, 0.8, 1.5)
-        F.key_pose(pri, f, pp)
+    def studies(a, f):  # both hands round the pipe, he turns it and frowns at it
+        k = (f - f0) / 30.0
+        alive(a, f, 0.8, 1.0)
+        F.turn(a, "neck01", "X", 7)
+        F.turn(a, "head", "X", 15 + 3 * math.sin(k * 2.4))
+        left_hold(a, f)
+        c, d = pipe_line(a, f)
+        T.hold_cylinder(a, "R", c - d * 1.15, d, 0.3, T.loc(a, (0, -0.35, -1)), T.loc(a, (0.1, -1, 0.35)), T.loc(a, (-0.6, 0.3, -1)))
+
+    def eureka(a, f):  # keeps the pipe in the left hand, right index finger shoots up
+        k = (f - idea) / 30.0
+        alive(a, f, 1.0, 1.0)
+        F.turn(a, "head", "Z", 24)
+        F.turn(a, "head", "X", -4 + 4 * math.sin(k * 7))
+        talk(a, f, 1.0, 3.0)
+        left_hold(a, f)
+        T.ik(a, "R", T.at(a, -2.1, -2.7, h1 * (0.80 + 0.012 * math.sin(k * 9))), T.loc(a, (-0.5, 0.2, -1)))
+        T.orient(a, "R", T.loc(a, (0.05, -0.12, 1)), T.loc(a, (0.45, -1, 0)))
+        point_hand(a, "R")
+
+    def explains(a, f):  # talks with the hand, palm up, looks from the pipe to him
+        k = (f - f0) / 30.0
+        alive(a, f, 1.1, 4.0)
+        talk(a, f, 1.0, 0.0)
+        F.turn(a, "head", "Z", -24 + 9 * math.sin(k * 1.4))
+        F.turn(a, "head", "X", 6 + 4 * math.sin(k * 2.9))
+        T.hang(a, "L", f / 9.0)
+        g, v = math.sin(k * 3.1), math.sin(k * 4.3)
+        T.hand_to(a, "R", T.at(a, -1.9 + 0.5 * g, -2.7, h2 * (0.66 + 0.02 * v)), (-0.25 + 0.3 * g, -1, 0.35),
+                  (0.35, -0.35, 1), (-0.5, 0.3, -1), 0.45)
+
+    def claps(a, f):  # laughs and claps
+        k = (f - idea) / 30.0
+        alive(a, f, 1.1, 4.0)
+        F.turn(a, "head", "Z", -26)
+        F.turn(a, "head", "X", -5 + 4 * math.sin(k * 8))
+        talk(a, f, 0.9, 1.5)
+        gap = 0.19 + 0.55 * (0.5 - 0.5 * math.cos(k * 2 * math.pi * 2.6))
+        for sd, sx in (("R", -1), ("L", 1)):
+            T.hand_to(a, sd, T.at(a, sx * gap, -2.7, h2 * 0.68), (0, -0.75, 0.75), (-sx, 0, 0), (sx * 0.8, 0.3, -1), 0.15)
+
+    T.light_view(True)
+    for f in range(f0, f1 + 2, 2):
+        sc.frame_set(f)
+        for a_ in reversed(rigs):  # rig 0 last: it owns the pipe
+            F.key_pose(a_, f, lambda a, f=f: T.blend(a, lambda b: studies(b, f), lambda b: eureka(b, f), (f - idea + 4) / 9.0))
+        F.key_pose(pri, f, lambda a, f=f: T.blend(a, lambda b: explains(b, f), lambda b: claps(b, f), (f - idea - 4) / 9.0))
+        # after a blend the grip is re-read from the final pose
+        c, d = pipe_line(rigs[0], f)
+        held.put(f, c, d)
+    held.finish(f0, f1)
     bulb_fx((-2.0, 1.0, h1 * 1.18), idea + 2, f1)
     city_world()  # sky through the window, sun light
     cam, cd, aim = F.camera(lens=32)
-    F.key(cam, f0, location=(3, -40, h1 * 0.85))
-    F.key(cam, idea, location=(1.5, -28, h1 * 0.82))
-    F.key(cam, f1, location=(1, -24, h1 * 0.86))
-    F.key(aim, f0, location=(0.4, 2, h1 * 0.6))
-    F.key(aim, idea, location=(0.2, 1, h1 * 0.7))
-    F.key(aim, f1, location=(-0.5, 1, h1 * 0.8))
+    F.key(cam, f0, location=(2.5, -25, h1 * 0.84))
+    F.key(cam, idea, location=(1.2, -20.5, h1 * 0.84))
+    F.key(cam, f1, location=(0.8, -20, h1 * 0.88))
+    F.key(aim, f0, location=(-0.2, 0, h1 * 0.72))
+    F.key(aim, idea, location=(-0.7, 0, h1 * 0.78))
+    F.key(aim, f1, location=(-0.9, 0, h1 * 0.86))
     dof(cd, aim, 0.9)
     lights((0, 0, h1 * 0.7), 0.55)
 
@@ -1679,7 +1694,7 @@ def shot8(f0, f1):
     lights((0, 4, 5), 0.35)
 
 
-def draw_strokes(arm, polylines, wall_x, d0, d1, side="R", pen_out=1.3, depth=0.22, seed=0.0, f_end=None):
+def draw_strokes(arm, h, polylines, wall_x, d0, d1, depth=0.17, seed=0.0, f_end=None):
     """Person draws `polylines` [(y, z), ...] on the wall plane x=wall_x (facing +x) from d0 to d1.
     Strokes grow under the pen; the arm follows; the body keeps moving."""
     m = ink_mat()
@@ -1711,40 +1726,25 @@ def draw_strokes(arm, polylines, wall_x, d0, d1, side="R", pen_out=1.3, depth=0.
             rem -= ln + hop
         return pos, prog
 
+    held, miss = T.Held(marker_obj(), arm, "R"), []
+    T.light_view(True)
     for f in range(d0 - 2, f_end + 1):
         dist = total * min(1.0, max(0.0, (f - d0) / (d1 - d0)))
         pos, prog = pen_at(dist)
         for o, p_ in zip(strokes, prog):
             o.data.bevel_factor_end = p_
             o.data.keyframe_insert("bevel_factor_end", frame=f)
-        if f % 2 == 0:
-            sc.frame_set(f)
-            drawing = f <= d1
-            tgt = Vector((wall_x + pen_out, pos.x, pos.y))
-
-            def pose(a, tgt=tgt, f=f, drawing=drawing):
-                relax_left(a) if side == "R" else None
-                alive(a, f, 0.9, seed)
-                if drawing:
-                    reach(a, side, tgt)
-                    grip(a, side)
-                else:  # admires it, marker at chest, laughing and chatting
-                    talk(a, f, 0.9, seed)
-                    F.aim_bone(a, "upperarm01." + side, (-0.3 if side == "R" else 0.3, -0.3, -1))
-                    F.aim_bone(a, "upperarm02." + side, (-0.3 if side == "R" else 0.3, -0.3, -1))
-                    F.aim_bone(a, "lowerarm01." + side, (0.2 if side == "R" else -0.2, -0.8, 0.55))
-                    F.aim_bone(a, "lowerarm02." + side, (0.2 if side == "R" else -0.2, -0.8, 0.55))
-                    grip(a, side)
-                if side == "L":
-                    a_ = F.aim_bone
-                    a_(a, "upperarm01.R", (-0.3, -0.05, -1))
-                    a_(a, "upperarm02.R", (-0.3, -0.05, -1))
-                    a_(a, "lowerarm01.R", (-0.12, -0.3, -1))
-                    a_(a, "lowerarm02.R", (-0.12, -0.3, -1))
-                    grip(a, "R", 0.3)
-            F.key_pose(arm, f, pose)
-    mk = marker_obj()
-    follow_hand(mk, arm, side, d0 - 2, f_end, 1, out=0.35)
+        sc.frame_set(f)
+        if f <= d1:
+            tip = Vector((wall_x + 0.05, pos.x, pos.y))
+            F.key_pose(arm, f, lambda a, f=f, tip=tip: miss.append(T.draw_pose(a, f, tip, held, lambda b: alive(b, f, 0.8, seed))))
+        elif f >= d1 + 14 and (f - d1) % 2 == 0:  # turned round: shows the marker, laughing and chatting
+            def body(b, f=f):
+                alive(b, f, 1.2, seed)
+                talk(b, f, 0.9, seed)
+            F.key_pose(arm, f, lambda a, f=f: T.show_pose(a, f, h, held, z=0.755 + 0.015 * math.sin(f / 5.0 + seed), body=body))
+    print("draw pen miss max %.4f" % max(miss))
+    held.finish(d0 - 2, f_end)
     return strokes
 
 
@@ -1773,35 +1773,34 @@ def shot9(f0, f1):
     city_world()
     mural_wall(wx, -95, 34)
     yaw = math.radians(-90)
-    kai, hk = place_person("kai", (wx + 5.6, -36), yaw, EK)
-    mia, hm = place_person("mia", (wx + 5.4, -22), yaw, EM)
-    leo, hl = place_person("leo", (wx + 5.8, -50), yaw, EL)
-    # what they draw (y, z) on the wall
-    # cloud: scalloped top (bumps) closed by a flat bottom line
-    top = [(-38 + 4.5 * math.cos(t / 40 * math.pi), 19.5 + 3.4 * math.sin(t / 40 * math.pi) * (0.8 + 0.35 * abs(math.sin(t / 40 * math.pi * 3.5))))
+    kai, hk = place_person("kai", (wx + 4.5, -36), yaw, EK)
+    mia, hm = place_person("mia", (wx + 4.3, -26), yaw, EM)
+    leo, hl = place_person("leo", (wx + 4.5, -46), yaw, EL)
+    # what they draw (y, z) on the wall - everything inside the real reach of the right arm
+    top = [(-32.6 + 2.0 * math.cos(t / 40 * math.pi), 14.2 + 2.6 * math.sin(t / 40 * math.pi) * (0.8 + 0.35 * abs(math.sin(t / 40 * math.pi * 3.5))))
            for t in range(41)]
-    cloud = [top + [(-42.5, 19.5), (-33.5, 19.5)]]
-    sun = [[(-24 + 3.0 * math.cos(t / 16 * 2 * math.pi), 23 + 3.0 * math.sin(t / 16 * 2 * math.pi)) for t in range(17)]] + \
-          [[(-24 + 3.8 * math.cos(a), 23 + 3.8 * math.sin(a)), (-24 + 5.6 * math.cos(a), 23 + 5.6 * math.sin(a))]
+    cloud = [top + [(-34.6, 14.2), (-30.6, 14.2)]]
+    sy, sz = -22.9, 14.6
+    sun = [[(sy + 1.1 * math.cos(t / 16 * 2 * math.pi), sz + 1.1 * math.sin(t / 16 * 2 * math.pi)) for t in range(17)]] + \
+          [[(sy + 1.5 * math.cos(a), sz + 1.5 * math.sin(a)), (sy + 2.1 * math.cos(a), sz + 2.1 * math.sin(a))]
            for a in [i * math.pi / 4 for i in range(8)]]
-    air = [[(-59, 17), (-57, 25), (-55, 17)], [(-58.2, 20.5), (-55.8, 20.5)],      # A (camera sees +y to the right)
-           [(-52.5, 25), (-52.5, 17)],                                             # I
-           [(-50, 17), (-50, 25), (-47.5, 23.5), (-50, 21.5), (-47.5, 17)]]        # R
-    d0, d1 = f0 + 6, f0 + 112
-    for k_, (rig, yaw1) in enumerate(((kai, 55), (mia, 70), (leo, 40))):  # done: they turn round to us, grinning
-        t0 = d1 + 6 + 3 * k_
-        F.key(rig, t0, rotation_euler=(0, 0, yaw))
-        F.key(rig, t0 + 14, rotation_euler=(0, 0, math.radians(yaw1)))
-    draw_strokes(kai, cloud, wx, d0, d1, "R", seed=1.0, f_end=f1)
-    draw_strokes(mia, sun, wx, d0 + 8, d1 + 4, "R", seed=2.5, f_end=f1)
-    draw_strokes(leo, air, wx, d0 + 4, d1, "R", seed=4.0, f_end=f1)
-    dust((wx + 8, -36, 14), (20, 40, 16), 40, f0, f1, 9)
-    cam, cd, aim = F.camera(lens=28)
-    F.key(cam, f0, location=(wx + 30, -12, 15))
-    F.key(cam, f1, location=(wx + 36, -48, 14))
-    F.key(aim, f0, location=(wx + 2, -24, 15))
-    F.key(aim, f1, location=(wx + 2, -44, 15))
-    dof(cd, aim, 1.2)
+    air = [[(-44.6, 13), (-43.8, 16.6), (-43.0, 13)], [(-44.25, 14.4), (-43.35, 14.4)],      # A (camera sees +y to the right)
+           [(-42.2, 16.6), (-42.2, 13)],                                                      # I
+           [(-41.3, 13), (-41.3, 16.6), (-40.2, 15.8), (-41.3, 15.0), (-40.2, 13)]]           # R
+    d0, d1 = f0 + 2, f0 + 86
+    for k_, (rig, yaw1) in enumerate(((leo, 22), (kai, 18), (mia, 14))):  # done: they turn round to us, grinning
+        F.key(rig, d1 + 2 + k_, rotation_euler=(0, 0, yaw))
+        F.key(rig, d1 + 14, rotation_euler=(0, 0, math.radians(yaw1)))
+    draw_strokes(kai, hk, cloud, wx, d0, d1, seed=1.0, f_end=f1 + 1)
+    draw_strokes(mia, hm, sun, wx, d0, d1, seed=2.5, f_end=f1 + 1)
+    draw_strokes(leo, hl, air, wx, d0, d1, seed=4.0, f_end=f1 + 1)
+    dust((wx + 8, -40, 14), (16, 40, 16), 40, f0, f1, 9)
+    cam, cd, aim = F.camera(lens=33)
+    F.key(cam, f0, location=(wx + 15, -58, 15.5))
+    F.key(cam, f1, location=(wx + 11, -66, 15.5))
+    F.key(aim, f0, location=(wx + 1.5, -40, 13.6))
+    F.key(aim, f1, location=(wx + 4.0, -38, 13.4))
+    dof(cd, aim, 2.0)
     lights((wx + 4, -36, 14), 0.45)
 
 
@@ -1815,10 +1814,10 @@ def shot10(f0, f1):
     city_street(wx)
     city_world()
     root, top_local = truck()
-    road_x = wx + 30 + 70 * 0.55
-    root.rotation_euler = (0, 0, math.radians(-90))
-    F.key(root, f0, location=(road_x, -40, 0))
-    F.key(root, f1, location=(road_x, 110, 0))
+    road_x = wx + 30 + 18
+    root.rotation_euler = (0, 0, math.radians(90))  # comes toward us behind him
+    F.key(root, f0, location=(road_x, 175, 0))
+    F.key(root, f1, location=(road_x, 100, 0))
     for fc in F._fcurves(root.animation_data.action):
         for kp in fc.keyframe_points:
             kp.interpolation = "LINEAR"
@@ -1828,35 +1827,30 @@ def shot10(f0, f1):
     def stack_at(f):
         sc.frame_set(f)
         return root.matrix_world @ top_local
-    smoke_cards(lambda f: stack_at(f) + Vector((0, 0, -24)), f0, f1, cam, n=110, life=64, drift=(-16, 10, 4), r0=2.0, r1=11, opacity=0.8, seed=21)
-    p0, p1 = f0 + 50, f0 + 76
+    smoke_cards(stack_at, f0, f1, cam, n=90, life=60, drift=(-26, 24, 16), r0=1.6, r1=13, opacity=0.9, seed=21)
+    p0, p1 = f0 + 46, f0 + 72
+    held = T.Held(marker_obj(), arm, "R")
 
-    def pose(a, f):
-        relax_left(a)
-        alive(a, f, 1.0, 7.0)
+    def body(a, f):
         k = (f - f0) / 30.0
-        if p0 <= f < p1:  # glances back over his left shoulder at the smoking truck, then back to us
+        alive(a, f, 1.0, 7.0)
+        F.turn(a, "head", "X", 5 * math.sin(k * 5.5))
+        if p0 <= f < p1:  # glances back at the smoking truck, then grins at us again
             u = math.sin(math.pi * (f - p0) / (p1 - p0))
-            F.turn(a, "head", "Z", 40 * u)
+            F.turn(a, "head", "Z", 38 * u)
             F.turn(a, "spine03", "Z", 10 * u)
-        if True:  # marker up to the lens
-            lift = 0.1 * math.sin(k * 4.5)
-            F.aim_bone(a, "upperarm01.R", (-0.2, -0.45, -0.85))
-            F.aim_bone(a, "upperarm02.R", (-0.2, -0.45, -0.85))
-            F.aim_bone(a, "lowerarm01.R", (0.2, -0.85, 0.5 + lift))
-            F.aim_bone(a, "lowerarm02.R", (0.2, -0.85, 0.5 + lift))
-            F.turn(a, "head", "X", 5 * math.sin(k * 5.5))
-        grip(a)
-    for f in range(f0, f1 + 1, 2):
+    T.light_view(True)
+    for f in range(f0, f1 + 2, 2):
         sc.frame_set(f)
-        F.key_pose(arm, f, lambda a, f=f: pose(a, f))
-    mk = marker_obj()
-    follow_hand(mk, arm, "R", f0, f1, 1, out=0.35, flip=True)
+        k = (f - f0) / 30.0
+        F.key_pose(arm, f, lambda a, f=f, k=k: T.show_pose(a, f, hgt, held, x=-0.9, y=-2.9, z=0.765 + 0.012 * math.sin(k * 4.5),
+                                                           body=lambda b: body(b, f)))
+    held.finish(f0, f1)
     dust((kx, ky - 6, hgt * 0.8), (14, 14, 10), 30, f0, f1, 10)
-    F.key(cam, f0, location=(kx - 6, ky - 19, hgt * 0.84))
-    F.key(cam, f1, location=(kx - 4, ky - 12, hgt * 0.86))
-    F.key(aim, f0, location=(kx - 1.5, ky, hgt * 0.76))
-    F.key(aim, f1, location=(kx - 1.5, ky, hgt * 0.8))
+    F.key(cam, f0, location=(kx - 5.5, ky - 17, hgt * 0.84))
+    F.key(cam, f1, location=(kx - 4, ky - 11.5, hgt * 0.86))
+    F.key(aim, f0, location=(kx + 1.0, ky, hgt * 0.80))
+    F.key(aim, f1, location=(kx + 0.5, ky, hgt * 0.83))
     dof(cd, aim, 0.7)
     lights((kx, ky, hgt * 0.75), 0.4)
 
@@ -1894,6 +1888,7 @@ def main():
     F.render_setup(samples=int(os.environ.get("SAMPLES", "24")))
     sc = bpy.context.scene
     sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
+    sc.render.resolution_percentage = int(os.environ.get("PCT", "100"))
     sc.cycles.volume_step_rate = 2.0
     sc.cycles.transparent_max_bounces = 96
     # speed without visible loss: adaptive sampling + fewer useless bounces, OIDN denoise stays on
