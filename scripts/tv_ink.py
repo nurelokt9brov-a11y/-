@@ -1532,8 +1532,70 @@ def ink_liquid_mat():
     return m
 
 
+def mixing_mat(f0, f1):
+    """Clear water that soot turns black: a ragged stain grows from the pour point and swirls with the mixer."""
+    m = bpy.data.materials.new("mixing")
+    m.use_nodes = True
+    n, l = m.node_tree.nodes, m.node_tree.links
+    b = n["Principled BSDF"]
+    b.inputs["Roughness"].default_value = 0.16
+
+    def math_(op, a, c=None):
+        k = n.new("ShaderNodeMath")
+        k.operation = op
+        for j, v in enumerate((a, c)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                k.inputs[j].default_value = v
+            else:
+                l.new(v, k.inputs[j])
+        return k.outputs[0]
+
+    def value(keys):
+        k = n.new("ShaderNodeValue")
+        for f, v in keys:
+            k.outputs[0].default_value = v
+            k.outputs[0].keyframe_insert("default_value", frame=f)
+        return k.outputs[0]
+    tc = n.new("ShaderNodeTexCoord")
+    ln = n.new("ShaderNodeVectorMath")
+    ln.operation = "LENGTH"
+    l.new(tc.outputs["Object"], ln.inputs[0])
+    r = ln.outputs["Value"]
+    spin = value(((f0, 0.0), (f0 + 66, 0.3), (f1, 7.0)))
+    rot = n.new("ShaderNodeVectorRotate")
+    rot.rotation_type = "Z_AXIS"
+    l.new(tc.outputs["Object"], rot.inputs["Vector"])
+    l.new(math_("MULTIPLY", spin, math_("SUBTRACT", 1.25, math_("MULTIPLY", r, 0.25))), rot.inputs["Angle"])
+    ns = n.new("ShaderNodeTexNoise")
+    ns.inputs["Scale"].default_value = 0.8
+    ns.inputs["Detail"].default_value = 5
+    ns.inputs["Distortion"].default_value = 1.2
+    l.new(rot.outputs[0], ns.inputs["Vector"])
+    front = value(((f0 + 14, -0.8), (f0 + 58, 3.0), (f0 + 74, 4.2), (f0 + 104, 8.0)))
+    edge = math_("SUBTRACT", math_("ADD", front, math_("MULTIPLY", math_("SUBTRACT", ns.outputs[0], 0.5), 5.0)), r)
+    fac = n.new("ShaderNodeMapRange")
+    fac.interpolation_type = "SMOOTHSTEP"
+    l.new(edge, fac.inputs["Value"])
+    fac.inputs["From Max"].default_value = 1.6
+    mix = n.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    l.new(fac.outputs[0], mix.inputs["Factor"])
+    c = [q for q in mix.inputs if q.type == "RGBA"]
+    c[0].default_value = (0.42, 0.72, 0.82, 1)
+    c[1].default_value = (0.004, 0.004, 0.006, 1)
+    l.new([q for q in mix.outputs if q.type == "RGBA"][0], b.inputs["Base Color"])
+    # ripples: rings from the falling soot, then the whirl
+    bump = n.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.25
+    l.new(ns.outputs[0], bump.inputs["Height"])
+    l.new(bump.outputs[0], b.inputs["Normal"])
+    return m
+
+
 def shot7(f0, f1):
-    """Black powder pours from a cartridge into a steel vat; ink rises, the mixer swirls."""
+    """Black powder pours into a vat of clear water; the stain spreads, the mixer swirls it into ink."""
     import random
     rnd = random.Random(7)
     lab_bench()
@@ -1546,14 +1608,7 @@ def shot7(f0, f1):
     sol.thickness = 0.22
     bpy.ops.object.shade_smooth()
     F.cyl("vatfloor", (0, 4, 0.15), 4.1, 0.3, F.mat("vatin", (0.3, 0.3, 0.32), 0.45, 1.0), verts=64)
-    ink = F.cyl("ink", (0, 4, 0.8), 3.98, 0.2, ink_liquid_mat(), verts=64)
-    F.key(ink, f0, location=(0, 4, 0.8), scale=(1, 1, 1))
-    F.key(ink, f0 + 55, location=(0, 4, 0.8), scale=(1, 1, 1))
-    F.key(ink, f0 + 100, location=(0, 4, 5.4), scale=(1, 1, 1))
-    # powder heap that the ink swallows
-    heap = F.cyl("heap", (0, 4, 0.7), 2.5, 0.1, F.mat("powder", (0.02, 0.02, 0.02), 0.95), verts=48)
-    F.key(heap, f0 + 5, scale=(0.2, 0.2, 1))
-    F.key(heap, f0 + 55, scale=(1.4, 1.4, 14))
+    F.cyl("ink", (0, 4, 4.6), 3.98, 0.2, mixing_mat(f0, f1), verts=64)
     # cartridge tilted, pouring
     cart = bpy.data.objects.new("cart", None)
     bpy.context.scene.collection.objects.link(cart)
@@ -1572,7 +1627,7 @@ def shot7(f0, f1):
         bpy.context.scene.collection.objects.link(o)
         b = f0 + 10 + int(rnd.random() * 46)
         p0 = Vector((-1.2 + (rnd.random() - 0.5) * 0.5, 4 + (rnd.random() - 0.5) * 0.5, 9.8))
-        p1 = Vector(((rnd.random() - 0.5) * 2.0, 4 + (rnd.random() - 0.5) * 2.0, 1.0))
+        p1 = Vector(((rnd.random() - 0.5) * 2.0, 4 + (rnd.random() - 0.5) * 2.0, 4.65))
         o.location = p0
         o.keyframe_insert("location", frame=b)
         o.location = p1
