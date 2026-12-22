@@ -33,3 +33,19 @@ ko:`솔로|스쿼드|팀 전투|코인|무기 색상|미션|완료|{}명 처치|
 zh:`单人|小队|团队战|金币|武器颜色|任务|完成|淘汰{}人|爆头{}次|驾驶{}米|进入前10|造成{}伤害|玩{}局|青铜|白银|黄金|钻石|传奇|驾驶|下车|空投正在降落！|机枪|射手步枪|双杀！|三杀！|势不可挡！|你的队伍获胜！|对方队伍获胜|{}后复活|胜场|购买|穿上`};
 for(const k in WORDS){const w=WORDS2[k].split('|');WORDS[k].m=w.length;WK2.forEach((n,i)=>WORDS[k][2][n]=w[i])}
 const CH={en:'World chat',ru:'Чат мира',es:'Chat mundial',pt:'Chat mundial',fr:'Chat mondial',de:'Weltchat',tr:'Dünya sohbeti',id:'Obrolan dunia',hi:'विश्व चैट',ar:'دردشة العالم',ja:'ワールドチャット',ko:'월드 채팅',zh:'世界聊天'};for(const k in WORDS)WORDS[k][2].chat=CH[k];
+
+const WK3='party online find bots invite join no leaveP waitL needF lost inv login full sent lead'.split(' '),WORDS3={
+en:`Friends|Online|Looking for players…|Play with bots|Invite|Join|No|Leave squad|The leader starts the match|Add friends in World chat first|Connection lost|{} invites you to a squad|Sign in to World chat to play with people|No free places right now|Invited|Leader`,
+ru:`Друзья|Онлайн|Ищем игроков…|Играть с ботами|Позвать|Вступить|Нет|Выйти из отряда|Матч начинает лидер|Сначала добавь друзей в чате мира|Связь потеряна|{} зовёт тебя в отряд|Войди в чат мира, чтобы играть с людьми|Сейчас нет свободных мест|Позван|Лидер`,
+es:`Amigos|En línea|Buscando jugadores…|Jugar con bots|Invitar|Unirse|No|Salir del grupo|El líder inicia la partida|Primero añade amigos en el chat|Conexión perdida|{} te invita a su grupo|Entra en el chat mundial para jugar con gente|No hay plazas libres|Invitado|Líder`,
+pt:`Amigos|Online|Procurando jogadores…|Jogar com bots|Convidar|Entrar|Não|Sair do grupo|O líder inicia a partida|Adicione amigos no chat primeiro|Conexão perdida|{} convida você para o grupo|Entre no chat mundial para jogar com pessoas|Sem vagas agora|Convidado|Líder`,
+fr:`Amis|En ligne|Recherche de joueurs…|Jouer avec des bots|Inviter|Rejoindre|Non|Quitter le groupe|Le chef lance la partie|Ajoute d’abord des amis dans le chat|Connexion perdue|{} t’invite dans son groupe|Connecte-toi au chat mondial pour jouer avec des gens|Aucune place libre|Invité|Chef`,
+de:`Freunde|Online|Suche Spieler…|Mit Bots spielen|Einladen|Beitreten|Nein|Trupp verlassen|Der Anführer startet|Füge zuerst Freunde im Chat hinzu|Verbindung verloren|{} lädt dich in den Trupp ein|Melde dich im Weltchat an, um mit Leuten zu spielen|Gerade kein Platz frei|Eingeladen|Anführer`,
+tr:`Arkadaşlar|Çevrimiçi|Oyuncu aranıyor…|Botlarla oyna|Davet et|Katıl|Hayır|Takımdan çık|Maçı lider başlatır|Önce sohbette arkadaş ekle|Bağlantı koptu|{} seni takıma çağırıyor|İnsanlarla oynamak için dünya sohbetine gir|Şu an boş yer yok|Davet edildi|Lider`,
+id:`Teman|Online|Mencari pemain…|Main dengan bot|Undang|Gabung|Tidak|Keluar regu|Pemimpin memulai|Tambah teman di obrolan dulu|Koneksi terputus|{} mengundangmu ke regu|Masuk ke obrolan dunia untuk main dengan orang|Tidak ada tempat kosong|Diundang|Pemimpin`,
+hi:`दोस्त|ऑनलाइन|खिलाड़ी खोज रहे हैं…|बॉट के साथ खेलें|बुलाएँ|जुड़ें|नहीं|दल छोड़ें|मैच लीडर शुरू करेगा|पहले चैट में दोस्त जोड़ें|कनेक्शन टूट गया|{} ने दल में बुलाया|लोगों के साथ खेलने के लिए विश्व चैट में लॉगिन करें|अभी जगह नहीं है|बुलाया गया|लीडर`,
+ar:`الأصدقاء|متصل|نبحث عن لاعبين…|العب مع الروبوتات|دعوة|انضم|لا|غادر الفريق|القائد يبدأ المباراة|أضف أصدقاء في الدردشة أولاً|انقطع الاتصال|{} يدعوك إلى فريقه|سجّل الدخول إلى دردشة العالم للعب مع الناس|لا توجد أماكن الآن|تمت الدعوة|القائد`,
+ja:`フレンド|オンライン|プレイヤーを探しています…|ボットとプレイ|招待|参加|いいえ|分隊を抜ける|リーダーが開始します|先にチャットで友達を追加|接続が切れました|{}が分隊に招待しています|みんなと遊ぶにはワールドチャットにログイン|今は空きがありません|招待済み|リーダー`,
+ko:`친구|온라인|플레이어 찾는 중…|봇과 플레이|초대|참가|아니요|분대 나가기|리더가 시작합니다|먼저 채팅에서 친구를 추가하세요|연결이 끊겼어요|{} 님이 분대에 초대했어요|사람들과 하려면 월드 채팅에 로그인하세요|지금은 자리가 없어요|초대함|리더`,
+zh:`好友|在线|正在寻找玩家…|和机器人玩|邀请|加入|不|离开小队|由队长开始比赛|请先在聊天中添加好友|连接已断开|{}邀请你加入小队|登录世界聊天即可与真人对战|暂时没有空位|已邀请|队长`};
+for(const k in WORDS)WORDS3[k].split('|').forEach((w,i)=>WORDS[k][2][WK3[i]]=w);
