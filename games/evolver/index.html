@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Каким ты вырастешь</title>
+<meta name="claude:search" content="Мобильная игра на русском: прокачка персонажей в пошаговых боях. Игрок выбирает удар, защиту или магию и ловит момент касанием, а тело героя меняется от стиля боя: рога, панцирь или крылья. Есть монеты, улучшения, четыре героя и боссы. Яркий закатный мультяшный вид. Похоже на RPG, эволюцию монстров, тамагочи.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#3a1d2b;--paper:#fff3df;--red:#e8432e;--teal:#0f7c80;--gold:#ffc23d;--mag:#b8327a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#f58a5b;color:var(--ink);font:500 16px/1.35 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button{font:700 16px/1.15 Rubik,system-ui,sans-serif;color:inherit;border:0;border-radius:16px;min-height:46px;padding:8px 12px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.45}
+#app{height:100%;max-width:620px;margin:auto;display:flex;flex-direction:column}
+#arena{flex:1;min-height:180px;position:relative;overflow:hidden}
+#bg{position:absolute;inset:0;width:100%;height:100%}
+header{position:absolute;inset:0 0 auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:start;gap:8px;z-index:3}
+h1{margin:0;font-size:22px;font-weight:900;line-height:1.1}
+header small{display:block;font-size:14px;font-weight:500}
+#coins{background:var(--gold);padding:7px 14px;border-radius:20px;font-weight:900;white-space:nowrap}
+.f{position:absolute;bottom:9%;width:46%;display:flex;flex-direction:column;align-items:center;z-index:2}
+#hero{left:2%}#foe{right:2%}
+.f svg{width:100%;max-width:210px;max-height:34vh;overflow:visible;display:block}
+.bar{width:88%;height:20px;border-radius:10px;background:#3a1d2b;overflow:hidden;position:relative;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--red);transition:width .25s}
+#hero .bar i{background:var(--teal)}
+.bar b{position:absolute;inset:0;text-align:center;font-size:13px;line-height:20px;color:#fff}
+.pop{position:absolute;top:10%;font-size:30px;font-weight:900;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink);animation:up .9s forwards;pointer-events:none;white-space:nowrap}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+@keyframes hitR{40%{transform:translateX(34px) rotate(6deg)}}
+@keyframes hitL{40%{transform:translateX(-34px) rotate(-6deg)}}
+.hitR svg{animation:hitR .35s}.hitL svg{animation:hitL .35s}
+#panel{background:var(--paper);padding:14px 16px 16px;border-radius:26px 26px 0 0;margin-top:-22px;position:relative;z-index:4}
+#mid{height:38px}
+#say{min-height:44px;margin:0 0 10px;font-size:17px;text-align:center;display:flex;align-items:center;justify-content:center}
+#row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-height:86px}
+#row button{color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#row svg{width:28px;height:28px}
+#row small{font-size:13px;font-weight:500}
+.str{background:#cf3522}.def{background:var(--teal)}.mag{background:var(--mag)}
+#row .wide{grid-column:1/-1;font-size:22px;background:var(--red)}
+#aim{height:28px;border-radius:14px;background:#e3c9ae;position:relative;overflow:hidden}
+#aim i{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);background:var(--gold)}
+#aim i+i{background:#46a35a}
+#aim b{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--ink)}
+#en{text-align:center;font-size:14px;line-height:28px}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+nav button,.buy{background:#f3d9b8}
+#sheet{position:fixed;inset:0;background:var(--paper);z-index:9;overflow:auto;-webkit-overflow-scrolling:touch}
+#sheet[hidden]{display:none}
+#sheet>div{max-width:620px;margin:auto;padding:16px}
+#sheet h2{font-size:28px;font-weight:900;margin:0;line-height:1.1}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.show{background:#f9a56c;border-radius:24px;margin:14px 0;padding:14px;text-align:center}
+.show svg{width:min(56vw,230px);overflow:visible}
+.st{display:grid;grid-template-columns:86px minmax(0,1fr) 34px;gap:10px;align-items:center;margin:9px 0}
+.st span{height:14px;border-radius:7px;background:#e3c9ae;overflow:hidden}.st i{display:block;height:100%}
+.st b{text-align:right}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:2px solid #f3d9b8}
+.li small{display:block;font-size:14px;font-weight:500}
+.li.p{grid-template-columns:72px minmax(0,1fr) auto}.li.p svg{width:72px;overflow:visible}
+.go{background:var(--red);color:#fff}
+@media(max-height:620px){.f svg{max-height:26vh}#row{min-height:68px}}
+@media(prefers-reduced-motion:reduce){.hitR svg,.hitL svg{animation:none}.pop{animation-timing-function:steps(1)}}
+</style></head><body>
+<div id="app">
+<div id="arena">
+<svg id="bg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f58a5b"/><stop offset="1" stop-color="#ffd08a"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h400v500H0z"/><circle cx="215" cy="265" r="72" fill="#fff0c2"/>
+<path fill="#e9855f" d="M-60 330q60-120 130-40t120-10 110 0 160-10v230H-60z"/>
+<path fill="#c65a55" d="M-60 370q90-80 170-20t160-20 200 20v160H-60z"/>
+<path fill="#8f3b4f" d="M20 400l8-70q-32 6-34-18 6-26 34-22 10-30 38-14 26 6 14 30-8 20-34 20l6 74zM350 400l6-90q-24 2-22-20 8-24 30-18 26-6 28 18 0 22-24 22l4 88z"/>
+<path fill="#6d2c43" d="M-60 415q200-40 520 0v90H-60z"/><path fill="#8f3b4f" d="M-60 415q200-40 520 0v10q-300-36-520 0z"/></svg>
+<header><div><h1 id="floor"></h1><small id="who"></small></div><div id="coins"></div></header>
+<div class="f" id="hero"></div><div class="f" id="foe"></div>
+</div>
+<div id="panel"><p id="say" aria-live="polite"></p><div id="mid"></div><div id="row"></div>
+<nav><button id="nHero">Прокачка</button><button id="nTeam">Герои</button></nav></div>
+</div>
+<div id="sheet" hidden><div id="sh"></div></div>
+<script>
+/*LOGIC*/
+const need=l=>5+2*l;
+const maxHp=(h,up)=>70+14*up.hp+5*(h.str+h.def+h.mag);
+const mkFoe=f=>{const boss=f%5===0,hp=Math.round((26+8*f)*(boss?1.6:1));return{f,boss,hp,max:hp,atk:(6+3.5*f+.05*f*f)*(boss?1.15:1)}};
+const nextMove=(p,r)=>p==='charge'?'blow':r<.5?'hit':r<.76?'charge':'guard';
+function resolve(h,foe,move,act,q){
+ let dmg=0,inc=0,heal=0;const hits=move==='hit'||move==='blow';
+ if(act==='str')dmg=(9+3*h.str)*q*(move==='guard'?.3:move==='charge'?2:1);
+ if(act==='mag')dmg=(12+4*h.mag)*q*(move==='guard'?1.8:1);
+ if(act==='def'){if(hits)dmg=(6+3*h.def)*q;else heal=(5+2*h.def)*q}
+ dmg=Math.round(dmg);
+ if(hits&&dmg<foe.hp){inc=foe.atk*(move==='blow'?2.2:1)*(20/(20+h.def));if(act==='def')inc*=q>1?.08:q===1?.25:.5}
+ return{dmg,inc:Math.round(inc),heal:Math.round(heal)};
+}
+const gain=(h,k,q)=>{h.x[k]+=q>1?3:q===1?2:1;if(h.x[k]>=need(h[k])){h.x[k]-=need(h[k]);h[k]++;return true}return false};
+const prize=(f,luck)=>Math.round((8+2*f)*(f%5===0?2.5:1)*(1+.2*luck));
+const checkpoint=f=>f-(f-1)%5;
+/*END*/
+{
+const $=i=>document.getElementById(i),KEY='evolver1';
+const C={ember:{n:'Уголёк',c:'#f04e30',d:'#b72d25',l:'#ffb05c',cost:0,s:[1,0,0],t:'Горячий и храбрый'},
+drop:{n:'Капля',c:'#219aa8',d:'#12697c',l:'#9be3da',cost:150,s:[0,1,2],t:'Рождён для магии'},
+moss:{n:'Мшистик',c:'#6d9b3c',d:'#44702c',l:'#cfe07a',cost:400,s:[1,4,0],t:'Крепкий, как пень'},
+cloud:{n:'Тучка',c:'#c9b7c9',d:'#8d7690',l:'#fff',cost:900,s:[3,1,4],t:'Маленькая гроза'}};
+const N={str:'Удар',def:'Защита',mag:'Магия'},COL={str:'#cf3522',def:'#0f7c80',mag:'#b8327a'};
+const UP={hp:['Здоровье','+14 к здоровью',30],acc:['Меткость','Шире зелёная зона',50],luck:['Удача','+20% монет',40]};
+const IC={str:'M5 27 20 12l-3-3L27 3l2 2-6 10-3-3L7 29zM4 20l8 8',def:'M16 2l12 4v9q0 10-12 15Q4 25 4 15V6z',mag:'M16 1l4 11 11 4-11 4-4 11-4-11-11-4 11-4z'};
+const fresh=k=>{const[a,b,c]=C[k].s;return{str:a,def:b,mag:c,x:{str:0,def:0,mag:0},floor:1,best:1}};
+let S={coins:0,cur:'ember',up:{hp:0,acc:0,luck:0},h:{ember:fresh('ember')}};
+let B,phase='',act='',pos=0,t0=0,armed=0;
+const H=()=>S.h[S.cur];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const tier=l=>l<2?0:l<5?1:l<9?2:l<14?3:4;
+
+function heroSvg(k,h){const c=C[k],s=tier(h.str),d=tier(h.def),m=tier(h.mag);let o='<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="190" rx="62" ry="8" fill="#3a1d2b" opacity=".35"/>';
+ if(m){const w=26+m*13;for(const f of[1,-1])o+=`<g transform="translate(100 105) scale(${f*.72} .85)"><path fill="${c.l}" stroke="${c.d}" stroke-width="4" stroke-linejoin="round" d="M40 10q${w*.5} ${-w*1.5} ${w+12} ${-w*1.2}q-2 ${w*.6} -12 ${w*.8}q4 ${w*.4} -14 ${w*.7}q-10 ${w*.4} ${-w*.8} 10z"/></g>`}
+ if(d>1)for(let i=0;i<2*d+1;i++){const a=Math.PI*(1.12+.76*i/(2*d));o+=`<circle cx="${100+58*Math.cos(a)}" cy="${118+62*Math.sin(a)}" r="${9+d*2}" fill="#5b4a57"/>`}
+ for(let i=0;i<s;i++){const x=22+i*15,z=20+s*7-i*6;for(const f of[1,-1])o+=`<path transform="translate(100 74) scale(${f} 1)" fill="#fff3df" stroke="#3a1d2b" stroke-width="3" stroke-linejoin="round" d="M${x-9} ${i*7}q0 ${-z} ${14+i*4} ${-z-8}q-2 ${z*.7} 6 ${z+12}z"/>`}
+ o+=`<path fill="${c.d}" d="M62 170h26v18H58q-4-10 4-18zM138 170h-26v18h30q4-10-4-18z"/>`;
+ o+={ember:`<path fill="${c.c}" d="M100 34q12 22 32 32 28 20 28 58 0 56-60 56t-60-56q0-34 24-54 2 12 10 14 2-32 26-50z"/>`,drop:`<path fill="${c.c}" d="M100 30q58 58 58 96 0 54-58 54t-58-54q0-38 58-96z"/>`,moss:`<path fill="${c.c}" d="M44 90q-2-20 16-22 6-20 26-12 14-16 30 0 22-8 26 12 18 4 14 24 8 88-56 88t-56-90z"/>`,cloud:`<path fill="${c.c}" d="M62 176q-34-4-28-38-12-34 22-42 8-38 48-32 32-4 40 30 32 8 24 42 6 36-30 40z"/>`}[k];
+ o+=`<path fill="${c.d}" opacity=".45" d="M150 96q22 80-50 84-24 0-38-10 74 10 88-74z"/><ellipse cx="98" cy="152" rx="30" ry="22" fill="${c.l}"/>`;
+ if(d)o+=`<path fill="#5b4a57" stroke="#3a1d2b" stroke-width="3" d="M68 ${152-d*2}q32 14 64 0l-6 26q-26 12-52 0z"/><path stroke="#a693a0" stroke-width="4" stroke-linecap="round" d="M78 ${161-d*2}q14 5 26 5" fill="none"/>`;
+ o+='<ellipse cx="82" cy="112" rx="13" ry="16" fill="#fff"/><ellipse cx="120" cy="112" rx="13" ry="16" fill="#fff"/><circle cx="86" cy="114" r="7" fill="#3a1d2b"/><circle cx="124" cy="114" r="7" fill="#3a1d2b"/><circle cx="88" cy="111" r="2.5" fill="#fff"/><circle cx="126" cy="111" r="2.5" fill="#fff"/>';
+ if(s>1)o+='<path stroke="#3a1d2b" stroke-width="5" stroke-linecap="round" d="M68 94l24 7M134 94l-24 7"/>';
+ o+=`<path fill="#3a1d2b" d="M88 134q14 6 28 0-3 14-14 14t-14-14z"/>`+(s?'<path fill="#fff" d="M92 135l4 8 4-7zM104 136l4 7 4-8z"/>':'');
+ if(m>1)for(let i=0;i<m;i++)o+=`<path fill="#ffc23d" transform="translate(${30+i*140/(m-1||1)} ${i%2?34:48}) scale(.6)" d="${IC.mag}"/>`;
+ return o+'</svg>'}
+
+function foeSvg(e){const f=e.f,p=[['#7b3f8c','#4f2463'],['#3e6f8e','#254862'],['#a8623a','#6f3a22'],['#4f7a52','#2f5036'],['#9c2f48','#651a32']][(f-1)%5],eyes=1+f%3,b=e.boss?1:.82,v=f%4;
+ let o=`<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="190" rx="64" ry="8" fill="#3a1d2b" opacity=".35"/><g transform="translate(${100-100*b} ${190-190*b}) scale(${b})">`;
+ o+=['<path d="M40 180Q30 60 100 50t60 130l-20-14-20 14-20-14-20 14-20-14z"/>','<path d="M34 182l10-100 20 14 14-46 24 34 26-36 12 48 22-12 6 98z"/>','<path d="M30 184q-10-60 26-76-4-60 46-60t44 62q36 16 24 74z"/>','<path d="M100 40l24 30 40 4-10 38 18 34-32 14-16 26H76l-16-26-32-14 18-34-10-38 40-4z"/>'][v].replace('<path',`<path fill="${p[0]}"`);
+ o+=`<path fill="${p[1]}" opacity=".5" d="M136 86q26 60 6 88-34 8-60 0 54-10 54-88z"/>`;
+ for(let i=0;i<eyes;i++){const x=100+(i-(eyes-1)/2)*30,r=eyes===1?20:13;o+=`<circle cx="${x}" cy="108" r="${r}" fill="#fff3df"/><circle cx="${x-r*.3}" cy="110" r="${r*.5}" fill="#3a1d2b"/>`}
+ o+='<path fill="#3a1d2b" d="M66 136h68q-6 26-34 26t-34-26z"/><path fill="#fff3df" d="M72 136l7 12 7-12zM93 136l7 12 7-12zM114 136l7 12 7-12z"/>';
+ if(e.boss)o+='<path fill="#ffc23d" stroke="#3a1d2b" stroke-width="3" stroke-linejoin="round" d="M62 48l-6-40 26 18L100 0l18 26 26-18-6 40z"/>';
+ return o+'</g></svg>'}
+
+const title=h=>{const a=[['str','Рогатый боец'],['def','Живая крепость'],['mag','Крылатый маг']].sort((x,y)=>h[y[0]]-h[x[0]]);return h[a[0][0]]<2?'Малыш':h[a[0][0]]===h[a[2][0]]?'Мастер всего':a[0][1]};
+const bar=(v,m)=>`<div class="bar"><i style="width:${Math.max(0,v/m*100)}%"></i><b>${Math.max(0,v)} / ${m}</b></div>`;
+const TX={hit:'Враг замахнулся. Защита отразит удар.',blow:'Сейчас ударит со всей силы! Нужна защита.',charge:'Враг копит силу и открыт. Удар нанесёт вдвое больше!',guard:'Враг закрылся щитом. Его пробьёт магия.'};
+function draw(){const h=H();$('floor').textContent=(B.e.boss?'Босс, этаж ':'Этаж ')+h.floor;$('who').textContent=C[S.cur].n+', '+title(h).toLowerCase();$('coins').textContent=S.coins+' монет';
+ $('hero').innerHTML=heroSvg(S.cur,h)+bar(B.hp,B.max);$('foe').innerHTML=foeSvg(B.e)+bar(B.e.hp,B.e.max)}
+const icon=k=>`<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round" d="${IC[k]}"/></svg>`;
+function choose(){phase='choose';$('say').textContent=TX[B.move];$('mid').innerHTML=`<div id="en">Энергия для магии: ${B.en} из 4</div>`;
+ $('row').innerHTML=['str','def','mag'].map(k=>`<button class="${k}" id="a-${k}" ${k==='mag'&&B.en<2?'disabled':''}>${icon(k)}${N[k]}<small>${k==='mag'?'2 энергии':'ур. '+H()[k]}</small></button>`).join('');
+ for(const k in N)$('a-'+k).onclick=()=>aim(k)}
+const zone=()=>12+2*S.up.acc;
+function aim(k){if(phase!=='choose'||(k==='mag'&&B.en<2))return;act=k;phase='aim';t0=performance.now();armed=t0+180;$('say').textContent='Останови полоску в зелёной зоне!';
+ $('mid').innerHTML=`<div id="aim"><i style="width:${zone()*3}%"></i><i style="width:${zone()}%"></i><b id="mk"></b></div>`;
+ $('row').innerHTML='<button class="wide" id="tap">Жми!</button>';$('tap').onpointerdown=stop;$('tap').onclick=stop;requestAnimationFrame(tick)}
+function tick(t){if(phase!=='aim')return;const p=Math.max(0,t-t0)/Math.max(650,1050-H().floor*10)%2;pos=(p<1?p:2-p)*100;$('mk').style.left=pos+'%';requestAnimationFrame(tick)}
+function pop(id,t){const e=document.createElement('div');e.className='pop';e.textContent=t;$(id).append(e);setTimeout(()=>e.remove(),900)}
+function stop(){if(phase!=='aim'||performance.now()<armed)return;phase='anim';const d=Math.abs(pos-50),q=d<=zone()/2?1.5:d<=zone()*1.5?1:.6,h=H(),r=resolve(h,B.e,B.move,act,q);
+ B.e.hp-=r.dmg;B.hp=Math.min(B.max,B.hp+r.heal)-r.inc;B.en=Math.min(4,act==='mag'?B.en-2:B.en+1);
+ const up=gain(h,act,q);if(up){const m=maxHp(h,S.up);if(B.hp>0)B.hp+=m-B.max;B.max=m}
+ draw();if(r.dmg){$('hero').classList.add('hitR');pop('foe','−'+r.dmg)}if(r.heal)pop('hero','+'+r.heal);if(r.inc){$('foe').classList.add('hitL');setTimeout(()=>pop('hero','−'+r.inc),200)}
+ $('say').textContent=(q>1?'Идеально!':q===1?'Хорошо!':'Мимо зоны, вышло слабо.')+(up?` ${N[act]} теперь ${h[act]} уровня!`:'');save();
+ setTimeout(()=>{$('hero').classList.remove('hitR');$('foe').classList.remove('hitL');if(B.e.hp<=0)end(true);else if(B.hp<=0)end(false);else{B.move=nextMove(B.move,Math.random());choose()}},up?1300:850)}
+function end(w){phase='over';const h=H();let m;if(w){const g=prize(h.floor,S.up.luck);S.coins+=g;h.floor++;h.best=Math.max(h.best,h.floor);m=`Победа! +${g} монет`}else{h.floor=checkpoint(h.floor);m=`Герой устал. Возвращаемся на этаж ${h.floor}, навыки и монеты остались.`}
+ save();$('coins').textContent=S.coins+' монет';$('say').textContent=m;$('mid').innerHTML='';$('row').innerHTML=`<button class="wide" id="next">${w?'Следующий этаж':'Попробовать снова'}</button>`;$('next').onclick=begin}
+function begin(){const h=H(),m=maxHp(h,S.up);B={e:mkFoe(h.floor),hp:m,max:m,en:2,move:nextMove('',Math.random())};draw();choose()}
+
+const price=k=>Math.round(UP[k][2]*Math.pow(1.45,S.up[k]));
+function sheet(v){const busy=phase==='aim'||phase==='anim';if(busy)return;const h=H();$('sheet').hidden=false;
+ let o=`<div class="top"><h2>${v==='hero'?C[S.cur].n:'Герои'}</h2><button class="buy" id="x">Закрыть</button></div><p><b>${S.coins} монет</b></p>`;
+ if(v==='hero'){o+=`<div class="show">${heroSvg(S.cur,h)}<div><b>${title(h)}</b>, лучший этаж ${h.best}</div></div><p>Навыки растут прямо в бою: что чаще используете, то и меняет тело героя.</p>`+
+  ['str','def','mag'].map(k=>`<div class="st">${N[k]}<span><i style="width:${h.x[k]/need(h[k])*100}%;background:${COL[k]}"></i></span><b>${h[k]}</b></div>`).join('')+
+  Object.keys(UP).map(k=>{const mx=k==='acc'&&S.up.acc>=6;return`<div class="li"><div><b>${UP[k][0]}, ур. ${S.up[k]}</b><small>${UP[k][1]}, для всех героев</small></div><button class="go" data-u="${k}" ${mx||S.coins<price(k)?'disabled':''}>${mx?'Максимум':price(k)+' монет'}</button></div>`}).join('')}
+ else o+=Object.keys(C).map(k=>{const own=S.h[k];return`<div class="li p">${heroSvg(k,own||fresh(k))}<div><b>${C[k].n}</b><small>${C[k].t}${own?', этаж '+own.floor:''}</small></div><button class="go" data-h="${k}" ${k===S.cur||(!own&&S.coins<C[k].cost)?'disabled':''}>${k===S.cur?'В бою':own?'Выбрать':C[k].cost+' монет'}</button></div>`}).join('');
+ $('sh').innerHTML=o;$('x').onclick=()=>{$('sheet').hidden=true};
+ for(const b of $('sh').querySelectorAll('[data-u]'))b.onclick=()=>{const k=b.dataset.u,p=price(k);if(S.coins<p)return;S.coins-=p;S.up[k]++;if(k==='hp'&&phase==='choose'){B.hp+=14;B.max+=14}save();draw();sheet(v)};
+ for(const b of $('sh').querySelectorAll('[data-h]'))b.onclick=()=>{const k=b.dataset.h;if(!S.h[k]){if(S.coins<C[k].cost)return;S.coins-=C[k].cost;S.h[k]=fresh(k)}S.cur=k;save();begin();$('sheet').hidden=true}}
+$('nHero').onclick=()=>sheet('hero');$('nTeam').onclick=()=>sheet('team');
+$('arena').onpointerdown=stop;
+addEventListener('keydown',e=>{if(!$('sheet').hidden){if(e.key==='Escape')$('sheet').hidden=true;return}const k={1:'str',2:'def',3:'mag'}[e.key];if(k)aim(k);else if(e.key===' '&&phase==='aim'){e.preventDefault();stop()}});
+const start=d=>{try{const v=d&&d.h?d:JSON.parse(localStorage.getItem(KEY));if(v&&v.h&&v.h[v.cur])S=v}catch(e){}begin()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script></body></html>
