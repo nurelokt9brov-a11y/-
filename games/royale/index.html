@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Storm Isle</title>
 <link rel="artifact-thumbnail" href="thumb.jpg">
-<meta name="claude:search" content="Full-screen 3D battle royale shooter for phones. Parachute onto an island with 29 computer opponents, find weapons, armor and medkits, stay inside the shrinking zone and be the last one standing. Left thumb moves, right thumb aims and shoots; keyboard and mouse also work. Outfits unlock with levels, 13 languages. Similar to mobile battle royale and survival shooter games.">
+<meta name="claude:search" content="Full-screen 3D battle royale shooter for phones. Parachute onto an island with 39 computer opponents, find weapons, armor and medkits, stay inside the shrinking zone and be the last one standing. Left thumb moves, right thumb aims and shoots; keyboard and mouse also work. Drive cars, throw grenades, chase airdrops, play solo, squad or team battle, finish missions and buy outfits with coins earned in play. 13 languages. Similar to mobile battle royale and survival shooter games.">
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--ink:#14212b;--y:#ffd02e;--r:#ff5a36}
@@ -40,16 +40,20 @@ button svg{display:block;width:28px;height:28px;fill:#fff;pointer-events:none}
 #act button{position:absolute;border-radius:50%;background:#14212b99;border:2px solid #ffffffb0;display:grid;place-items:center;padding:0}
 #fire{right:22px;bottom:92px;width:88px;height:88px;background:#ff5a36cc!important}#fire svg{width:44px;height:44px}
 #jump{right:18px;bottom:24px;width:56px;height:56px}#rel{right:122px;bottom:76px;width:52px;height:52px}#aimb{right:112px;bottom:142px;width:56px;height:56px}#med{right:30px;bottom:194px;width:56px;height:56px}
-#med b{position:absolute;right:-4px;top:-6px;background:var(--y);color:var(--ink);border-radius:9px;padding:1px 6px;font-size:14px}
+#nade{right:96px;bottom:206px;width:52px;height:52px}#duck{right:84px;bottom:16px;width:52px;height:52px}#car{position:absolute;right:26%;bottom:110px;background:var(--y);color:var(--ink);border-radius:14px;padding:12px 20px;font-size:18px}
+#med b,#nade b{position:absolute;right:-4px;top:-6px;background:var(--y);color:var(--ink);border-radius:9px;padding:1px 6px;font-size:14px}
 #take{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:var(--y);color:var(--ink);border-radius:14px;padding:10px 16px}
 #stick{position:absolute;width:116px;height:116px;margin:-58px;border-radius:50%;border:3px solid #ffffff90;background:#14212b55}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#ffffffd0}
 .pop{position:fixed;font-weight:900;font-size:22px;color:var(--y);animation:up .7s forwards;pointer-events:none}@keyframes up{to{transform:translateY(-44px);opacity:0}}
 #lobby h1{position:absolute;left:18px;top:14px;margin:0;font-size:clamp(46px,11cqw,120px);line-height:.86;font-weight:900;text-transform:none;text-shadow:0 4px 0 #14212b,0 0 14px #14212b66}
 #lobby h1 span{display:block}
-#skins{direction:ltr}#low{position:absolute;inset:auto 48% 0 0;padding:16px 16px 22px;display:grid;gap:12px;justify-items:center}
+#low{position:absolute;inset:auto 48% 0 0;padding:16px 16px 22px;display:grid;gap:12px;justify-items:center}
 #lv{font-size:18px}#lvb{width:190px;height:9px}#lvb i{background:var(--y)}
-#skins{display:flex;gap:9px}#skins button{width:46px;height:46px;border-radius:12px;border:3px solid #14212b99;position:relative;font-size:13px;padding:0}#skins .on{border-color:#fff}#skins .no{filter:saturate(.35) brightness(.6)}
-#play,#again{background:var(--y);color:var(--ink);font-size:26px;font-weight:900;border-radius:16px;min-height:64px;width:min(88cqw,320px)}
+#modes{display:flex;gap:7px;width:min(88cqw,360px)}#modes button{flex:1;background:#14212bb0;border-radius:12px;padding:6px 4px;font-size:14px;min-height:46px}#modes .on{background:#fff;color:var(--ink)}
+#right{position:absolute;right:12px;top:64px;display:grid;gap:8px;justify-items:stretch;width:138px}#right button,#money{background:#14212bc0;border-radius:12px;padding:8px 10px;font-size:14px;text-align:center}#money{background:var(--y);color:var(--ink);font-weight:900;font-size:18px}
+#set.half{right:46%;background:#14212be8}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.grid button{height:62px;border-radius:12px;border:3px solid #0000;display:grid;place-items:end center;padding:3px}.grid .on{border-color:#fff}.grid small{background:#14212bd0;border-radius:7px;padding:2px 6px;font-size:13px}.grid small:empty{display:none}
+#buy{width:100%;background:var(--y);color:var(--ink);border-radius:14px;min-height:54px;font-size:20px}#buy:disabled{opacity:.5}.mi>div{flex:1}.mi .b i{background:var(--y)}.mi.on .b{display:none}
+#play,#again{background:var(--y);color:var(--ink);font-size:26px;font-weight:900;border-radius:16px;min-height:64px;width:min(88cqw,360px)}
 #end{display:grid;align-content:center;justify-items:center;gap:14px;background:#14212ba6;padding:20px;text-align:center}
 #end h2{margin:0;font-size:clamp(32px,9cqw,54px);line-height:1.05;font-weight:900;max-width:12em}#end p{margin:0;font-size:20px}
 #home{background:#14212b;border-radius:14px;padding:12px 26px}
@@ -68,9 +72,9 @@ button svg{display:block;width:28px;height:28px;fill:#fff;pointer-events:none}
 <div id="feed"></div><div id="msg" class="t" aria-live="polite"></div><div id="x"><i></i><i></i><i></i><i></i></div>
 <button id="take" hidden></button>
 <div id="stat"><div id="guns"><button id="g0"></button><button id="g1"></button></div><div class="b" id="ar"><i></i></div><div class="b" id="hp"><i></i></div></div>
-<div id="act"><button id="fire" aria-label="Fire"><svg viewBox="0 0 32 32"><path d="M13 2h6v7h-6zM13 23h6v7h-6zM2 13h7v6H2zM23 13h7v6h-7z"/><circle cx="16" cy="16" r="4"/></svg></button><button id="jump" aria-label="Jump"><svg viewBox="0 0 32 32"><path d="M16 3l11 12h-7v13h-8V15H5z"/></svg></button><button id="rel" aria-label="Reload"><svg viewBox="0 0 32 32"><path d="M16 5a11 11 0 1 0 11 11h-4a7 7 0 1 1-7-7v5l9-7-9-7z"/></svg></button><button id="aimb" aria-label="Aim"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="M14 1h4v4a11 11 0 0 1 9 9h4v4h-4a11 11 0 0 1-9 9v4h-4v-4a11 11 0 0 1-9-9H1v-4h4a11 11 0 0 1 9-9zm2 8a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></button><button id="med" aria-label="Medkit"><svg viewBox="0 0 32 32"><path d="M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8z"/></svg><b></b></button></div>
-<div id="stick" hidden><i></i></div></div>
-<div id="lobby"><h1><span>Storm</span> <span>Isle</span></h1><div id="low"><div id="lv" class="t"></div><div class="b" id="lvb"><i></i></div><div id="skins"></div><button id="play"></button></div></div>
+<div id="act"><button id="fire" aria-label="Fire"><svg viewBox="0 0 32 32"><path d="M13 2h6v7h-6zM13 23h6v7h-6zM2 13h7v6H2zM23 13h7v6h-7z"/><circle cx="16" cy="16" r="4"/></svg></button><button id="jump" aria-label="Jump"><svg viewBox="0 0 32 32"><path d="M16 3l11 12h-7v13h-8V15H5z"/></svg></button><button id="rel" aria-label="Reload"><svg viewBox="0 0 32 32"><path d="M16 5a11 11 0 1 0 11 11h-4a7 7 0 1 1-7-7v5l9-7-9-7z"/></svg></button><button id="aimb" aria-label="Aim"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="M14 1h4v4a11 11 0 0 1 9 9h4v4h-4a11 11 0 0 1-9 9v4h-4v-4a11 11 0 0 1-9-9H1v-4h4a11 11 0 0 1 9-9zm2 8a7 7 0 1 0 0 14 7 7 0 0 0 0-14z"/></svg></button><button id="med" aria-label="Medkit"><svg viewBox="0 0 32 32"><path d="M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8z"/></svg><b></b></button><button id="nade" aria-label="Grenade"><svg viewBox="0 0 32 32"><path d="M12 3h9v4h-2v3a9 9 0 1 1-6 0V7h-1zM23 4l5 5-2 2-5-5z"/></svg><b></b></button><button id="duck" aria-label="Crouch"><svg viewBox="0 0 32 32"><path d="M13 3h6v12h7L16 27 6 15h7zM5 28h22v3H5z"/></svg></button></div>
+<button id="car" hidden></button><div id="stick" hidden><i></i></div></div>
+<div id="lobby"><h1><span>Storm</span> <span>Isle</span></h1><div id="low"><div id="lv" class="t"></div><div class="b" id="lvb"><i></i></div><div id="modes"><button id="m_solo"></button><button id="m_squad"></button><button id="m_rush"></button></div><button id="play"></button></div><div id="right"><div id="money"></div><button id="bSkin"></button><button id="bGun"></button><button id="bMis"></button></div></div>
 <div id="end" hidden><h2 id="eT"></h2><p id="eP"></p><button id="again"></button><button id="home"></button></div>
 <button id="gear" aria-label="Settings"><svg viewBox="0 0 32 32"><path fill-rule="evenodd" d="M13 1h6l1 4 3 1 4-2 4 4-2 4 1 3 1 1v0l0 5-4 1-1 3 2 4-4 4-4-2-1 1-1 4h-5l-1-4-3-1-4 2-4-4 2-4-1-3-4-1v-5l4-1 1-3-2-4 4-4 4 2 3-1zm3 10a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></button>
 <div id="set" hidden><div></div></div>
