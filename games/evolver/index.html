@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Каким ты вырастешь</title>
-<meta name="claude:search" content="Мобильная игра на русском: прокачка персонажей в пошаговых боях. Игрок выбирает удар, защиту или магию и ловит момент касанием, а тело героя меняется от стиля боя: рога, панцирь или крылья. Есть монеты, улучшения, четыре героя и боссы. Яркий закатный мультяшный вид. Похоже на RPG, эволюцию монстров, тамагочи.">
+<title>What Will You Become</title>
+<meta name="claude:search" content="Mobile character-leveling game with turn-based battles. Pick strike, guard or magic and tap at the right moment; the hero grows horns, a shell or wings depending on how you fight. Coins, upgrades, four heroes and bosses, in a bright sunset cartoon look. English by default, with 13 languages, music and sound switches in settings. Similar to an RPG, monster evolution or virtual pet game.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#3a1d2b;--paper:#fff3df;--red:#e8432e;--teal:#0f7c80;--gold:#ffc23d;--mag:#b8327a}
@@ -28,9 +28,26 @@ header small{display:block;font-size:14px;font-weight:500}
 .bar b{position:absolute;inset:0;text-align:center;font-size:13px;line-height:20px;color:#fff}
 .pop{position:absolute;top:10%;font-size:30px;font-weight:900;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink);animation:up .9s forwards;pointer-events:none;white-space:nowrap}
 @keyframes up{to{transform:translateY(-50px);opacity:0}}
-@keyframes hitR{40%{transform:translateX(34px) rotate(6deg)}}
-@keyframes hitL{40%{transform:translateX(-34px) rotate(-6deg)}}
-.hitR svg{animation:hitR .35s}.hitL svg{animation:hitL .35s}
+.sp{width:100%;max-width:210px;position:relative}
+.sp>svg{transform-origin:50% 95%}
+.mo #hero .sp>svg{animation:idle 1.5s ease-in-out infinite}.mo #foe .sp>svg{animation:sway 2s ease-in-out infinite}
+.mo #foe[data-m=charge] .sp>svg,.mo #foe[data-m=blow] .sp>svg{animation:rage .22s linear infinite}
+.mo #foe[data-m=hit] .sp>svg{animation:sway .8s ease-in-out infinite}
+.mo .wing{animation:flap .7s ease-in-out infinite alternate;transform-origin:40px 10px}
+.mo .eyes{animation:blink 3.6s infinite;transform-origin:100px 112px}
+.mo .star{animation:tw 1.2s ease-in-out infinite alternate}
+.mo .cl{animation:drift 46s linear infinite}.mo .cl+.cl{animation-duration:70s;animation-delay:-30s}
+@keyframes idle{0%,100%{transform:scale(1)}30%{transform:scale(1.05,.94)}65%{transform:translateY(-5%) scale(.97,1.05)}}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) scale(1.03,.98)}}
+@keyframes rage{0%,100%{transform:translateX(-2%) scale(1.09)}50%{transform:translateX(2%) scale(1.12)}}
+@keyframes flap{to{transform:scaleX(.68) rotate(-8deg)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes tw{to{opacity:.25}}
+@keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(560px)}}
+.sh{position:absolute;left:-8%;top:22%;width:58%!important;opacity:0;transition:opacity .2s;pointer-events:none;z-index:2}
+#hero .sh{left:auto;right:-12%}
+#foe[data-m=guard] .sh{opacity:.92}
+.orb{position:absolute;left:30%;bottom:32%;width:44px;height:44px;z-index:5;pointer-events:none}
 #panel{background:var(--paper);padding:14px 16px 16px;border-radius:26px 26px 0 0;margin-top:-22px;position:relative;z-index:4}
 #mid{height:38px}
 #say{min-height:44px;margin:0 0 10px;font-size:17px;text-align:center;display:flex;align-items:center;justify-content:center}
@@ -45,29 +62,32 @@ header small{display:block;font-size:14px;font-weight:500}
 #aim i+i{background:#46a35a}
 #aim b{position:absolute;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--ink)}
 #en{text-align:center;font-size:14px;line-height:28px}
-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
-nav button,.buy{background:#f3d9b8}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+nav button,.buy{background:#f3d9b8}nav button{padding:8px 4px;font-size:15px}
 #sheet{position:fixed;inset:0;background:var(--paper);z-index:9;overflow:auto;-webkit-overflow-scrolling:touch}
 #sheet[hidden]{display:none}
 #sheet>div{max-width:620px;margin:auto;padding:16px}
 #sheet h2{font-size:28px;font-weight:900;margin:0;line-height:1.1}
-.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top{margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .show{background:#f9a56c;border-radius:24px;margin:14px 0;padding:14px;text-align:center}
 .show svg{width:min(56vw,230px);overflow:visible}
 .st{display:grid;grid-template-columns:86px minmax(0,1fr) 34px;gap:10px;align-items:center;margin:9px 0}
 .st span{height:14px;border-radius:7px;background:#e3c9ae;overflow:hidden}.st i{display:block;height:100%}
-.st b{text-align:right}
+.st b{text-align:end}
 .li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:2px solid #f3d9b8}
 .li small{display:block;font-size:14px;font-weight:500}
 .li.p{grid-template-columns:72px minmax(0,1fr) auto}.li.p svg{width:72px;overflow:visible}
+.lg{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:54px;margin:0 0 8px;padding:8px 16px;background:#f3d9b8;text-align:start}.lg small{font-size:14px;font-weight:500;text-align:end}.sw{width:52px;height:30px;border-radius:15px;background:#b79c86;position:relative;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff}.tg.on .sw{background:var(--teal)}.tg.on .sw::after{left:25px}
+.lg.on:not(.tg){background:var(--teal);color:#fff}
 .go{background:var(--red);color:#fff}
 @media(max-height:620px){.f svg{max-height:26vh}#row{min-height:68px}}
-@media(prefers-reduced-motion:reduce){.hitR svg,.hitL svg{animation:none}.pop{animation-timing-function:steps(1)}}
+@media(prefers-reduced-motion:reduce){.pop{animation-timing-function:steps(1)}}
 </style></head><body>
 <div id="app">
 <div id="arena">
 <svg id="bg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f58a5b"/><stop offset="1" stop-color="#ffd08a"/></linearGradient></defs>
 <path fill="url(#sky)" d="M0 0h400v500H0z"/><circle cx="215" cy="265" r="72" fill="#fff0c2"/>
+<path class="cl" fill="#ffe3b5" opacity=".8" d="M20 120q-2-20 20-20 8-20 30-10 24-8 28 14 18 2 14 16z"/><path class="cl" fill="#ffe3b5" opacity=".6" d="M180 185q0-14 16-14 8-14 24-6 18-4 20 10 12 2 10 10z"/>
 <path fill="#e9855f" d="M-60 330q60-120 130-40t120-10 110 0 160-10v230H-60z"/>
 <path fill="#c65a55" d="M-60 370q90-80 170-20t160-20 200 20v160H-60z"/>
 <path fill="#8f3b4f" d="M20 400l8-70q-32 6-34-18 6-26 34-22 10-30 38-14 26 6 14 30-8 20-34 20l6 74zM350 400l6-90q-24 2-22-20 8-24 30-18 26-6 28 18 0 22-24 22l4 88z"/>
@@ -76,9 +96,28 @@ nav button,.buy{background:#f3d9b8}
 <div class="f" id="hero"></div><div class="f" id="foe"></div>
 </div>
 <div id="panel"><p id="say" aria-live="polite"></p><div id="mid"></div><div id="row"></div>
-<nav><button id="nHero">Прокачка</button><button id="nTeam">Герои</button></nav></div>
+<nav><button id="nHero"></button><button id="nTeam"></button><button id="nSet"></button></nav></div>
 </div>
 <div id="sheet" hidden><div id="sh"></div></div>
+<script>
+/* Order of words in every language: see K */
+const K='title floor boss coins str def mag lv cost energy hit blow charge guard aim tap perfect good weak up win lose next retry upgrade heroes settings close best tip hp hpD acc accD luck luckD max active choose ember emberD drop dropD moss mossD cloud cloudD baby tStr tDef tMag tAll language snd mus mot'.split(' ');
+const LANG={
+en:['English','USA, UK, Canada, Australia',`What Will You Become|Floor {}|Boss, floor {}|{} coins|Strike|Guard|Magic|lv {}|2 energy|Magic energy: {} of 4|The enemy is about to attack. Guard will block it.|A huge blow is coming! You need Guard.|The enemy is charging and wide open. Strike deals double!|The enemy raised a shield. Magic breaks through.|Stop the marker in the green zone!|Tap!|Perfect!|Good!|Missed the zone, weak hit.|{0} is now level {1}!|Victory! +{} coins|Your hero is worn out. Back to floor {}. You keep your skills and coins.|Next floor|Try again|Upgrade|Heroes|Settings|Close|best floor {}|Skills grow in battle: whatever you use most changes your hero’s body.|Health|+14 health, all heroes|Accuracy|Wider green zone, all heroes|Luck|+20% coins, all heroes|Max|Active|Choose|Ember|Hot and brave|Drop|Born for magic|Mossy|Tough as a stump|Cloudy|A tiny storm|Little one|Horned fighter|Living fortress|Winged mage|Master of all|Language|Sound|Music|Animation`],
+ru:['Русский','Россия, Казахстан, Беларусь',`Каким ты вырастешь|Этаж {}|Босс, этаж {}|{} монет|Удар|Защита|Магия|ур. {}|2 энергии|Энергия для магии: {} из 4|Враг замахнулся. Защита отразит удар.|Сейчас ударит со всей силы! Нужна защита.|Враг копит силу и открыт. Удар нанесёт вдвое больше!|Враг закрылся щитом. Его пробьёт магия.|Останови полоску в зелёной зоне!|Жми!|Идеально!|Хорошо!|Мимо зоны, вышло слабо.|{0}: теперь уровень {1}!|Победа! +{} монет|Герой устал. Возвращаемся на этаж {}, навыки и монеты остались.|Следующий этаж|Попробовать снова|Прокачка|Герои|Настройки|Закрыть|лучший этаж {}|Навыки растут прямо в бою: что чаще используете, то и меняет тело героя.|Здоровье|+14 к здоровью, для всех героев|Меткость|Шире зелёная зона, для всех героев|Удача|+20% монет, для всех героев|Максимум|В бою|Выбрать|Уголёк|Горячий и храбрый|Капля|Рождён для магии|Мшистик|Крепкий, как пень|Тучка|Маленькая гроза|Малыш|Рогатый боец|Живая крепость|Крылатый маг|Мастер всего|Язык|Звуки|Музыка|Анимация`],
+es:['Español','México, España, Argentina, Colombia',`En qué te convertirás|Piso {}|Jefe, piso {}|{} monedas|Golpe|Defensa|Magia|nv. {}|2 de energía|Energía mágica: {} de 4|El enemigo va a atacar. La defensa lo bloqueará.|¡Viene un golpe enorme! Necesitas defensa.|El enemigo se carga y está expuesto. ¡El golpe hace el doble!|El enemigo levantó un escudo. La magia lo atraviesa.|¡Detén la marca en la zona verde!|¡Toca!|¡Perfecto!|¡Bien!|Fuera de la zona, salió débil.|¡{0} sube al nivel {1}!|¡Victoria! +{} monedas|Tu héroe está agotado. Vuelves al piso {}. Conservas habilidades y monedas.|Siguiente piso|Reintentar|Mejorar|Héroes|Ajustes|Cerrar|mejor piso {}|Las habilidades crecen en combate: lo que más usas cambia el cuerpo de tu héroe.|Salud|+14 de salud, todos los héroes|Precisión|Zona verde más ancha, todos los héroes|Suerte|+20% de monedas, todos los héroes|Máximo|Activo|Elegir|Brasa|Ardiente y valiente|Gota|Nacida para la magia|Musgo|Duro como un tronco|Nubecita|Una pequeña tormenta|Pequeñín|Luchador cornudo|Fortaleza viviente|Mago alado|Maestro de todo|Idioma|Sonido|Música|Animación`],
+pt:['Português','Brasil, Portugal',`No que você vai virar|Andar {}|Chefe, andar {}|{} moedas|Golpe|Defesa|Magia|nv. {}|2 de energia|Energia mágica: {} de 4|O inimigo vai atacar. A defesa bloqueia.|Vem um golpe enorme! Você precisa de defesa.|O inimigo está carregando e exposto. O golpe causa o dobro!|O inimigo ergueu um escudo. A magia atravessa.|Pare o marcador na zona verde!|Toque!|Perfeito!|Bom!|Fora da zona, saiu fraco.|{0} agora está no nível {1}!|Vitória! +{} moedas|Seu herói cansou. De volta ao andar {}. Você mantém habilidades e moedas.|Próximo andar|Tentar de novo|Melhorar|Heróis|Opções|Fechar|melhor andar {}|As habilidades crescem na luta: o que você mais usa muda o corpo do herói.|Vida|+14 de vida, todos os heróis|Precisão|Zona verde maior, todos os heróis|Sorte|+20% de moedas, todos os heróis|Máximo|Ativo|Escolher|Brasa|Quente e corajoso|Gota|Nascida para a magia|Musgo|Firme como um tronco|Nuvenzinha|Uma pequena tempestade|Pequenino|Lutador chifrudo|Fortaleza viva|Mago alado|Mestre de tudo|Idioma|Sons|Música|Animação`],
+fr:['Français','France, Canada, Belgique',`Que vas-tu devenir|Étage {}|Boss, étage {}|{} pièces|Frappe|Défense|Magie|niv. {}|2 énergies|Énergie magique : {} sur 4|L’ennemi va attaquer. La défense le bloquera.|Un énorme coup arrive ! Il faut te défendre.|L’ennemi se charge, sans défense. La frappe fait le double !|L’ennemi lève un bouclier. La magie le traverse.|Arrête le repère dans la zone verte !|Touche !|Parfait !|Bien !|Hors zone, coup faible.|{0} passe au niveau {1} !|Victoire ! +{} pièces|Ton héros est épuisé. Retour à l’étage {}. Tu gardes compétences et pièces.|Étage suivant|Réessayer|Améliorer|Héros|Réglages|Fermer|meilleur étage {}|Les compétences grandissent au combat : ce que tu utilises le plus transforme ton héros.|Santé|+14 de santé, tous les héros|Précision|Zone verte plus large, tous les héros|Chance|+20 % de pièces, tous les héros|Maximum|Actif|Choisir|Braise|Ardent et courageux|Goutte|Née pour la magie|Moussu|Solide comme une souche|Nuage|Une petite tempête|Tout-petit|Guerrier cornu|Forteresse vivante|Mage ailé|Maître de tout|Langue|Sons|Musique|Animations`],
+de:['Deutsch','Deutschland, Österreich, Schweiz',`Was wird aus dir|Etage {}|Boss, Etage {}|{} Münzen|Schlag|Abwehr|Magie|Lv. {}|2 Energie|Magie-Energie: {} von 4|Der Gegner greift gleich an. Abwehr blockt ihn.|Ein gewaltiger Hieb kommt! Du brauchst Abwehr.|Der Gegner lädt auf und ist offen. Schlag trifft doppelt!|Der Gegner hebt den Schild. Magie durchbricht ihn.|Stoppe die Marke in der grünen Zone!|Tippen!|Perfekt!|Gut!|Zone verfehlt, schwacher Treffer.|{0} ist jetzt Level {1}!|Sieg! +{} Münzen|Dein Held ist erschöpft. Zurück zu Etage {}. Fähigkeiten und Münzen bleiben.|Nächste Etage|Nochmal|Ausbau|Helden|Optionen|Schließen|beste Etage {}|Fähigkeiten wachsen im Kampf: Was du oft nutzt, verändert den Körper deines Helden.|Leben|+14 Leben, alle Helden|Genauigkeit|Breitere grüne Zone, alle Helden|Glück|+20 % Münzen, alle Helden|Maximum|Aktiv|Wählen|Glut|Heiß und mutig|Tropfen|Für Magie geboren|Moosi|Zäh wie ein Baumstumpf|Wölkchen|Ein kleiner Sturm|Kleiner|Gehörnter Kämpfer|Lebende Festung|Geflügelter Magier|Meister von allem|Sprache|Töne|Musik|Animation`],
+tr:['Türkçe','Türkiye',`Neye Dönüşeceksin|Kat {}|Patron, kat {}|{} altın|Vuruş|Savunma|Büyü|sv. {}|2 enerji|Büyü enerjisi: {} / 4|Düşman saldırmak üzere. Savunma onu durdurur.|Çok güçlü bir darbe geliyor! Savunma gerek.|Düşman güç topluyor ve açıkta. Vuruş iki kat hasar verir!|Düşman kalkan kaldırdı. Büyü onu deler.|İşareti yeşil bölgede durdur!|Dokun!|Mükemmel!|İyi!|Bölge kaçtı, zayıf oldu.|{0} artık {1}. seviye!|Zafer! +{} altın|Kahramanın yoruldu. Kat {} seni bekliyor. Yeteneklerin ve altınların duruyor.|Sonraki kat|Tekrar dene|Geliştir|Kahramanlar|Ayarlar|Kapat|en iyi kat {}|Yetenekler savaşta gelişir: en çok kullandığın, kahramanının bedenini değiştirir.|Can|+14 can, tüm kahramanlar|İsabet|Daha geniş yeşil bölge, tüm kahramanlar|Şans|+%20 altın, tüm kahramanlar|En yüksek|Savaşta|Seç|Kor|Ateşli ve cesur|Damla|Büyü için doğdu|Yosun|Kütük gibi sağlam|Bulut|Küçük bir fırtına|Ufaklık|Boynuzlu savaşçı|Yaşayan kale|Kanatlı büyücü|Her şeyin ustası|Dil|Sesler|Müzik|Animasyon`],
+id:['Bahasa Indonesia','Indonesia',`Kamu Akan Jadi Apa|Lantai {}|Bos, lantai {}|{} koin|Pukul|Tahan|Sihir|lv {}|2 energi|Energi sihir: {} dari 4|Musuh akan menyerang. Tahan untuk menangkisnya.|Pukulan besar datang! Kamu harus bertahan.|Musuh mengumpulkan tenaga dan terbuka. Pukulan jadi dua kali lipat!|Musuh memakai perisai. Sihir bisa menembusnya.|Hentikan penanda di zona hijau!|Ketuk!|Sempurna!|Bagus!|Meleset dari zona, hasilnya lemah.|{0} sekarang level {1}!|Menang! +{} koin|Pahlawanmu lelah. Kembali ke lantai {}. Keahlian dan koin tetap ada.|Lantai berikutnya|Coba lagi|Tingkatkan|Pahlawan|Setelan|Tutup|lantai terbaik {}|Keahlian tumbuh saat bertarung: yang paling sering dipakai mengubah tubuh pahlawanmu.|Darah|+14 darah, semua pahlawan|Akurasi|Zona hijau lebih lebar, semua pahlawan|Hoki|+20% koin, semua pahlawan|Maksimal|Dipakai|Pilih|Bara|Panas dan berani|Tetes|Lahir untuk sihir|Lumut|Sekuat tunggul|Awan|Badai kecil|Si kecil|Petarung bertanduk|Benteng hidup|Penyihir bersayap|Ahli segalanya|Bahasa|Suara|Musik|Animasi`],
+hi:['हिन्दी','भारत',`तुम क्या बनोगे|मंज़िल {}|बॉस, मंज़िल {}|{} सिक्के|वार|बचाव|जादू|स्तर {}|2 ऊर्जा|जादू की ऊर्जा: 4 में से {}|दुश्मन हमला करने वाला है। बचाव उसे रोकेगा।|बहुत ज़ोरदार वार आ रहा है! बचाव करो।|दुश्मन ताकत जुटा रहा है और खुला है। वार दोगुना लगेगा!|दुश्मन ने ढाल उठा ली। जादू उसे भेद देगा।|निशान को हरे हिस्से में रोको!|दबाओ!|शानदार!|अच्छा!|निशाना चूका, असर कमज़ोर रहा।|{0} अब स्तर {1} पर!|जीत! +{} सिक्के|हीरो थक गया। वापस मंज़िल {} पर। हुनर और सिक्के बने रहेंगे।|अगली मंज़िल|फिर कोशिश करो|सुधार|हीरो|सेटिंग|बंद करो|सबसे ऊँची मंज़िल {}|हुनर लड़ाई में बढ़ते हैं: जो ज़्यादा इस्तेमाल करोगे, वही हीरो का शरीर बदलेगा।|सेहत|+14 सेहत, सभी हीरो|निशाना|चौड़ा हरा हिस्सा, सभी हीरो|किस्मत|+20% सिक्के, सभी हीरो|अधिकतम|मैदान में|चुनो|अंगारा|गरम और बहादुर|बूँद|जादू के लिए जन्मी|काई|ठूँठ जैसा मज़बूत|बादल|छोटा सा तूफ़ान|नन्हा|सींगों वाला योद्धा|ज़िंदा किला|पंखों वाला जादूगर|हर हुनर का उस्ताद|भाषा|आवाज़|संगीत|एनिमेशन`],
+ar:['العربية','السعودية، مصر، الإمارات',`ماذا ستصبح|الطابق {}|زعيم، الطابق {}|{} عملة|ضربة|دفاع|سحر|مستوى {}|2 طاقة|طاقة السحر: {} من 4|العدو على وشك الهجوم. الدفاع سيصدّه.|ضربة هائلة قادمة! تحتاج إلى الدفاع.|العدو يجمع قوته وهو مكشوف. الضربة مضاعفة!|العدو رفع درعه. السحر يخترقه.|أوقف المؤشر في المنطقة الخضراء!|اضغط!|ممتاز!|جيد!|خارج المنطقة، النتيجة ضعيفة.|{0} الآن في المستوى {1}!|انتصار! +{} عملة|تعب بطلك. نعود إلى الطابق {}. تبقى مهاراتك وعملاتك.|الطابق التالي|حاول مجددًا|تطوير|الأبطال|الإعدادات|إغلاق|أفضل طابق {}|تنمو المهارات في القتال: ما تستخدمه أكثر يغيّر جسد بطلك.|الصحة|+14 صحة، لكل الأبطال|الدقة|منطقة خضراء أوسع، لكل الأبطال|الحظ|+20% عملات، لكل الأبطال|الأقصى|في القتال|اختر|جمرة|حار وشجاع|قطرة|وُلدت للسحر|طحلوب|صلب كالجذع|غيمة|عاصفة صغيرة|الصغير|مقاتل ذو قرون|حصن حي|ساحر مجنّح|سيد كل المهارات|اللغة|الأصوات|الموسيقى|الحركة`],
+ja:['日本語','日本',`きみは何になる|{}階|ボス {}階|{}コイン|攻撃|防御|魔法|Lv {}|エネルギー2|魔法エネルギー：{}／4|敵が攻撃してくる。防御で防げる。|強烈な一撃が来る！防御しよう。|敵は力をためていて隙だらけ。攻撃が2倍！|敵が盾を構えた。魔法なら貫ける。|緑のゾーンで止めよう！|タップ！|完璧！|いいね！|ゾーンを外した。効果は弱め。|{0}がレベル{1}になった！|勝利！+{}コイン|ヒーローは疲れてしまった。{}階に戻るよ。スキルとコインはそのまま。|次の階へ|もう一度|強化|ヒーロー|設定|閉じる|最高{}階|スキルは戦いの中で育つ。よく使うものがヒーローの体を変えていく。|体力|体力+14、全ヒーロー|命中|緑のゾーンが広がる、全ヒーロー|幸運|コイン+20%、全ヒーロー|最大|出撃中|選ぶ|ヒダネ|熱くて勇敢|シズク|魔法のために生まれた|コケまる|切り株みたいに頑丈|モクモ|小さな嵐|ちびっこ|角の戦士|生きた要塞|翼の魔法使い|すべての達人|言語|効果音|音楽|アニメーション`],
+ko:['한국어','대한민국',`넌 무엇이 될까|{}층|보스 {}층|{}코인|공격|방어|마법|Lv {}|에너지 2|마법 에너지: {} / 4|적이 공격하려 해요. 방어로 막을 수 있어요.|엄청난 일격이 와요! 방어하세요.|적이 힘을 모으느라 빈틈투성이예요. 공격이 두 배!|적이 방패를 들었어요. 마법으로 뚫을 수 있어요.|초록 구역에서 멈추세요!|탭!|완벽해요!|좋아요!|구역을 벗어나 약해졌어요.|{0} 레벨 {1} 달성!|승리! +{}코인|영웅이 지쳤어요. {}층으로 돌아가요. 기술과 코인은 그대로예요.|다음 층|다시 도전|강화|영웅|설정|닫기|최고 {}층|기술은 전투에서 자라요. 자주 쓰는 기술이 영웅의 몸을 바꿔요.|체력|체력 +14, 모든 영웅|명중|초록 구역 확대, 모든 영웅|행운|코인 +20%, 모든 영웅|최대|출전 중|선택|불씨|뜨겁고 용감해요|물방울|마법을 위해 태어났어요|이끼|그루터기처럼 튼튼해요|구름|작은 폭풍|꼬마|뿔 달린 전사|살아있는 요새|날개 달린 마법사|모든 것의 달인|언어|효과음|음악|애니메이션`],
+zh:['简体中文','中国、新加坡',`你会变成什么|第{}层|首领 第{}层|{} 金币|攻击|防御|魔法|{}级|2点能量|魔法能量：{}／4|敌人准备进攻。防御可以挡住。|猛烈一击要来了！快防御。|敌人正在蓄力，毫无防备。攻击伤害翻倍！|敌人举起了盾牌。魔法可以穿透。|让指针停在绿色区域！|点击！|完美！|不错！|没停在区域内，效果较弱。|{0}升到{1}级！|胜利！+{} 金币|英雄累了，回到第{}层。技能和金币都会保留。|下一层|再试一次|强化|英雄|设置|关闭|最高第{}层|技能在战斗中成长：用得最多的会改变英雄的身体。|生命|生命+14，全部英雄|精准|绿色区域更宽，全部英雄|幸运|金币+20%，全部英雄|已满级|出战中|选择|小火苗|热情又勇敢|小水滴|为魔法而生|小苔|像树桩一样结实|小云朵|迷你风暴|小不点|长角斗士|活体堡垒|飞翼法师|全能大师|语言|音效|音乐|动画`]};
+for(const k in LANG){const w=LANG[k][2].split('|');LANG[k][2]=Object.fromEntries(K.map((n,i)=>[n,w[i]]));LANG[k].n=w.length}
+</script>
 <script>
 /*LOGIC*/
 const need=l=>5+2*l;
@@ -100,82 +139,126 @@ const checkpoint=f=>f-(f-1)%5;
 /*END*/
 {
 const $=i=>document.getElementById(i),KEY='evolver1';
-const C={ember:{n:'Уголёк',c:'#f04e30',d:'#b72d25',l:'#ffb05c',cost:0,s:[1,0,0],t:'Горячий и храбрый'},
-drop:{n:'Капля',c:'#219aa8',d:'#12697c',l:'#9be3da',cost:150,s:[0,1,2],t:'Рождён для магии'},
-moss:{n:'Мшистик',c:'#6d9b3c',d:'#44702c',l:'#cfe07a',cost:400,s:[1,4,0],t:'Крепкий, как пень'},
-cloud:{n:'Тучка',c:'#c9b7c9',d:'#8d7690',l:'#fff',cost:900,s:[3,1,4],t:'Маленькая гроза'}};
-const N={str:'Удар',def:'Защита',mag:'Магия'},COL={str:'#cf3522',def:'#0f7c80',mag:'#b8327a'};
-const UP={hp:['Здоровье','+14 к здоровью',30],acc:['Меткость','Шире зелёная зона',50],luck:['Удача','+20% монет',40]};
+const C={ember:{c:'#f04e30',d:'#b72d25',l:'#ffb05c',cost:0,s:[1,0,0]},
+drop:{c:'#219aa8',d:'#12697c',l:'#9be3da',cost:150,s:[0,1,2]},
+moss:{c:'#6d9b3c',d:'#44702c',l:'#cfe07a',cost:400,s:[1,4,0]},
+cloud:{c:'#c9b7c9',d:'#8d7690',l:'#fff',cost:900,s:[3,1,4]}};
+const T=(k,...a)=>(LANG[S.lang]||LANG.en)[2][k].replace(/\{(\d?)\}/g,(_,i)=>a[+i||0]);
+const N=['str','def','mag'],COL={str:'#cf3522',def:'#0f7c80',mag:'#b8327a'};
+const UP={hp:30,acc:50,luck:40};
 const IC={str:'M5 27 20 12l-3-3L27 3l2 2-6 10-3-3L7 29zM4 20l8 8',def:'M16 2l12 4v9q0 10-12 15Q4 25 4 15V6z',mag:'M16 1l4 11 11 4-11 4-4 11-4-11-11-4 11-4z'};
 const fresh=k=>{const[a,b,c]=C[k].s;return{str:a,def:b,mag:c,x:{str:0,def:0,mag:0},floor:1,best:1}};
-let S={coins:0,cur:'ember',up:{hp:0,acc:0,luck:0},h:{ember:fresh('ember')}};
-let B,phase='',act='',pos=0,t0=0,armed=0;
+let S={lang:'en',snd:true,mus:true,coins:0,cur:'ember',up:{hp:0,acc:0,luck:0},h:{ember:fresh('ember')}};
+let B,last,phase='',act='',pos=0,t0=0,armed=0;
 const H=()=>S.h[S.cur];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const tier=l=>l<2?0:l<5?1:l<9?2:l<14?3:4;
 
 function heroSvg(k,h){const c=C[k],s=tier(h.str),d=tier(h.def),m=tier(h.mag);let o='<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="190" rx="62" ry="8" fill="#3a1d2b" opacity=".35"/>';
- if(m){const w=26+m*13;for(const f of[1,-1])o+=`<g transform="translate(100 105) scale(${f*.72} .85)"><path fill="${c.l}" stroke="${c.d}" stroke-width="4" stroke-linejoin="round" d="M40 10q${w*.5} ${-w*1.5} ${w+12} ${-w*1.2}q-2 ${w*.6} -12 ${w*.8}q4 ${w*.4} -14 ${w*.7}q-10 ${w*.4} ${-w*.8} 10z"/></g>`}
+ if(m){const w=26+m*13;for(const f of[1,-1])o+=`<g transform="translate(100 105) scale(${f*.72} .85)"><path class="wing" fill="${c.l}" stroke="${c.d}" stroke-width="4" stroke-linejoin="round" d="M40 10q${w*.5} ${-w*1.5} ${w+12} ${-w*1.2}q-2 ${w*.6} -12 ${w*.8}q4 ${w*.4} -14 ${w*.7}q-10 ${w*.4} ${-w*.8} 10z"/></g>`}
  if(d>1)for(let i=0;i<2*d+1;i++){const a=Math.PI*(1.12+.76*i/(2*d));o+=`<circle cx="${100+58*Math.cos(a)}" cy="${118+62*Math.sin(a)}" r="${9+d*2}" fill="#5b4a57"/>`}
  for(let i=0;i<s;i++){const x=22+i*15,z=20+s*7-i*6;for(const f of[1,-1])o+=`<path transform="translate(100 74) scale(${f} 1)" fill="#fff3df" stroke="#3a1d2b" stroke-width="3" stroke-linejoin="round" d="M${x-9} ${i*7}q0 ${-z} ${14+i*4} ${-z-8}q-2 ${z*.7} 6 ${z+12}z"/>`}
  o+=`<path fill="${c.d}" d="M62 170h26v18H58q-4-10 4-18zM138 170h-26v18h30q4-10-4-18z"/>`;
  o+={ember:`<path fill="${c.c}" d="M100 34q12 22 32 32 28 20 28 58 0 56-60 56t-60-56q0-34 24-54 2 12 10 14 2-32 26-50z"/>`,drop:`<path fill="${c.c}" d="M100 30q58 58 58 96 0 54-58 54t-58-54q0-38 58-96z"/>`,moss:`<path fill="${c.c}" d="M44 90q-2-20 16-22 6-20 26-12 14-16 30 0 22-8 26 12 18 4 14 24 8 88-56 88t-56-90z"/>`,cloud:`<path fill="${c.c}" d="M62 176q-34-4-28-38-12-34 22-42 8-38 48-32 32-4 40 30 32 8 24 42 6 36-30 40z"/>`}[k];
  o+=`<path fill="${c.d}" opacity=".45" d="M150 96q22 80-50 84-24 0-38-10 74 10 88-74z"/><ellipse cx="98" cy="152" rx="30" ry="22" fill="${c.l}"/>`;
  if(d)o+=`<path fill="#5b4a57" stroke="#3a1d2b" stroke-width="3" d="M68 ${152-d*2}q32 14 64 0l-6 26q-26 12-52 0z"/><path stroke="#a693a0" stroke-width="4" stroke-linecap="round" d="M78 ${161-d*2}q14 5 26 5" fill="none"/>`;
- o+='<ellipse cx="82" cy="112" rx="13" ry="16" fill="#fff"/><ellipse cx="120" cy="112" rx="13" ry="16" fill="#fff"/><circle cx="86" cy="114" r="7" fill="#3a1d2b"/><circle cx="124" cy="114" r="7" fill="#3a1d2b"/><circle cx="88" cy="111" r="2.5" fill="#fff"/><circle cx="126" cy="111" r="2.5" fill="#fff"/>';
+ o+='<g class="eyes"><ellipse cx="82" cy="112" rx="13" ry="16" fill="#fff"/><ellipse cx="120" cy="112" rx="13" ry="16" fill="#fff"/><circle cx="86" cy="114" r="7" fill="#3a1d2b"/><circle cx="124" cy="114" r="7" fill="#3a1d2b"/><circle cx="88" cy="111" r="2.5" fill="#fff"/><circle cx="126" cy="111" r="2.5" fill="#fff"/></g>';
  if(s>1)o+='<path stroke="#3a1d2b" stroke-width="5" stroke-linecap="round" d="M68 94l24 7M134 94l-24 7"/>';
  o+=`<path fill="#3a1d2b" d="M88 134q14 6 28 0-3 14-14 14t-14-14z"/>`+(s?'<path fill="#fff" d="M92 135l4 8 4-7zM104 136l4 7 4-8z"/>':'');
- if(m>1)for(let i=0;i<m;i++)o+=`<path fill="#ffc23d" transform="translate(${30+i*140/(m-1||1)} ${i%2?34:48}) scale(.6)" d="${IC.mag}"/>`;
+ if(m>1)for(let i=0;i<m;i++)o+=`<path class="star" fill="#ffc23d" transform="translate(${30+i*140/(m-1||1)} ${i%2?34:48}) scale(.6)" d="${IC.mag}"/>`;
  return o+'</svg>'}
 
 function foeSvg(e){const f=e.f,p=[['#7b3f8c','#4f2463'],['#3e6f8e','#254862'],['#a8623a','#6f3a22'],['#4f7a52','#2f5036'],['#9c2f48','#651a32']][(f-1)%5],eyes=1+f%3,b=e.boss?1:.82,v=f%4;
  let o=`<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="190" rx="64" ry="8" fill="#3a1d2b" opacity=".35"/><g transform="translate(${100-100*b} ${190-190*b}) scale(${b})">`;
  o+=['<path d="M40 180Q30 60 100 50t60 130l-20-14-20 14-20-14-20 14-20-14z"/>','<path d="M34 182l10-100 20 14 14-46 24 34 26-36 12 48 22-12 6 98z"/>','<path d="M30 184q-10-60 26-76-4-60 46-60t44 62q36 16 24 74z"/>','<path d="M100 40l24 30 40 4-10 38 18 34-32 14-16 26H76l-16-26-32-14 18-34-10-38 40-4z"/>'][v].replace('<path',`<path fill="${p[0]}"`);
  o+=`<path fill="${p[1]}" opacity=".5" d="M136 86q26 60 6 88-34 8-60 0 54-10 54-88z"/>`;
- for(let i=0;i<eyes;i++){const x=100+(i-(eyes-1)/2)*30,r=eyes===1?20:13;o+=`<circle cx="${x}" cy="108" r="${r}" fill="#fff3df"/><circle cx="${x-r*.3}" cy="110" r="${r*.5}" fill="#3a1d2b"/>`}
- o+='<path fill="#3a1d2b" d="M66 136h68q-6 26-34 26t-34-26z"/><path fill="#fff3df" d="M72 136l7 12 7-12zM93 136l7 12 7-12zM114 136l7 12 7-12z"/>';
+ o+='<g class="eyes">';for(let i=0;i<eyes;i++){const x=100+(i-(eyes-1)/2)*30,r=eyes===1?20:13;o+=`<circle cx="${x}" cy="108" r="${r}" fill="#fff3df"/><circle cx="${x-r*.3}" cy="110" r="${r*.5}" fill="#3a1d2b"/>`}
+ o+='</g><path fill="#3a1d2b" d="M66 136h68q-6 26-34 26t-34-26z"/><path fill="#fff3df" d="M72 136l7 12 7-12zM93 136l7 12 7-12zM114 136l7 12 7-12z"/>';
  if(e.boss)o+='<path fill="#ffc23d" stroke="#3a1d2b" stroke-width="3" stroke-linejoin="round" d="M62 48l-6-40 26 18L100 0l18 26 26-18-6 40z"/>';
  return o+'</g></svg>'}
 
-const title=h=>{const a=[['str','Рогатый боец'],['def','Живая крепость'],['mag','Крылатый маг']].sort((x,y)=>h[y[0]]-h[x[0]]);return h[a[0][0]]<2?'Малыш':h[a[0][0]]===h[a[2][0]]?'Мастер всего':a[0][1]};
+const title=h=>{const a=[['str','tStr'],['def','tDef'],['mag','tMag']].sort((x,y)=>h[y[0]]-h[x[0]]);return h[a[0][0]]<2?T('baby'):h[a[0][0]]===h[a[2][0]]?T('tAll'):T(a[0][1])};
 const bar=(v,m)=>`<div class="bar"><i style="width:${Math.max(0,v/m*100)}%"></i><b>${Math.max(0,v)} / ${m}</b></div>`;
-const TX={hit:'Враг замахнулся. Защита отразит удар.',blow:'Сейчас ударит со всей силы! Нужна защита.',charge:'Враг копит силу и открыт. Удар нанесёт вдвое больше!',guard:'Враг закрылся щитом. Его пробьёт магия.'};
-function draw(){const h=H();$('floor').textContent=(B.e.boss?'Босс, этаж ':'Этаж ')+h.floor;$('who').textContent=C[S.cur].n+', '+title(h).toLowerCase();$('coins').textContent=S.coins+' монет';
- $('hero').innerHTML=heroSvg(S.cur,h)+bar(B.hp,B.max);$('foe').innerHTML=foeSvg(B.e)+bar(B.e.hp,B.e.max)}
+function draw(){const h=H();$('floor').textContent=T(B.e.boss?'boss':'floor',h.floor);$('who').textContent=T(S.cur)+' · '+title(h);$('coins').textContent=T('coins',S.coins);
+ body('hero',heroSvg(S.cur,h));body('foe',foeSvg(B.e));meter('hero',B.hp,B.max);meter('foe',B.e.hp,B.e.max)}
+const SH='<svg class="sh" viewBox="0 0 32 32" aria-hidden="true"><path fill="#9be3da" stroke="#0f7c80" stroke-width="2" d="'+IC.def+'"/></svg>',seen={};
+function body(id,svg){if(seen[id]===svg)return;seen[id]=svg;const f=$(id);if(!f.firstChild)f.innerHTML='<div class="sp"></div>'+bar(1,1);f.firstChild.innerHTML=svg+SH}
+function meter(id,v,m){const b=$(id).querySelector('.bar');b.firstChild.style.width=Math.max(0,v/m*100)+'%';b.lastChild.textContent=Math.max(0,v)+' / '+m}
+const moving=()=>S.mot??!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const sp=id=>$(id).firstChild;
+function mv(id,frames,ms,o){if(moving())return sp(id).animate(frames,{duration:ms,easing:'ease-in-out',...o})}
+const lunge=(id,x)=>mv(id,[{transform:'none'},{transform:`translateX(${-x*.15}%) rotate(${-x*.07}deg)`,offset:.3},{transform:`translate(${x}%,-14%) rotate(${x*.12}deg)`,offset:.55},{transform:'none'}],480);
+const hurt=(id,x)=>mv(id,[{transform:'none',filter:'none'},{transform:`translateX(${x}%) rotate(${x*.6}deg)`,filter:'brightness(1.7)'},{transform:`translateX(${-x*.4}%)`,filter:'none'},{transform:'none'}],360);
+const shield=id=>{const e=$(id).querySelector('.sh');e.animate([{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'scale(1.15)',offset:.3},{opacity:1,transform:'scale(1)',offset:.7},{opacity:0}],{duration:650})};
+function orb(){const e=document.createElement('div');e.className='orb';e.innerHTML='<svg viewBox="0 0 32 32"><path fill="#fff" stroke="#b8327a" stroke-width="2" d="'+IC.mag+'"/></svg>';$('arena').append(e);const w=$('arena').clientWidth*.42;const a=e.animate([{transform:'scale(.3)'},{transform:`translate(${w*.4}px,-46px) scale(1.3) rotate(180deg)`},{transform:`translate(${w}px,0) scale(1) rotate(360deg)`}],{duration:260});a.onfinish=()=>e.remove()}
+
+/* Sound: everything is synthesised, no audio files */
+let A,mg,sg,noise,step=0,nextT=0;
+function wake(){if(!S.snd&&!S.mus)return;try{if(!A){A=new(window.AudioContext||window.webkitAudioContext)();mg=A.createGain();sg=A.createGain();mg.connect(A.destination);sg.connect(A.destination);noise=A.createBuffer(1,A.sampleRate*.4,A.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;vol();setInterval(music,60)}
+ if(A.state!=='running'&&!document.hidden)A.resume().catch(()=>{})}catch(e){}}
+function vol(){if(A){mg.gain.value=S.mus?.5:0;sg.gain.value=S.snd?.8:0}}
+function tone(o,t,f,len,v,type,to){const x=A.createOscillator(),g=A.createGain();x.type=type||'triangle';x.frequency.setValueAtTime(f,t);if(to)x.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0008,t+len);x.connect(g).connect(o);x.start(t);x.stop(t+len+.03)}
+function hiss(o,t,len,v,fr){const x=A.createBufferSource(),g=A.createGain(),q=A.createBiquadFilter();x.buffer=noise;q.type='bandpass';q.frequency.value=fr;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);x.connect(q).connect(g).connect(o);x.start(t);x.stop(t+len)}
+const hz=n=>440*Math.pow(2,(n-69)/12);
+const FX={tap:t=>tone(sg,t,620,.07,.2,'square',820),str:t=>{hiss(sg,t,.16,.8,900);tone(sg,t,190,.2,.6,'triangle',55)},mag:t=>{[76,83,88].forEach((n,i)=>tone(sg,t+i*.05,hz(n),.3,.25,'sine',hz(n+5)))},def:t=>{tone(sg,t,520,.25,.3,'square',390);tone(sg,t,1310,.35,.2,'sine')},ouch:t=>{tone(sg,t,240,.25,.4,'sawtooth',90);hiss(sg,t,.12,.5,400)},heal:t=>[72,76,79].forEach((n,i)=>tone(sg,t+i*.07,hz(n),.25,.25,'sine')),perfect:t=>[84,91].forEach((n,i)=>tone(sg,t+i*.06,hz(n),.2,.22)),up:t=>[67,72,76,79,84].forEach((n,i)=>tone(sg,t+i*.08,hz(n),.3,.3)),win:t=>[72,72,76,79,84].forEach((n,i)=>tone(sg,t+i*.1,hz(n),.28,.3,'square')),lose:t=>[64,62,59,52].forEach((n,i)=>tone(sg,t+i*.17,hz(n),.35,.35))};
+const fx=k=>{if(A&&S.snd&&A.state==='running')FX[k](A.currentTime+.01)};
+const CH=[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],CB=[[52,55,59],[48,52,55],[57,60,64],[47,51,54]],MEL=[76,0,79,76,0,74,72,0,69,0,72,74,0,72,0,0,77,0,76,72,0,69,72,0,74,0,76,74,0,71,67,0];
+function music(){if(A.state!=='running'||!S.mus)return;const boss=B&&B.e.boss,d=60/(boss?138:108)/4;if(nextT<A.currentTime)nextT=A.currentTime+.05;
+ while(nextT<A.currentTime+.25){const t=nextT,i=step%16,c=(boss?CB:CH)[(step>>4)%4];
+  if(i%4===0)tone(mg,t,hz(c[0]-12-(boss&&i%8?-7:0)),d*3.4,.5);
+  if(i%2===0)tone(mg,t,hz(c[(i/2)%3]+12),d*2.2,.13,'square');
+  if(i%8===0||boss&&i%4===0)tone(mg,t,130,.14,.6,'sine',45);if(i%8===4)hiss(mg,t,.12,.3,1800);if(i%2)hiss(mg,t,.03,.1,7000);
+  const n=MEL[(step>>1)%32];if(!boss&&(step>>6)%2&&i%2===0&&n)tone(mg,t,hz(n),d*2.6,.2);
+  step++;nextT+=d}}
+for(const e of['click','touchend','keydown'])addEventListener(e,wake,true);
+document.addEventListener('visibilitychange',()=>{if(A)document.hidden?A.suspend():wake()});
+function prefs(){document.body.classList.toggle('mo',moving());vol()}
 const icon=k=>`<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round" d="${IC[k]}"/></svg>`;
-function choose(){phase='choose';$('say').textContent=TX[B.move];$('mid').innerHTML=`<div id="en">Энергия для магии: ${B.en} из 4</div>`;
- $('row').innerHTML=['str','def','mag'].map(k=>`<button class="${k}" id="a-${k}" ${k==='mag'&&B.en<2?'disabled':''}>${icon(k)}${N[k]}<small>${k==='mag'?'2 энергии':'ур. '+H()[k]}</small></button>`).join('');
- for(const k in N)$('a-'+k).onclick=()=>aim(k)}
+function choose(){phase='choose';$('foe').dataset.m=B.move;$('say').textContent=T(B.move);$('mid').innerHTML=`<div id="en">${T('energy',B.en)}</div>`;
+ $('row').innerHTML=['str','def','mag'].map(k=>`<button class="${k}" id="a-${k}" ${k==='mag'&&B.en<2?'disabled':''}>${icon(k)}${T(k)}<small>${k==='mag'?T('cost'):T('lv',H()[k])}</small></button>`).join('');
+ for(const k of N)$('a-'+k).onclick=()=>aim(k)}
 const zone=()=>12+2*S.up.acc;
-function aim(k){if(phase!=='choose'||(k==='mag'&&B.en<2))return;act=k;phase='aim';t0=performance.now();armed=t0+180;$('say').textContent='Останови полоску в зелёной зоне!';
+function aim(k){if(phase!=='choose'||(k==='mag'&&B.en<2))return;act=k;fx('tap');phase='aim';t0=performance.now();armed=t0+180;$('say').textContent=T('aim');
  $('mid').innerHTML=`<div id="aim"><i style="width:${zone()*3}%"></i><i style="width:${zone()}%"></i><b id="mk"></b></div>`;
- $('row').innerHTML='<button class="wide" id="tap">Жми!</button>';$('tap').onpointerdown=stop;$('tap').onclick=stop;requestAnimationFrame(tick)}
+ $('row').innerHTML='<button class="wide" id="tap">'+T('tap')+'</button>';$('tap').onpointerdown=stop;$('tap').onclick=stop;requestAnimationFrame(tick)}
 function tick(t){if(phase!=='aim')return;const p=Math.max(0,t-t0)/Math.max(650,1050-H().floor*10)%2;pos=(p<1?p:2-p)*100;$('mk').style.left=pos+'%';requestAnimationFrame(tick)}
 function pop(id,t){const e=document.createElement('div');e.className='pop';e.textContent=t;$(id).append(e);setTimeout(()=>e.remove(),900)}
 function stop(){if(phase!=='aim'||performance.now()<armed)return;phase='anim';const d=Math.abs(pos-50),q=d<=zone()/2?1.5:d<=zone()*1.5?1:.6,h=H(),r=resolve(h,B.e,B.move,act,q);
  B.e.hp-=r.dmg;B.hp=Math.min(B.max,B.hp+r.heal)-r.inc;B.en=Math.min(4,act==='mag'?B.en-2:B.en+1);
  const up=gain(h,act,q);if(up){const m=maxHp(h,S.up);if(B.hp>0)B.hp+=m-B.max;B.max=m}
- draw();if(r.dmg){$('hero').classList.add('hitR');pop('foe','−'+r.dmg)}if(r.heal)pop('hero','+'+r.heal);if(r.inc){$('foe').classList.add('hitL');setTimeout(()=>pop('hero','−'+r.inc),200)}
- $('say').textContent=(q>1?'Идеально!':q===1?'Хорошо!':'Мимо зоны, вышло слабо.')+(up?` ${N[act]} теперь ${h[act]} уровня!`:'');save();
- setTimeout(()=>{$('hero').classList.remove('hitR');$('foe').classList.remove('hitL');if(B.e.hp<=0)end(true);else if(B.hp<=0)end(false);else{B.move=nextMove(B.move,Math.random());choose()}},up?1300:850)}
-function end(w){phase='over';const h=H();let m;if(w){const g=prize(h.floor,S.up.luck);S.coins+=g;h.floor++;h.best=Math.max(h.best,h.floor);m=`Победа! +${g} монет`}else{h.floor=checkpoint(h.floor);m=`Герой устал. Возвращаемся на этаж ${h.floor}, навыки и монеты остались.`}
- save();$('coins').textContent=S.coins+' монет';$('say').textContent=m;$('mid').innerHTML='';$('row').innerHTML=`<button class="wide" id="next">${w?'Следующий этаж':'Попробовать снова'}</button>`;$('next').onclick=begin}
-function begin(){const h=H(),m=maxHp(h,S.up);B={e:mkFoe(h.floor),hp:m,max:m,en:2,move:nextMove('',Math.random())};draw();choose()}
+ save();
+ $('say').textContent=T(q>1?'perfect':q===1?'good':'weak')+(up?' '+T('up',T(act),h[act]):'');if(q>1)fx('perfect');
+ const hits=B.move==='hit'||B.move==='blow',at=(ms,f)=>setTimeout(f,ms);
+ const heroGo=t=>{at(t,()=>act==='mag'&&moving()?orb():lunge('hero',75));at(t+260,()=>{fx(act==='mag'?'mag':'str');pop('foe','−'+r.dmg);meter('foe',B.e.hp,B.e.max);hurt('foe',14)})};
+ const foeGo=t=>{at(t,()=>{lunge('foe',-75);if(act==='def')shield('hero')});at(t+260,()=>{fx(act==='def'?'def':'ouch');if(r.inc){pop('hero','−'+r.inc);if(act!=='def')hurt('hero',-14)}meter('hero',B.hp,B.max)})};
+ let T1=700;
+ if(act==='def'){if(hits){foeGo(0);heroGo(520);T1=1150}else{fx('heal');shield('hero');pop('hero','+'+r.heal);meter('hero',B.hp,B.max)}}
+ else{heroGo(0);if(hits&&B.e.hp>0){foeGo(560);T1=1200}}
+ if(up){at(T1,()=>{fx('up');draw();mv('hero',[{transform:'none'},{transform:'scale(1.3)',filter:'brightness(1.6)'},{transform:'none'}],600)});T1+=800}
+ at(T1,()=>{if(B.e.hp<=0)end(true);else if(B.hp<=0)end(false);else{B.move=nextMove(B.move,Math.random());choose()}})}
+function end(w){phase='over';fx(w?'win':'lose');$('foe').dataset.m='';if(w){mv('foe',[{transform:'none',opacity:1},{transform:'translate(30%,-40%) rotate(200deg) scale(.6)',opacity:1},{transform:'translate(60%,60%) rotate(420deg) scale(.1)',opacity:0}],700,{fill:'forwards'});mv('hero',[{transform:'none'},{transform:'translateY(-22%) rotate(-6deg)'},{transform:'none'},{transform:'translateY(-22%) rotate(6deg)'},{transform:'none'}],900)}else mv('hero',[{transform:'none'},{transform:'translateY(6%) rotate(-80deg)',opacity:.6}],600,{fill:'forwards'});const h=H();let m;if(w){const g=prize(h.floor,S.up.luck);S.coins+=g;h.floor++;h.best=Math.max(h.best,h.floor);m=['win',g]}else{h.floor=checkpoint(h.floor);m=['lose',h.floor]}
+ save();last=m;over()}
+function over(){$('coins').textContent=T('coins',S.coins);$('say').textContent=T(...last);$('mid').innerHTML='';$('row').innerHTML=`<button class="wide" id="next">${T(last[0]==='win'?'next':'retry')}</button>`;$('next').onclick=begin}
+function begin(){const h=H(),m=maxHp(h,S.up);B={e:mkFoe(h.floor),hp:m,max:m,en:2,move:nextMove('',Math.random())};for(const i of['hero','foe'])if($(i).firstChild)sp(i).getAnimations().forEach(a=>a.cancel());draw();mv('foe',[{transform:'translateX(120%)'},{transform:'none'}],420);;choose()}
 
-const price=k=>Math.round(UP[k][2]*Math.pow(1.45,S.up[k]));
+const price=k=>Math.round(UP[k]*Math.pow(1.45,S.up[k]));
 function sheet(v){const busy=phase==='aim'||phase==='anim';if(busy)return;const h=H();$('sheet').hidden=false;
- let o=`<div class="top"><h2>${v==='hero'?C[S.cur].n:'Герои'}</h2><button class="buy" id="x">Закрыть</button></div><p><b>${S.coins} монет</b></p>`;
- if(v==='hero'){o+=`<div class="show">${heroSvg(S.cur,h)}<div><b>${title(h)}</b>, лучший этаж ${h.best}</div></div><p>Навыки растут прямо в бою: что чаще используете, то и меняет тело героя.</p>`+
-  ['str','def','mag'].map(k=>`<div class="st">${N[k]}<span><i style="width:${h.x[k]/need(h[k])*100}%;background:${COL[k]}"></i></span><b>${h[k]}</b></div>`).join('')+
-  Object.keys(UP).map(k=>{const mx=k==='acc'&&S.up.acc>=6;return`<div class="li"><div><b>${UP[k][0]}, ур. ${S.up[k]}</b><small>${UP[k][1]}, для всех героев</small></div><button class="go" data-u="${k}" ${mx||S.coins<price(k)?'disabled':''}>${mx?'Максимум':price(k)+' монет'}</button></div>`}).join('')}
- else o+=Object.keys(C).map(k=>{const own=S.h[k];return`<div class="li p">${heroSvg(k,own||fresh(k))}<div><b>${C[k].n}</b><small>${C[k].t}${own?', этаж '+own.floor:''}</small></div><button class="go" data-h="${k}" ${k===S.cur||(!own&&S.coins<C[k].cost)?'disabled':''}>${k===S.cur?'В бою':own?'Выбрать':C[k].cost+' монет'}</button></div>`}).join('');
+ let o=`<div class="top"><h2>${v==='hero'?T(S.cur):T(v==='set'?'settings':'heroes')}</h2><button class="buy" id="x">${T('close')}</button></div>`;if(v!=='set')o+=`<p><b>${T('coins',S.coins)}</b></p>`;
+ if(v==='hero'){o+=`<div class="show">${heroSvg(S.cur,h)}<div><b>${title(h)}</b> · ${T('best',h.best)}</div></div><p>${T('tip')}</p>`+
+  ['str','def','mag'].map(k=>`<div class="st">${T(k)}<span><i style="width:${h.x[k]/need(h[k])*100}%;background:${COL[k]}"></i></span><b>${h[k]}</b></div>`).join('')+
+  Object.keys(UP).map(k=>{const mx=k==='acc'&&S.up.acc>=6;return`<div class="li"><div><b>${T(k)} · ${T('lv',S.up[k])}</b><small>${T(k+'D')}</small></div><button class="go" data-u="${k}" ${mx||S.coins<price(k)?'disabled':''}>${mx?T('max'):T('coins',price(k))}</button></div>`}).join('')}
+ else if(v==='set')o+=['snd','mus','mot'].map(k=>{const on=k==='mot'?moving():S[k];return`<button class="lg tg${on?' on':''}" data-g="${k}" aria-pressed="${on}"><b>${T(k)}</b><i class="sw"></i></button>`}).join('')+`<p><b>${T('language')}</b></p>`+Object.keys(LANG).map(k=>`<button class="lg${k===S.lang?' on':''}" data-l="${k}" lang="${k}" aria-pressed="${k===S.lang}"><b>${LANG[k][0]}</b><small>${LANG[k][1]}</small></button>`).join('');
+ else o+=Object.keys(C).map(k=>{const own=S.h[k];return`<div class="li p">${heroSvg(k,own||fresh(k))}<div><b>${T(k)}</b><small>${T(k+'D')}${own?' · '+T('floor',own.floor):''}</small></div><button class="go" data-h="${k}" ${k===S.cur||(!own&&S.coins<C[k].cost)?'disabled':''}>${k===S.cur?T('active'):own?T('choose'):T('coins',C[k].cost)}</button></div>`}).join('');
  $('sh').innerHTML=o;$('x').onclick=()=>{$('sheet').hidden=true};
  for(const b of $('sh').querySelectorAll('[data-u]'))b.onclick=()=>{const k=b.dataset.u,p=price(k);if(S.coins<p)return;S.coins-=p;S.up[k]++;if(k==='hp'&&phase==='choose'){B.hp+=14;B.max+=14}save();draw();sheet(v)};
  for(const b of $('sh').querySelectorAll('[data-h]'))b.onclick=()=>{const k=b.dataset.h;if(!S.h[k]){if(S.coins<C[k].cost)return;S.coins-=C[k].cost;S.h[k]=fresh(k)}S.cur=k;save();begin();$('sheet').hidden=true}}
+function lang(){const d=S.lang==='ar'?'rtl':'ltr';document.documentElement.lang=S.lang;$('panel').dir=$('sheet').dir=d;$('nHero').textContent=T('upgrade');$('nTeam').textContent=T('heroes');$('nSet').textContent=T('settings')}
+$('sh').addEventListener('click',e=>{const g=e.target.closest('[data-g]');if(g){const k=g.dataset.g;S[k]=k==='mot'?!moving():!S[k];save();prefs();wake();if(k==='snd')fx('tap');return sheet('set')}const b=e.target.closest('[data-l]');if(!b)return;S.lang=b.dataset.l;save();lang();draw();if(phase==='over')over();else choose();sheet('set')});
+$('nSet').onclick=()=>sheet('set');
 $('nHero').onclick=()=>sheet('hero');$('nTeam').onclick=()=>sheet('team');
 $('arena').onpointerdown=stop;
 addEventListener('keydown',e=>{if(!$('sheet').hidden){if(e.key==='Escape')$('sheet').hidden=true;return}const k={1:'str',2:'def',3:'mag'}[e.key];if(k)aim(k);else if(e.key===' '&&phase==='aim'){e.preventDefault();stop()}});
-const start=d=>{try{const v=d&&d.h?d:JSON.parse(localStorage.getItem(KEY));if(v&&v.h&&v.h[v.cur])S=v}catch(e){}begin()};
+const start=d=>{try{const v=d&&d.h?d:JSON.parse(localStorage.getItem(KEY));if(v&&v.h&&v.h[v.cur])S=v}catch(e){}if(!LANG[S.lang])S.lang='en';S.snd??=true;S.mus??=true;prefs();lang();begin()};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);if(hot?.ready)hot.ready(start);else start(hot?.data);
 }
 </script></body></html>
