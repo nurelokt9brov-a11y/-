@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What Will You Become</title>
+<link rel="artifact-thumbnail" href="thumb.jpg">
+<meta name="claude:search" content="Full-screen mobile RPG about leveling up human heroes. Pick strike, guard or magic, then pull, pinch or spread two fingers and let go in the green zone; armor, weapons and capes grow with the way you fight. Ten worlds, 100 levels, six heroes, relics, bosses, a short story, music and 13 languages, in a bright cartoon look. Similar to turn-based battle games and idle hero RPGs.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#2d1a2e;--paper:#fff3df;--red:#d8392b;--teal:#0f7c80;--gold:#ffc23d;--mag:#b8327a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#2d1a2e;color:var(--ink);font:500 16px/1.35 Rubik,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:700 16px/1.15 Rubik,system-ui,sans-serif;color:inherit;border:0;border-radius:16px;min-height:46px;padding:8px 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#sheet button:focus-visible{outline-color:var(--ink)}
+button:disabled{opacity:.45}
+[hidden]{display:none!important}
+#app{position:relative;height:100%;max-width:900px;margin:auto;overflow:hidden;touch-action:none}
+#bg,#bg svg{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;inset:12px 12px auto;display:flex;justify-content:space-between;gap:10px;z-index:4;color:#fff;text-shadow:0 1px 3px #2d1a2e,0 0 2px #2d1a2e}
+h1{margin:0;font-size:22px;font-weight:900;line-height:1.1}
+#who{font-size:14px;margin-top:2px}
+#pips{display:flex;gap:4px;margin-top:7px;direction:ltr}
+#pips i{width:13px;height:9px;border-radius:5px;background:#2d1a2e88}#pips i.on{background:var(--gold)}#pips i.now{background:#fff}#pips i.b{width:20px}
+#side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex:none}
+#coins{background:var(--gold);color:var(--ink);text-shadow:none;padding:6px 12px;border-radius:18px;font-weight:900;white-space:nowrap}
+.ic{width:46px;height:46px;padding:9px;border-radius:50%;background:#2d1a2eb8}
+.ic svg{width:28px;height:28px;display:block}
+.f{position:absolute;bottom:clamp(140px,25%,220px);width:50%;display:flex;flex-direction:column;align-items:center;z-index:2;text-shadow:none}
+#hero{left:0}#foe{right:0}
+.sp{width:min(96%,calc(42vh));max-width:340px;position:relative}
+.sp>svg{width:100%;display:block;overflow:visible;transform-origin:50% 95%}
+.bar{width:84%;max-width:240px;height:20px;border-radius:10px;background:#2d1a2e;overflow:hidden;position:relative;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--red);transition:width .25s}#hero .bar i{background:#168a6d}
+.bar b{position:absolute;inset:0;text-align:center;font-size:13px;line-height:20px;color:#fff}
+.pop{position:absolute;top:5%;font-size:34px;font-weight:900;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink);animation:up .9s forwards;pointer-events:none;white-space:nowrap;z-index:5}
+@keyframes up{to{transform:translateY(-50px);opacity:0}}
+#ctl{position:absolute;inset:auto 12px 14px;z-index:4;max-width:520px;margin:auto}
+#say{margin:0 auto 9px;width:fit-content;max-width:100%;font-size:16px;line-height:1.25;text-align:center;color:#fff;background:#2d1a2ec4;border-radius:14px;padding:7px 13px}
+#row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#row button{color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;min-height:58px;padding:6px 4px;box-shadow:0 4px 0 #2d1a2e88}
+#row button svg{width:22px;height:22px;flex:none}
+#row span{display:block;text-align:start}#row small{display:block;font-size:13px;font-weight:500}
+.str{background:var(--red)}.def{background:var(--teal)}.mag{background:var(--mag)}
+#row .wide{grid-column:1/-1;font-size:21px;background:var(--red)}
+#en{display:flex;justify-content:center;gap:5px;margin-bottom:9px}#en i{width:22px;height:8px;border-radius:4px;background:#2d1a2e99}#en i.on{background:#ff7cc0}
+#aim{height:30px;border-radius:15px;background:#fff3df;position:relative;overflow:hidden;border:3px solid var(--ink);margin-bottom:9px;direction:ltr}
+#aim i{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);background:var(--gold)}#aim i+i{background:#3f9d56}
+#aim b{position:absolute;top:0;bottom:0;width:7px;margin-left:-3px;background:var(--ink)}
+.dot{position:fixed;width:84px;height:84px;margin:-42px;border-radius:50%;border:4px solid #fff;background:#fff3;z-index:8;pointer-events:none}
+.sh{position:absolute;left:-6%;top:26%;width:52%!important;opacity:0;transition:opacity .2s;pointer-events:none;z-index:2}
+#hero .sh{left:auto;right:-10%}#foe[data-m=guard] .sh{opacity:.92}
+.aura{position:absolute;inset:6% 4% 2%;border-radius:50%;opacity:0;transition:opacity .25s;border:7px solid #57c46b}
+#foe[data-m=mend] .aura{opacity:.85}#foe[data-m=curse] .aura{opacity:.9;border-color:#e23f9c}
+.orb{position:absolute;left:26%;bottom:40%;width:54px;height:54px;z-index:5;pointer-events:none}
+.mo #hero .sp>svg:first-child{animation:idle 1.6s ease-in-out infinite}.mo #foe .sp>svg:first-child{animation:sway 2s ease-in-out infinite}
+.mo #foe[data-m=charge] .sp>svg:first-child,.mo #foe[data-m=blow] .sp>svg:first-child{animation:rage .22s linear infinite}
+.mo #foe[data-m=hit] .sp>svg:first-child{animation-duration:.8s}
+.mo .aura{animation:tw .5s ease-in-out infinite alternate}
+.mo .cape{animation:cape 1.1s ease-in-out infinite alternate;transform-origin:92px 84px}
+.mo .wing{animation:flap .7s ease-in-out infinite alternate;transform-origin:20px 10px}
+.mo .arm{animation:arm 1.6s ease-in-out infinite;transform-origin:126px 98px}
+.mo .eyes{animation:blink 3.6s infinite;transform-origin:100px 112px}.mo .eyh{animation:blink 3.2s infinite;transform-origin:104px 62px}
+.mo .star{animation:tw 1.2s ease-in-out infinite alternate}
+.mo .cl{animation:drift 46s linear infinite}.mo .cl+.cl{animation-duration:70s;animation-delay:-30s}
+@keyframes idle{0%,100%{transform:scale(1)}50%{transform:translateY(-1.5%) scale(.985,1.025)}}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) scale(1.03,.98)}}
+@keyframes rage{0%,100%{transform:translateX(-2%) scale(1.07)}50%{transform:translateX(2%) scale(1.1)}}
+@keyframes cape{to{transform:skewX(9deg) scaleX(1.12)}}
+@keyframes arm{50%{transform:rotate(-7deg)}}
+@keyframes flap{to{transform:scaleX(.7) rotate(-8deg)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes tw{to{opacity:.35}}
+@keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(560px)}}
+#cover{position:absolute;inset:0;z-index:10;background:#2d1a2e}
+#cover>svg{position:absolute;inset:0;width:100%;height:100%}
+#cover div{position:absolute;inset:auto 0 0;padding:70px 20px 26px;text-align:center;background:linear-gradient(#2d1a2e00,#2d1a2e 45%)}
+#cover h2{margin:0 auto 16px;max-width:11em;font-size:clamp(36px,11vw,60px);line-height:1;font-weight:900;color:#fff;text-wrap:balance}
+#play{background:var(--gold);font-size:24px;font-weight:900;min-height:62px;width:min(100%,320px);border-radius:31px}
+#sheet{position:fixed;inset:0;background:var(--paper);z-index:12;overflow:auto;-webkit-overflow-scrolling:touch}
+#sh{max-width:620px;margin:auto;padding:16px}
+#sheet h2{font-size:28px;font-weight:900;margin:0;line-height:1.1}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.buy{background:#f3d9b8}
+.show{border-radius:24px;margin:14px 0;padding:14px;text-align:center;background:#f9a56c}.show svg{width:min(60vw,250px);overflow:visible}
+.st{display:grid;grid-template-columns:86px minmax(0,1fr) 34px;gap:10px;align-items:center;margin:9px 0}
+.st span{height:14px;border-radius:7px;background:#e3c9ae;overflow:hidden}.st i{display:block;height:100%}.st b{text-align:end}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;border-top:2px solid #f3d9b8}
+.li small{display:block;font-size:14px;font-weight:500}.li.p{grid-template-columns:84px minmax(0,1fr) auto}.li.p svg{width:84px;overflow:visible}
+.go{background:var(--red);color:#fff}
+.w{position:relative;height:104px;border-radius:20px;overflow:hidden;margin-bottom:10px;color:#fff;text-shadow:0 1px 4px #2d1a2e,0 0 2px #2d1a2e}
+.w svg{position:absolute;inset:0;width:100%;height:100%}.w p{position:absolute;inset:auto 14px 10px;margin:0;display:flex;justify-content:space-between;font-weight:900;font-size:19px}
+.w.no{filter:grayscale(1) brightness(.6)}.w.now{outline:4px solid var(--red);outline-offset:-4px}
+.lg{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:54px;margin:0 0 8px;padding:8px 16px;background:#f3d9b8;text-align:start}.lg small{font-size:14px;font-weight:500;text-align:end}
+.lg svg{width:42px;height:42px;flex:none}.lg.re{justify-content:flex-start;min-height:76px;font-size:18px}
+.sw{width:52px;height:30px;border-radius:15px;background:#b79c86;position:relative;flex:none}.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff}.tg.on .sw{background:var(--teal)}.tg.on .sw::after{left:25px}
+.lg.on:not(.tg){background:var(--teal);color:#fff}
+.tale{height:46vh;border-radius:24px;overflow:hidden;position:relative;margin-bottom:18px}.tale svg{width:100%;height:100%}.tale .hh{position:absolute;bottom:2%;left:8%;width:44%;height:auto;max-height:90%}
+#sh .big{font-size:20px;line-height:1.4}
+@media(prefers-reduced-motion:reduce){.pop{animation-timing-function:steps(1)}}
+</style></head><body>
+<div id="app">
+<div id="bg" aria-hidden="true"></div>
+<div id="hud"><div><h1 id="floor"></h1><div id="who"></div><div id="pips"></div></div>
+<div id="side"><div id="coins"></div><button class="ic" id="nSet"></button><button class="ic" id="nMap"></button><button class="ic" id="nTeam"></button><button class="ic" id="nHero"></button></div></div>
+<div class="f" id="hero"></div><div class="f" id="foe"></div>
+<div id="ctl"><p id="say" aria-live="polite"></p><div id="mid"></div><div id="row"></div></div>
+<div id="cover"></div>
+</div>
+<div id="sheet" hidden><div id="sh"></div></div>
+<script src="words.js"></script><script src="logic.js"></script><script src="art.js"></script><script src="game.js"></script>
+</body></html>
