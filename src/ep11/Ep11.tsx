@@ -280,7 +280,7 @@ const granActs = (t: number, f: number, alone = false): Act[] => {
     emo: alone ? emoAt(t, [[0, "sad"], [56.5, "nervous"], [57.6, "sad"]]) : emoAt(t, [[35.8, "happy"], [36.5, "laugh"], [W(88), "sad"], [38.5, "happy"], [W(98), "smug"], [41.3, "happy"], [42.6, "laugh"], [43.4, "happy"], [HUG1 + 0.3, "laugh"], [45.4, "happy"], [W(112), "nervous"], [W(116), "nervous"], [49.4, "happy"], [W(119), "laugh"], [51.0, "happy"], [52.2, "laugh"], [HUG2, "happy"], [54.2, "laugh"]]),
     talk: alone ? 0 : talkAt(t, [[W(116), WE(116)], [W(119), WE(124)]]), arms: hk > 0.05 ? "down" : alone ? "down" : "hip", armsB: alone ? undefined : t < 36.9 ? "wave" : undefined, am: ip(t, [35.9, 36.2, 36.7, 36.9], [0, 1, 1, 0]),
     prop: hk > 0.05 ? undefined : <Cane />, noArmR: hk > 0.05, wL: gBelly2, wLk: hk,
-    lean: -hk * 5 + Math.sin(t * 1.2) * 2, tilt: -hk * 9, brow: fmt(mem > 0.5 ? 3 : gn), browC: mem > 0.5 ? "#ff5a5a" : glow > 0 ? "#ffe27a" : browCol(gn), browK: 1 + 0.2 * glow + 0.3 * flash(t, W(102), 1.0) };
+    lean: -hk * 5 + Math.sin(t * 1.2) * 2, tilt: -hk * 9, brow: fmt(mem > 0.5 ? 3 : gn), browC: mem > 0.5 ? "#ff5a5a" : glow > 0 ? "#ffe27a" : browCol(gn), browK: 1 + 0.12 * glow + 0.06 * flash(t, W(102), 1.0) };
   const milo: Act = { lk: MILO, at: mp, h: MH, blink: blinkAt(f, 12), z: -0.3, walk: !alone && t > 43.3 && t < HUG1 + 0.15 ? t * 8 : undefined,
     emo: emoAt(t, [[35.8, "happy"], [36.6, "nervous"], [W(94), "shock"], [39.3, "nervous"], [W(98), "shock"], [41.0, "nervous"], [W(103), "shock"], [42.4, "happy"], [43.2, "laugh"], [HUG1 + 0.3, "happy"], [45.2, "laugh"], [W(112), "nervous"], [47.0, "shock"], [W(116), "nervous"], [49.3, "sad"], [W(122), "nervous"], [W(125), "happy"], [52.4, "laugh"], [W(127), "happy"], [HUG2, "laugh"], [54.3, "happy"]]),
     talk: alone ? 0 : talkAt(t, [[W(112), WE(113)]], 0.4) + talkAt(t, [[W(127), WE(128)]]), arms: "down", lean: hk * 5 + Math.sin(t * 1.4) * 2, tilt: hk * 9,
@@ -302,7 +302,7 @@ const hugOver = (t: number, P: Proj, A: Act[], hk: number) => hk <= 0.05 || A.le
 const SHOT_GRAN: Shot = {
   a: 35.8, b: 54.9, set: "gran", fx: (t) => ({ sepia: memK(t) }),
   keys: off(GRAN, [[35.8, [0.2, 1.5, 2.6], [0.6, 1.15, -1.0], 46], [37.4, [0.5, 1.4, 1.6], [0.85, 1.25, -0.9], 40], [38.6, [0.0, 1.2, 1.0], [-0.25, 1.1, -0.4], 42], [39.6, [0.0, 1.2, 0.9], [-0.25, 1.1, -0.4], 40],
-    [40.4, [0.85, 1.42, 0.6], [0.95, 1.45, -0.85], 40], [42.0, [0.9, 1.44, 0.45], [0.95, 1.47, -0.85], 37], [43.4, [0.55, 1.35, 1.7], [0.6, 1.1, -0.7], 44], [45.5, [0.6, 1.25, 1.3], [0.7, 1.05, -0.85], 40],
+    [40.4, [0.85, 1.42, 0.75], [0.95, 1.47, -0.85], 42], [42.0, [0.9, 1.44, 0.6], [0.95, 1.49, -0.85], 40], [43.4, [0.55, 1.35, 1.7], [0.6, 1.1, -0.7], 44], [45.5, [0.6, 1.25, 1.3], [0.7, 1.05, -0.85], 40],
     [W(112), [0.35, 1.15, 1.6], [0.55, 1.0, -0.85], 42], [W(116), [1.0, 1.3, 1.6], [0.8, 1.15, -0.85], 40], [W(122), [0.4, 1.15, 1.6], [0.6, 1.02, -0.85], 40], [HUG2, [0.7, 1.25, 1.6], [0.72, 1.05, -0.85], 42], [54.9, [0.72, 1.2, 1.25], [0.72, 1.06, -0.85], 38]]),
   acts: (t, f) => granActs(t, f), under: (t, P, f, A) => hugUnder(t, P, A, hugK(t)),
   dof: (t) => t > 38.4 && t < 39.8 ? MSTART.clone().add(V(0, 1.0, 0)) : t > 39.8 && t < 43.2 ? GP.clone().add(V(0, 1.3, 0)) : GRAN.clone().add(V(0.7, 1.05, -0.85)),
