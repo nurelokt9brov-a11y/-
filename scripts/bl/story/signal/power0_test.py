@@ -133,15 +133,16 @@ def update_crowd(t):
 
 
 def setup_light():
-    F.set_sky("#3b3f7c", "#f29a6a", 1.35)
+    F.set_sky("#6f86c8", "#ffb27a", 2.6)
+    bpy.context.scene.view_settings.exposure = 0.6
     sun = bpy.data.objects["daysun"]
-    sun.data.energy = 3.2
+    sun.data.energy = 6.0
     sun.data.color = (1.0, 0.72, 0.5)
     sun.rotation_euler = (R(76), 0, R(160))
     for o in F.G["lamps"]:
         if o.name != "daysun" and o.data.type == "SPOT":
             o.data.energy = 2.5e6
-    F.G["mist"]("#8b6a86", 50, 900, 0.5)
+    F.G["mist"]("#d09a86", 60, 900, 0.45)
 
 
 def frame(t, hero, set_tint, cam, ch, ch_tint, fx):
@@ -185,7 +186,7 @@ def frame(t, hero, set_tint, cam, ch, ch_tint, fx):
         hero.face(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.25))
     else:
         hero.face(eyes="calm", brows="calm", mouth=0.0, smile=ease(span(t, 12.3, 12.9)) * 0.9, look=(0.0, 0.5))
-    tint = (1.0, 0.86, 0.8)
+    tint = (0.68, 0.6, 0.56)
     set_tint(tint)
     ch_tint(tint)
     fx.update(t, T1, T2, fist_w=fistw, glow=glow)
@@ -197,24 +198,24 @@ def frame(t, hero, set_tint, cam, ch, ch_tint, fx):
     # cameras
     if sid == "s1_wide":
         u_ = ease(tl / 1.0)
-        pos, tg, lens = Vector((4.5, HY - 5.5, 0.5)).lerp(Vector((4.0, HY - 4.8, 0.45)), u_), Vector((HX, HY + 7, 3.6)), 22
+        pos, tg, lens = Vector((-2.2, HY - 3.6, 0.45)).lerp(Vector((-2.0, HY - 3.0, 0.4)), u_), Vector((HX, HY + 6, 3.2)), 24
     elif sid == "s2_champ_air":
         pos = chh + Vector((2.3, -2.6, -0.9))
         tg, lens = chh + Vector((0, 0, -0.5)), 30
     elif sid == "s3_catch":
         u_ = ease(tl / 0.9)
-        pos, tg, lens = Vector((HX + 4.6 - 0.8 * u_, HY + 0.8, 1.15)), Vector((HX, HY + 0.8, 1.2)), 30
+        pos, tg, lens = Vector((HX - 3.4 + 0.5 * u_, HY - 1.3, 1.1)), Vector((HX, HY + 0.8, 1.25)), 30
     elif sid == "s4_street":
         u_ = ease(tl / 1.2)
-        pos, tg, lens = Vector((HX + 16 - 2 * u_, HY - 20, 13 - u_)), Vector((HX, HY + 14, 3)), 24
+        pos, tg, lens = Vector((HX + 3 - u_, HY - 18, 8.5 - 0.5 * u_)), Vector((HX, HY + 8, 2.5)), 26
     elif sid == "s5_hero_calm":
         f = P.fwd(HYAW)
         s = P.side_r(HYAW)
-        pos = hh + f * (1.25 - 0.2 * tl) + s * 0.35 - up * 0.12
+        pos = hh + f * (0.55 - 0.08 * tl) - s * (1.05 - 0.1 * tl) - up * 0.1
         tg, lens = hh - up * 0.05, 36
     elif sid == "s6_champ_shock":
         f = P.fwd(CYAW)
-        pos = chh + f * (1.6 - 0.25 * tl) + Vector((0.45, 0, -0.25))
+        pos = chh + f * (0.75 - 0.1 * tl) + Vector((-1.15 + 0.12 * tl, 0, -0.2))
         tg, lens = chh, 36
     elif sid == "s7_roar":
         u_ = ease(tl / 1.2)
@@ -224,10 +225,10 @@ def frame(t, hero, set_tint, cam, ch, ch_tint, fx):
         pos = Vector((HX - 0.55, HY - 1.3, 1.45))
         tg, lens = Vector((HX, HY + 3.5, 1.5)), 30
     elif sid == "s9_hit2":
-        pos, tg, lens = Vector((HX + 3.0, HY - 1.4, 0.3)), Vector((HX, HY + 0.6, 0.95)), 24
+        pos, tg, lens = Vector((HX - 3.0, HY - 1.4, 0.3)), Vector((HX, HY + 0.6, 0.95)), 24
     elif sid == "s10_crater":
         u_ = ease(tl / 1.2)
-        pos, tg, lens = Vector((HX + 3.6, HY - 5.5, 6.8)).lerp(Vector((HX + 3.2, HY - 5.0, 6.3)), u_), Vector((HX, HY + 0.6, 0.4)), 26
+        pos, tg, lens = Vector((HX - 3.6, HY - 5.5, 6.8)).lerp(Vector((HX - 3.2, HY - 5.0, 6.3)), u_), Vector((HX, HY + 0.6, 0.4)), 26
     else:  # s12: low, in front of the hero, looking up past him at the Champion
         f = P.fwd(HYAW)
         s = P.side_r(HYAW)

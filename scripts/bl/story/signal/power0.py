@@ -318,7 +318,7 @@ class FX:
         self.np = np
         self.P1, self.P2 = Vector(P1), Vector(P2)
         gold = (1.0, 0.78, 0.35)
-        self.r1m, self.r1a = fx_mat("ring1", (1.0, 0.95, 0.8), 6.0)
+        self.r1m, self.r1a = fx_mat("ring1", (1.0, 0.95, 0.8), 3.0)
         self.r1 = torus("ring1", 0.035, self.r1m)
         self.r2m, self.r2a = fx_mat("ring2", gold, 5.0)
         self.r2 = torus("ring2", 0.02, self.r2m)
@@ -334,7 +334,7 @@ class FX:
         self.flash.data.shadow_soft_size = 0.3
         self.fistl = W.light("POINT", tuple(P1), 0.0, gold, size=0.2)
         # crater decal
-        bpy.ops.mesh.primitive_plane_add(size=7.0, location=(hero_xy[0], hero_xy[1], 0.02))
+        bpy.ops.mesh.primitive_plane_add(size=7.0, location=(hero_xy[0], hero_xy[1], 0.06))
         self.crater = bpy.context.object
         cm = bpy.data.materials.new("crater")
         cm.use_nodes = True
@@ -356,10 +356,10 @@ class FX:
         for k in range(16):
             a = 2 * math.pi * k / 16 + rnd.uniform(-0.15, 0.15)
             r = rnd.uniform(1.3, 2.1)
-            o = W.box("slab%d" % k, (rnd.uniform(0.6, 1.0), rnd.uniform(0.35, 0.6), 0.14),
+            o = W.box("slab%d" % k, (rnd.uniform(0.35, 0.6), rnd.uniform(0.25, 0.4), 0.1),
                       (hero_xy[0] + math.cos(a) * r, hero_xy[1] + math.sin(a) * r, 0.0), rock)
             o.rotation_euler = (0, R(rnd.uniform(-28, -42)), a)  # tilted up, outward
-            o["z1"] = rnd.uniform(0.05, 0.22)
+            o["z1"] = rnd.uniform(0.18, 0.38)
             o.hide_render = True
             self.slabs.append(o)
         # flying debris and glass: one mesh each, vertices moved every frame
