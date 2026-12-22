@@ -255,11 +255,11 @@ def hang(arm, side, t=0.0):
     """Arm hangs loose beside the thigh, swinging a little."""
     s = 1 if side == "L" else -1
     d = 0.10 * math.sin(t)
-    for b, v in (("upperarm01.", (0.30 * s, -0.02 + d, -1)), ("upperarm02.", (0.24 * s, -0.02 + d, -1)),
-                 ("lowerarm01.", (0.10 * s, -0.24 + d, -1)), ("lowerarm02.", (0.10 * s, -0.24 + d, -1))):
+    for b, v in (("upperarm01.", (0.17 * s, 0.03 + d, -1)), ("upperarm02.", (0.15 * s, 0.03 + d, -1)),
+                 ("lowerarm01.", (0.05 * s, -0.24 + d, -1)), ("lowerarm02.", (0.05 * s, -0.24 + d, -1))):
         F.aim_bone(arm, b + side, v)
-    orient(arm, side, loc(arm, (0.02 * s, -0.22, -1)), loc(arm, (-s, 0.25, 0)))
-    curl(arm, side, 0.7)
+    orient(arm, side, loc(arm, (-0.02 * s, -0.2, -1)), loc(arm, (-s, 0.35, 0)))
+    curl(arm, side, 0.95)
 
 
 def blend(arm, fa, fb, u):

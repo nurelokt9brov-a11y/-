@@ -1106,19 +1106,21 @@ def shot3(f0, f1):
     wx = -5.2
     kx, ky = wx + 14, 30
     arm, hgt = place_person("kai", (kx, ky), math.radians(-22),
-                            [(F.E + "eyebrows-left-down", 0.45), (F.E + "eyebrows-right-down", 0.45),
+                            [(F.E + "eyebrows-left-down", 0.22), (F.E + "eyebrows-right-down", 0.22),
                              (F.E + "eye-left-slit", 0.35), (F.E + "eye-right-slit", 0.35),
-                             (F.E + "mouth-compression", 0.3)])
+                             (F.E + "mouth-compression", 0.05)])
     city_street(wx)
     city_world()
     hit = f0 + 38  # smoke reaches his face
     face = Vector((kx, ky, hgt * 0.92))
 
-    def walk_by(a, f):  # stands on the kerb, looks round at the street
+    def walk_by(a, f):  # stands on the kerb, greets a friend
         alive(a, f, 1.2, 5.0)
         F.turn(a, "head", "Z", 22 * math.sin((f - f0) / 30.0 * 2.2))
         T.hang(a, "L", f / 8.0)
-        T.hang(a, "R", f / 8.0 + 2)
+        # waves hello to someone down the street
+        w_ = math.sin((f - f0) * 0.42)
+        T.hand_to(a, "R", T.at(a, -2.75 - 0.4 * w_, -3.0, hgt * 0.80), (-0.1 - 0.32 * w_, -0.15, 1), (0.1, -1, 0.05), (-0.8, 0.2, -1), 0.3)
 
     def coughing(a, f):
         cough = max(0.0, math.sin((f - hit) * 0.62)) ** 2
@@ -1168,8 +1170,9 @@ def shot3(f0, f1):
                     r0=1.2, r1=4.6, opacity=0.8, rgb=(0.05, 0.048, 0.046), seed=4 + k_, prewarm=False)
     F.key(cam, f0, location=(kx - 7, ky - 18, hgt * 0.86))
     F.key(cam, f1, location=(kx - 5, ky - 13.5, hgt * 0.88))
-    F.key(aim, f0, location=(kx + 0.6, ky, hgt * 0.76))
-    F.key(aim, f1, location=(kx + 0.4, ky, hgt * 0.80))
+    F.key(aim, f0, location=(kx - 0.5, ky, hgt * 0.76))
+    F.key(aim, hit, location=(kx + 0.7, ky, hgt * 0.77))
+    F.key(aim, f1, location=(kx + 0.7, ky, hgt * 0.80))
     dof(cd, aim, 0.6)
     lights((kx, ky, hgt * 0.75), 0.4)
 
