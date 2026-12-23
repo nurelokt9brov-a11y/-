@@ -149,8 +149,14 @@ def frame(f):
         puffs(d, px, H * 0.97, u, -1)
         puffs(d, px, H * 0.97, u, 1)
     if sid in ("c1_jump", "c3_catch", "c6_street") and tg:
+        pos = {kk: list(tg[kk]) for kk in ("champ", "hero")}
+        gap = abs(pos["champ"][0] - pos["hero"][0]) * W
+        if gap < 330:  # keep the two tags apart: champion's to his side, hero's to his
+            sgn = 1 if pos["hero"][0] >= pos["champ"][0] else -1
+            pos["hero"][0] += sgn * (330 - gap) / 2 / W
+            pos["champ"][0] -= sgn * (330 - gap) / 2 / W
         for kk, txt, col in (("champ", "POWER 9,999", (255, 205, 80)), ("hero", "POWER 0", (255, 80, 80))):
-            x, y, z = tg[kk]
+            x, y, z = pos[kk]
             if z > 0 and 0.05 < x < 0.95 and 0.12 < y < 1.0:
                 tag(d, x * W, y * H, txt, col)
     k = int(round((t - TI) * FPS))
