@@ -10,6 +10,7 @@ import { EffectComposer, N8AO, Bloom, DepthOfField, Vignette, Noise, BrightnessC
 import { Cam } from "../ep3/three/Scene2";
 import { Char, Look, Emo, Arms, HANDS, INK } from "../ep7/Draw2D";
 import { EnvSet, Tex, V } from "../ep9/Sets9";
+import { useSprites, Sprites } from "./Sprites12";
 import { World, Sky, Bees, ArmyState, onLadder, ladderPose, LADDER_X, HIVE_X, HIVE_Z, OUT_N, WALL_H, HALF } from "./Sets12";
 import WJ from "../../public/ep12/words.json";
 
@@ -47,11 +48,11 @@ const HH = 1.5, CH = 1.7, KH = 1.7;
 // ---------------- actors ----------------
 type Act = { lk: Look; at: V3; h?: number; emo: Emo; arms?: Arms; armsB?: Arms; am?: number; walk?: number; lean?: number; tilt?: number; talk?: number; blink?: boolean; flip?: boolean;
   wL?: V3; wLk?: number; wR?: V3; wRk?: number; noArmL?: boolean; noArmR?: boolean; prop?: React.ReactNode; propL?: React.ReactNode; bri?: number; op?: number; brow?: string; browC?: string; browK?: number; glasses?: boolean; z?: number };
-type Proj = { scr: (p: V3) => [number, number]; depth: (p: V3) => number; ppm: (p: V3) => number; w: number; h: number };
+type Proj = { scr: (p: V3) => [number, number]; depth: (p: V3) => number; ppm: (p: V3) => number; w: number; h: number; q: THREE.Quaternion };
 const mkProj = (pos: V3, tgt: V3, fov: number, w: number, h: number): Proj => {
   const cam = new THREE.PerspectiveCamera(fov, w / h, 0.05, 900); cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(tgt); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
   const depth = (p: V3) => -p.clone().applyMatrix4(cam.matrixWorldInverse).z;
-  return { w, h, depth, scr: (p) => { const v = p.clone().project(cam); return [(v.x + 1) * w / 2, (1 - v.y) * h / 2]; }, ppm: (p) => (h / 2) / Math.tan((fov * Math.PI) / 360) / depth(p) };
+  return { w, h, q: cam.quaternion.clone(), depth, scr: (p) => { const v = p.clone().project(cam); return [(v.x + 1) * w / 2, (1 - v.y) * h / 2]; }, ppm: (p) => (h / 2) / Math.tan((fov * Math.PI) / 360) / depth(p) };
 };
 const headW = (A: Act) => A.at.clone().add(V(0, (676 * (A.h ?? 1.6)) / 786, 0));
 const browW = (A: Act) => A.at.clone().add(V(0, ((866 - 34) * (A.h ?? 1.6)) / 786, 0));
@@ -104,7 +105,7 @@ const T_RISE = W(90), T_HOT = W(105), T_FLEE = W(149) + 0.1;
 const sunK = (t: number) => ip(t, [T_RISE - 0.4, T_RISE + 0.6], [0, 1]) * (1 - ip(t, [T_HOT, T_HOT + 1.2], [0, 1]));
 const hotK = (t: number) => ip(t, [T_HOT, T_HOT + 1.2], [0, 1]) * (1 - ip(t, [W(149), W(162)], [0, 0.7]));
 const sunDir = (t: number) => { const k = sunK(t), h = hotK(t); const day = V(0.45, 0.7, -0.55), rise = V(0.6, 0.1, -0.8), noon = V(0.2, 0.95, -0.25); return day.clone().lerp(rise, k).lerp(noon, h).normalize(); };
-const armyAt = (t: number): ArmyState => ({ t, front: ip(t, [0, T_RISE, W(95) - 0.3], [-64, -30, -19.5], Easing.linear), atWall: ip(t, [W(94), W(95)], [0, 1]), flee: ip(t, [T_FLEE, T_FLEE + 3.8], [0, 1], Easing.in(Easing.quad)) });
+const armyAt = (t: number): ArmyState => ({ t, front: ip(t, [0, T_RISE, W(95) - 0.3], [-64, -30, -19.5], Easing.linear), atWall: ip(t, [W(94), W(95)], [0, 1]), flee: ip(t, [T_FLEE, T_FLEE + 3.8], [0, 1], Easing.in(Easing.quad)), panic: ip(t, [W(137), W(145)], [0, 1]) });
 const world = (t: number) => ({
   honeyCrack: ip(t, [W(35) - 0.2, 15.2], [0, 1]), honeyBridge: ip(t, [W(64) - 0.4, W(64) + 0.5], [0, 1]), honeyGate: ip(t, [W(67) - 0.3, W(67) + 0.6], [0, 1]),
   honeyLadder: ip(t, [W(72) - 0.2, W(72) + 0.4], [0, 1]), melt: ip(t, [W(109), W(112) + 0.3], [0, 1]), hives: ip(t, [W(80) - 0.2, W(89)], [0, 1], Easing.linear),
@@ -311,7 +312,7 @@ const SHOT_END: Shot = {
       {mem > 0 && <g opacity={mem} transform={`translate(${Math.max(330, hx - 330 * hs)},${Math.max(600, hy - 380 * hs)}) scale(${mem})`}>
         {[[250, 380, 22], [300, 330, 32]].map(([x, y, r], i) => <circle key={i} cx={x * hs} cy={y * hs} r={r * hs} fill="#fff8e8" stroke={INK} strokeWidth={6} />)}
         <ellipse cx={0} cy={0} rx={330 * hs} ry={250 * hs} fill="#fff8e8" stroke={INK} strokeWidth={8} />
-        <g transform={`translate(${-60 * hs},${170 * hs}) scale(${hs * 0.55})`}><Char lk={GRANNY} vol emo="happy" arms="hold" x={0} y={0} s={1} glasses blink={blinkAt(f, 20)} /></g>
+        <g transform={`translate(${-60 * hs},${215 * hs}) scale(${hs * 0.5})`}><Char lk={GRANNY} vol emo="happy" arms="hold" x={0} y={0} s={1} glasses blink={blinkAt(f, 20)} /></g>
         <g transform={`translate(${150 * hs},${150 * hs})`}><Skep s={hs * 1.2} /></g>
         {beeCloud(t, 120 * hs, -40 * hs, 130 * hs, 5, hs * 1.3)}
         <text x={0} y={-195 * hs} fontSize={52 * hs} fontFamily="CapFont" textAnchor="middle" fill="#c86a8a" stroke={INK} strokeWidth={0}>GRANDMA</text></g>}
@@ -323,7 +324,7 @@ const SHOTS = [SHOT_HOOK, SHOT_YARD, SHOT_CRACKS, SHOT_CAPT, SHOT_MAP, SHOT_RISE
 const CUTS = SHOTS.slice(1).map((s) => s.a);
 
 // ---------------- one 3D view with its drawn actors ----------------
-const View: React.FC<{ T: Tex; shot: Shot; t: number; f: number; w: number; h: number }> = ({ T, shot, t, f, w, h }) => {
+const View: React.FC<{ T: Tex; sp: Sprites; shot: Shot; t: number; f: number; w: number; h: number }> = ({ T, sp, shot, t, f, w, h }) => {
   const { pos, tgt, fov } = shot.cam ? shot.cam(t) : camAt(shot.keys, t); const P = mkProj(pos, tgt, fov, w, h);
   const acts = shot.acts(t, f); const S = world(t); const sd = sunDir(t); const k = sunK(t), hot = hotK(t);
   const drawn = acts.filter((A) => P.depth(headW(A)) > 0.3).map((A) => ({ A, d: P.depth(A.at) + (A.z ?? 0) })).sort((x, y) => y.d - x.d);
@@ -339,8 +340,8 @@ const View: React.FC<{ T: Tex; shot: Shot; t: number; f: number; w: number; h: n
       <hemisphereLight args={[k > 0.5 ? "#f0c8c0" : "#e4f0ff", "#6a7a40", 0.85 - 0.25 * k]} />
       <directionalLight position={[sd.x * 80, sd.y * 80, sd.z * 80 - 15]} intensity={2.7 - 0.6 * k + 0.6 * hot} color={`#${sunCol.getHexString()}`} castShadow shadow-mapSize={[4096, 4096]} shadow-camera-left={-40} shadow-camera-right={40} shadow-camera-top={40} shadow-camera-bottom={-40} shadow-camera-far={220} shadow-bias={-0.0004} target-position={[0, 0, -15]} />
       <directionalLight position={[-20, 25, 60]} intensity={0.7} color="#dfe8ff" />
-      <World T={T} t={t} {...S} />
-      {bz && <Bees t={t} k={bz.k} out={bz.out} from={bz.from} to={bz.to} />}
+      <World T={T} sp={sp} cam={pos} t={t} {...S} />
+      {bz && <Bees t={t} k={bz.k} out={bz.out} from={bz.from} to={bz.to} sp={sp} camQ={P.q} />}
       {drawn.map(({ A }, i) => { const kk = (A.h ?? 1.6) / 1.6; return A.at.y > 0.5 && Math.abs(A.at.y - WALK_Y) > 0.1 ? null : <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[A.at.x, A.at.y + 0.02, A.at.z]} scale={[0.4 * kk, 0.28 * kk, 1]}><circleGeometry args={[1, 32]} /><meshBasicMaterial color="#000" transparent opacity={0.3} depthWrite={false} /></mesh>; })}
       <EffectComposer multisampling={4}>
         <N8AO aoRadius={0.8} intensity={1.2} distanceFalloff={0.6} />
@@ -366,12 +367,12 @@ const Caption: React.FC<{ t: number }> = ({ t }) => { const i = WORDS.findIndex(
 
 export const Ep12: React.FC = () => {
   useFont();
-  const f = useCurrentFrame(); const t = f / FPS; const T = useTextures12();
+  const f = useCurrentFrame(); const t = f / FPS; const T = useTextures12(); const SP = useSprites();
   const XF = 0.3;
   const vis = SHOTS.filter((g) => t >= g.a - XF && t < g.b + XF);
   const S = (a: number, src: string, vol: number, d = 60) => <Sequence key={`${src}${a}`} from={Math.max(0, Math.round(a * FPS))} durationInFrames={d}><Audio src={staticFile(`ep12/${src}.wav`)} volume={vol} /></Sequence>;
   return <AbsoluteFill style={{ background: "#1a1410" }}>
-    {T && vis.map((g, i) => <AbsoluteFill key={g.a} style={{ opacity: i === 0 ? 1 : ip(t, [g.a - XF, g.a + XF], [0, 1]) }}><View T={T} shot={g} t={t} f={f} w={1080} h={1920} /></AbsoluteFill>)}
+    {T && SP && vis.map((g, i) => <AbsoluteFill key={g.a} style={{ opacity: i === 0 ? 1 : ip(t, [g.a - XF, g.a + XF], [0, 1]) }}><View T={T} sp={SP} shot={g} t={t} f={f} w={1080} h={1920} /></AbsoluteFill>)}
     <Caption t={t} />
     <Audio src={staticFile("ep12/voice.wav")} />
     <Audio src={staticFile("ep12/bed.wav")} volume={0.9} />

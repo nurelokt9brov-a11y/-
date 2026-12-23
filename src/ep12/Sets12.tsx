@@ -4,6 +4,7 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
 import { Tex, pbr, rnd } from "../ep9/Sets9";
+import { Sprites, cardGeo, cardMat, meadowTex, dirtTex as dirtTex2, edgeAlpha, bladeTex, leafTex } from "./Sprites12";
 
 export const WALL_H = 6, HALF = 12, WT = 1.6;            // curtain wall: square ±12, 6 m high, 1.6 m thick
 export const OUT_N = -HALF - WT / 2;                     // north wall outer face z (toward the valley)
@@ -55,36 +56,35 @@ export const ladderPose = (x: number, raise: number) => { const baseZ = MOAT[1] 
 export const onLadder = (x: number, u: number) => { const p = ladderPose(x, 1); const L = ladderLen * u; return new THREE.Vector3(x, p.pos.y + Math.cos(p.rotX) * L, p.pos.z + Math.sin(p.rotX) * L); };
 
 // ---------------- army (instanced) ----------------
-export type ArmyState = { front: number; flee: number; atWall: number; t: number };
+export type ArmyState = { front: number; flee: number; atWall: number; t: number; panic?: number };
 export const ARMY_N = 300;
 const armySlots = (() => { const r = rnd(21); return Array.from({ length: ARMY_N }, (_, i) => { const col = i % 20, row = Math.floor(i / 20); return { x: (col - 9.5) * 1.15 + (r() - 0.5) * 0.4, dz: -row * 1.3 + (r() - 0.5) * 0.4, ph: r() * 6.28, sp: 0.8 + r() * 0.5, tab: r() > 0.5 }; }); })();
-export const Army: React.FC<{ s: ArmyState }> = ({ s }) => {
-  const M = useMemo(() => ({ steel: new THREE.MeshStandardMaterial({ color: "#d4dae2", metalness: 0.45, roughness: 0.4 }), red: std({ color: "#c8323c" }), blue: std({ color: "#2f4fa8" }), wood: std({ color: "#7a5236" }), flag: std({ color: "#c8323c", side: THREE.DoubleSide }), head: std({ color: "#ededed", roughness: 0.6 }) }), []);
-  const geo = useMemo(() => ({ body: new THREE.CylinderGeometry(0.22, 0.26, 0.85, 10), helm: new THREE.SphereGeometry(0.2, 12, 10), tab: new THREE.BoxGeometry(0.3, 0.55, 0.06), leg: new THREE.CylinderGeometry(0.05, 0.05, 0.6, 6), spear: new THREE.CylinderGeometry(0.02, 0.02, 2.2, 5) }), []);
-  const refs = { body: React.useRef<THREE.InstancedMesh>(null), helm: React.useRef<THREE.InstancedMesh>(null), tabR: React.useRef<THREE.InstancedMesh>(null), legL: React.useRef<THREE.InstancedMesh>(null), legR: React.useRef<THREE.InstancedMesh>(null), spear: React.useRef<THREE.InstancedMesh>(null) };
-  const o = new THREE.Object3D();
+export const Army: React.FC<{ s: ArmyState; sp: Sprites; cam: THREE.Vector3 }> = ({ s, sp, cam }) => {
+  const M = useMemo(() => ({ wood: std({ color: "#7a5236" }), flag: std({ color: "#c8323c", side: THREE.DoubleSide }), gold: std({ color: "#f2c230" }),
+    shadow: new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.28, depthWrite: false }) }), []);
+  const mats = useMemo(() => sp.knights.map((fr) => fr.map((tx) => cardMat(tx))), [sp]);
+  const refs = useMemo(() => mats.map((fr) => fr.map(() => React.createRef<THREE.InstancedMesh>())), [mats]);
+  const shRef = React.useRef<THREE.InstancedMesh>(null);
   const place = (i: number) => { const a = armySlots[i]; const fl = s.flee; const run = fl > 0;
-    // at the wall the formation squeezes toward the ladders; fleeing = turned around, running back, scattered
+    // at the wall the formation squeezes toward the ladders; fleeing = running back down the valley, scattered
     const sq = s.atWall * (1 - fl); const x = a.x * (1 - 0.35 * sq) + (run ? Math.sin(a.ph + s.t * 3) * 1.5 * fl : 0);
-    const z = s.front + a.dz * (1 - 0.3 * sq) - fl * (a.sp * 40) ; const step = s.t * (run ? 14 : 7) * a.sp + a.ph; const bob = Math.abs(Math.sin(step)) * (run ? 0.12 : 0.05);
-    return { x, z, bob, step, ry: run ? Math.PI + Math.sin(step) * 0.3 : 0 }; };
-  const upd = () => {
-    for (let i = 0; i < ARMY_N; i++) { const p = place(i);
-      const set = (r: React.RefObject<THREE.InstancedMesh | null>, dx: number, dy: number, dz: number, rx = 0, rz = 0) => { if (!r.current) return; o.position.set(p.x, 0, p.z); o.rotation.set(0, p.ry, 0); o.updateMatrix(); const m = o.matrix.clone(); const l = new THREE.Object3D(); l.position.set(dx, dy + p.bob, dz); l.rotation.set(rx, 0, rz); l.updateMatrix(); m.multiply(l.matrix); r.current.setMatrixAt(i, m); };
-      set(refs.body, 0, 1.05, 0); set(refs.helm, 0, 1.62, 0); set(refs.tabR, 0, 1.05, 0.25); set(refs.legL, -0.1, 0.3, 0, Math.sin(p.step) * 0.5); set(refs.legR, 0.1, 0.3, 0, -Math.sin(p.step) * 0.5);
-      set(refs.spear, 0.32, 1.4, 0, s.flee > 0 ? 1.1 : 0.05, 0); }
-    Object.values(refs).forEach((r) => { if (r.current) r.current.instanceMatrix.needsUpdate = true; });
-  };
-  React.useLayoutEffect(upd);
-  const flags = [-8, -2, 4, 9].map((x, i) => { const z = s.front - 2 - i * 3 - s.flee * 38; return <group key={i} position={[x, 0, z]} rotation={[0, s.flee > 0 ? Math.PI : 0, s.flee > 0 ? 0.4 : 0]}><mesh material={M.wood} position={[0, 2, 0]}><cylinderGeometry args={[0.04, 0.04, 4, 6]} /></mesh>
+    const z = s.front + a.dz * (1 - 0.3 * sq) - fl * (a.sp * 40); const step = s.t * (run ? 13 : s.atWall > 0.5 ? 2.5 : 6.5) * a.sp + a.ph; const bob = Math.abs(Math.sin(step)) * (run ? 0.1 : 0.03);
+    return { x, z, bob, step, run }; };
+  React.useLayoutEffect(() => { const o = new THREE.Object3D(); const hide = new THREE.Matrix4().makeScale(0, 0, 0);
+    const counts = refs.map((fr) => fr.map(() => 0));
+    for (let i = 0; i < ARMY_N; i++) { const p = place(i); const v = i % 3; if (Math.hypot(cam.x - p.x, cam.z - p.z) < 2.2) continue; const fr = (Math.floor(((p.step / (Math.PI * 2)) % 1 + 1) % 1 * 4) % 4) + (p.run || (s.panic ?? 0) > armySlots[i].sp - 0.75 ? 4 : 0);
+      const scl = 0.92 + (armySlots[i].sp - 0.8) * 0.25;
+      o.position.set(p.x, p.bob, p.z); o.rotation.set(0, Math.atan2(cam.x - p.x, cam.z - p.z), 0); o.scale.setScalar(scl); o.updateMatrix();
+      const m = refs[v][fr].current; if (m) m.setMatrixAt(counts[v][fr]++, o.matrix);
+      o.position.set(p.x, 0.03, p.z); o.rotation.set(-Math.PI / 2, 0, 0); o.scale.set(0.42 * scl, 0.3 * scl, 1); o.updateMatrix(); shRef.current?.setMatrixAt(i, o.matrix); }
+    refs.forEach((fr, v) => fr.forEach((r, k) => { const m = r.current; if (!m) return; for (let j = counts[v][k]; j < ARMY_N; j++) m.setMatrixAt(j, hide); m.instanceMatrix.needsUpdate = true; }));
+    if (shRef.current) shRef.current.instanceMatrix.needsUpdate = true; });
+  const flags = [-8, -2, 4, 9].map((x, i) => { const z = s.front - 2 - i * 3 - s.flee * 38; return <group key={i} position={[x, 0, z]} rotation={[0, 0, s.flee > 0 ? 0.5 * s.flee : 0]}><mesh material={M.wood} position={[0, 2, 0]} castShadow><cylinderGeometry args={[0.04, 0.04, 4, 6]} /></mesh>
+    <mesh material={M.gold} position={[0, 4.05, 0]}><sphereGeometry args={[0.08, 8, 6]} /></mesh>
     <mesh material={M.flag} position={[0.55, 3.5, 0]} rotation={[0, Math.sin(s.t * 3 + i) * 0.3, 0]}><planeGeometry args={[1.1, 0.75, 6, 2]} /></mesh></group>; });
   return <group>
-    <instancedMesh ref={refs.body} args={[geo.body, M.steel, ARMY_N]} castShadow />
-    <instancedMesh ref={refs.helm} args={[geo.helm, M.steel, ARMY_N]} castShadow />
-    <instancedMesh ref={refs.tabR} args={[geo.tab, M.red, ARMY_N]} />
-    <instancedMesh ref={refs.legL} args={[geo.leg, M.steel, ARMY_N]} />
-    <instancedMesh ref={refs.legR} args={[geo.leg, M.steel, ARMY_N]} />
-    <instancedMesh ref={refs.spear} args={[geo.spear, M.wood, ARMY_N]} />
+    {mats.map((fr, v) => fr.map((m, k) => <instancedMesh key={`${v}-${k}`} ref={refs[v][k]} args={[cardGeo, m, ARMY_N]} frustumCulled={false} />))}
+    <instancedMesh ref={shRef} args={[new THREE.CircleGeometry(1, 20), M.shadow, ARMY_N]} frustumCulled={false} />
     {flags}
   </group>;
 };
@@ -92,21 +92,35 @@ export const Army: React.FC<{ s: ArmyState }> = ({ s }) => {
 export const armyPos = (s: ArmyState, i: number) => { const a = armySlots[i]; const sq = s.atWall * (1 - s.flee); return new THREE.Vector3(a.x * (1 - 0.35 * sq), 0, s.front + a.dz * (1 - 0.3 * sq) - s.flee * a.sp * 40); };
 
 // ---------------- bees (instanced): fly from the hives (k=0) to the army (k=1) as a swarm ----------------
-export const Bees: React.FC<{ t: number; k: number; out: number; from: THREE.Vector3; to: THREE.Vector3; n?: number }> = ({ t, k, out, from, to, n = 700 }) => {
-  const M = useMemo(() => ({ y: new THREE.MeshStandardMaterial({ color: "#ffc21a", emissive: new THREE.Color("#7a4a00"), emissiveIntensity: 0.4, roughness: 0.5 }), w: new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.6 }) }), []);
+export const Bees: React.FC<{ t: number; k: number; out: number; from: THREE.Vector3; to: THREE.Vector3; n?: number; sp: Sprites; camQ: THREE.Quaternion }> = ({ t, k, out, from, to, n = 900, sp, camQ }) => {
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: sp.bee, alphaTest: 0.4, side: THREE.DoubleSide, toneMapped: false }), [sp]);
   const r = useMemo(() => { const g = rnd(33); return Array.from({ length: n }, () => [g(), g(), g(), g()]); }, [n]);
-  const ref = React.useRef<THREE.InstancedMesh>(null); const refW = React.useRef<THREE.InstancedMesh>(null);
+  const ref = React.useRef<THREE.InstancedMesh>(null);
   React.useLayoutEffect(() => { const o = new THREE.Object3D();
-    r.forEach(([a, b, c, d], i) => { const u = Math.min(1, Math.max(0, k * 1.15 - a * 0.15)); const p = from.clone().lerp(to, u); const sp = 0.6 + (1 - Math.abs(u - 0.5) * 1.2) * 2.2 + 1.5 * u;
-      p.x += Math.sin(t * (3 + d * 4) + a * 30) * sp * (0.4 + b); p.y += 1.2 + Math.sin(t * (4 + c * 3) + b * 20) * sp * 0.5 + u * 0.6; p.z += Math.cos(t * (3 + a * 3) + c * 25) * sp * (0.4 + d);
-      const vis = i / n < out ? 1 : 0; o.position.copy(p); o.scale.setScalar(vis * 0.04); o.rotation.set(0, t * 9 + a * 6, 0); o.updateMatrix(); ref.current?.setMatrixAt(i, o.matrix);
-      o.scale.set(vis * 0.055, vis * 0.012, vis * 0.03); o.position.y += 0.05; o.rotation.set(0, t * 9 + a * 6, Math.sin(t * 90 + i) * 0.6); o.updateMatrix(); refW.current?.setMatrixAt(i, o.matrix); });
-    if (ref.current) ref.current.instanceMatrix.needsUpdate = true; if (refW.current) refW.current.instanceMatrix.needsUpdate = true; });
-  return <group><instancedMesh ref={ref} args={[new THREE.SphereGeometry(1, 6, 5), M.y, n]} /><instancedMesh ref={refW} args={[new THREE.SphereGeometry(1, 6, 4), M.w, n]} /></group>;
+    r.forEach(([a, b, c, d], i) => { const u = Math.min(1, Math.max(0, k * 1.15 - a * 0.15)); const p = from.clone().lerp(to, u); const spd = 0.6 + (1 - Math.abs(u - 0.5) * 1.2) * 2.2 + 1.5 * u;
+      p.x += Math.sin(t * (3 + d * 4) + a * 30) * spd * (0.4 + b); p.y += 1.2 + Math.sin(t * (4 + c * 3) + b * 20) * spd * 0.5 + u * 0.6; p.z += Math.cos(t * (3 + a * 3) + c * 25) * spd * (0.4 + d);
+      const vis = i / n < out ? 1 : 0; o.position.copy(p); o.quaternion.copy(camQ); o.rotateZ(Math.sin(t * 7 + i) * 0.4); o.scale.setScalar(vis * (0.07 + 0.03 * c)); o.updateMatrix(); ref.current?.setMatrixAt(i, o.matrix); });
+    if (ref.current) ref.current.instanceMatrix.needsUpdate = true; });
+  return <instancedMesh ref={ref} args={[new THREE.PlaneGeometry(1, 1), mat, n]} frustumCulled={false} />;
 };
 
+// grass tufts (crossed cards) + rocks scattered on the meadow, never inside the castle, moat or on the road
+const TUFTS = (() => { const g = rnd(41); const o: [number, number, number, number][] = []; while (o.length < 9000) { const x = (g() - 0.5) * 90, z = -80 + g() * 112;
+  if (Math.abs(x) < 13.2 && Math.abs(z) < 13.2) continue; if (z < -13.4 && z > -17.6 && Math.abs(x) < 16) continue; if (Math.abs(x) < 5.2 && z < -17) continue; if (x > 19 && z > -14 && z < 26 && g() < 0.6) continue;
+  o.push([x, z, 0.5 + g() * 0.7, g() * 3]); } return o; })();
+const tuftGeo = (() => { const a = new THREE.PlaneGeometry(0.7, 0.45); a.translate(0, 0.225, 0); const b = a.clone(); b.rotateY(Math.PI / 2); const c = a.clone(); c.rotateY(Math.PI / 4);
+  const pos: number[] = [], uv: number[] = [], idx: number[] = []; let base = 0; for (const g of [a, b, c]) { pos.push(...(g.attributes.position.array as any)); uv.push(...(g.attributes.uv.array as any)); idx.push(...Array.from(g.index!.array).map((v) => v + base)); base += g.attributes.position.count; }
+  const G = new THREE.BufferGeometry(); G.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); G.setIndex(idx); G.computeVertexNormals();
+  const n = G.attributes.normal as THREE.BufferAttribute; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); return G; })();
+const Tufts: React.FC = () => { const mat = useMemo(() => new THREE.MeshStandardMaterial({ map: bladeTex(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.95 }), []);
+  const ref = React.useRef<THREE.InstancedMesh>(null);
+  React.useLayoutEffect(() => { const o = new THREE.Object3D(); const c = new THREE.Color(); TUFTS.forEach(([x, z, s, ry], i) => { o.position.set(x, 0, z); o.rotation.set(0, ry, 0); o.scale.set(s, s * (0.8 + (ry % 1) * 0.6), s); o.updateMatrix(); ref.current?.setMatrixAt(i, o.matrix);
+    c.setHSL(0.24 + ((ry * 7) % 1 - 0.5) * 0.06, 0.25, 0.75 + ((ry * 13) % 1) * 0.35); ref.current?.setColorAt(i, c); });
+    if (ref.current) { ref.current.instanceMatrix.needsUpdate = true; if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true; } }, []);
+  return <instancedMesh ref={ref} args={[tuftGeo, mat, TUFTS.length]} receiveShadow />; };
+
 // ---------------- the whole world ----------------
-export type WorldP = { T: Tex; t: number; honeyCrack: number; honeyBridge: number; honeyGate: number; honeyLadder: number; melt: number; hives: number; hiveShake: number; raise: number; jars: number; emptyJars: number; army: ArmyState };
+export type WorldP = { T: Tex; sp: Sprites; cam: THREE.Vector3; t: number; honeyCrack: number; honeyBridge: number; honeyGate: number; honeyLadder: number; melt: number; hives: number; hiveShake: number; raise: number; jars: number; emptyJars: number; army: ArmyState };
 export const World: React.FC<WorldP> = (p) => {
   const { T } = p;
   const M = useMemo(() => ({
@@ -117,13 +131,13 @@ export const World: React.FC<WorldP> = (p) => {
     wood: pbr(T, "rough_wood", 1, 3, { roughness: 0.85, color: "#8a6440" }),
     planks: pbr(T, "dark_wooden_planks", 2, 2, { roughness: 0.8, color: "#8a6040" }),
     gate: pbr(T, "dark_wooden_planks", 1, 2, { roughness: 0.75, color: "#6a4630" }),
-    grass: std({ map: grassTex(60, 60), roughness: 0.95, color: "#d8f0b0" }), grassFar: std({ map: grassTex(12, 12), roughness: 1, color: "#9ac08a" }),
-    dirt: std({ map: dirtTex(2, 40), roughness: 1 }),
+    grass: std({ map: meadowTex(40, 40), roughness: 0.95 }), grassFar: std({ map: meadowTex(6, 6), roughness: 1, color: "#c8dcb8" }),
+    dirt: std({ map: dirtTex2(1, 24), alphaMap: edgeAlpha(), transparent: true, depthWrite: false, roughness: 1 }),
     roof: std({ color: "#b8463a", roughness: 0.7 }), roof2: std({ color: "#7a4a8a", roughness: 0.7 }),
     water: new THREE.MeshPhysicalMaterial({ color: "#2f6f8a", roughness: 0.05, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.92 }),
     plaster: pbr(T, "plastered_wall_04", 1, 1, { color: "#efe2c8" }), beam: std({ color: "#5a3a22" }),
     straw: std({ color: "#d8a84a", roughness: 0.95 }), strawD: std({ color: "#b8862e" }),
-    leaf: std({ color: "#3f8a3a", roughness: 0.9 }), leaf2: std({ color: "#5aa04a" }), trunk: std({ color: "#6a4a30" }),
+    leaf: std({ map: leafTex(), roughness: 0.9 }), leaf2: std({ map: leafTex(), color: "#c8e8a0", roughness: 0.9 }), trunk: pbr(T, "rough_wood", 1, 2, { color: "#7a5a40" }), rock: pbr(T, "castle_wall_slates", 1, 1, { color: "#a8a49a" }),
     clay: std({ color: "#b8683a", roughness: 0.75 }), clayD: std({ color: "#8a4a2a" }),
     banner: std({ color: "#2f5db4", side: THREE.DoubleSide }), gold: std({ color: "#f2c230", metalness: 0.6, roughness: 0.3 }),
     iron: new THREE.MeshStandardMaterial({ color: "#2a2a2e", metalness: 0.8, roughness: 0.4 }),
@@ -203,8 +217,10 @@ export const World: React.FC<WorldP> = (p) => {
     {/* trees */}
     {trees.map(([x, z, s], i) => <group key={i} position={[x, 0, z]} scale={s}>
       <mesh material={M.trunk} position={[0, 1.2, 0]} castShadow><cylinderGeometry args={[0.18, 0.26, 2.4, 8]} /></mesh>
-      <mesh material={i % 3 ? M.leaf : M.leaf2} position={[0, 3.2, 0]} castShadow><icosahedronGeometry args={[1.5, 1]} /></mesh>
-      <mesh material={M.leaf} position={[0.6, 2.6, 0.3]} castShadow><icosahedronGeometry args={[1.0, 1]} /></mesh></group>)}
-    <Army s={p.army} />
+      {[[0, 3.3, 0, 1.5], [0.8, 2.8, 0.3, 1.05], [-0.7, 2.9, -0.2, 1.1], [0.1, 4.2, 0.2, 1.05], [-0.2, 2.7, 0.8, 0.95]].map(([cx, cy, cz, cr], k) => <mesh key={k} material={(i + k) % 3 ? M.leaf : M.leaf2} position={[cx, cy, cz]} scale={[cr, cr * 0.9, cr]} castShadow><icosahedronGeometry args={[1, 3]} /></mesh>)}</group>)}
+    {useMemo(() => { const g = rnd(55); return Array.from({ length: 40 }, (_, i) => { let x = (g() - 0.5) * 80, z = -70 + g() * 95; if (Math.abs(x) < 14 && z > -18) x += 30; if (Math.abs(x) < 6 && z < -17) x += 10;
+      return <mesh key={i} material={M.rock} position={[x, 0.05, z]} rotation={[g(), g() * 3, g()]} scale={[0.3 + g() * 0.6, 0.2 + g() * 0.35, 0.3 + g() * 0.5]} castShadow receiveShadow><dodecahedronGeometry args={[1, 1]} /></mesh>; }); }, [M])}
+    <Tufts />
+    <Army s={p.army} sp={p.sp} cam={p.cam} />
   </group>;
 };
