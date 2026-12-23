@@ -16,7 +16,7 @@ const eo = Easing.out(Easing.cubic);
 export const INK = "#1b1726";
 
 // ================= character =================
-export type Look = { coat: string; shade: string; deco: "suit" | "btns" | "tie" | "none"; trim?: string; tie?: string; hat: "top" | "bowler" | "hair" | "cap" | "none"; hatCol: string; stache?: boolean; w?: number };
+export type Look = { coat: string; shade: string; deco: "suit" | "btns" | "tie" | "none"; trim?: string; tie?: string; hat: "top" | "bowler" | "hair" | "cap" | "none" | "helmet" | "plume"; hatCol: string; stache?: boolean; w?: number };
 export type Emo = "smug" | "happy" | "angry" | "shock" | "laugh" | "nervous" | "greedy" | "sad";
 export const LUSTIG: Look = { coat: "#6f7480", shade: "#5c616c", deco: "suit", hat: "top", hatCol: "#1d1a24", stache: true };
 export const POISSON: Look = { coat: "#9a6a3e", shade: "#85582f", deco: "btns", trim: "#e8c56a", hat: "bowler", hatCol: "#4a3222", w: 1.08 };
