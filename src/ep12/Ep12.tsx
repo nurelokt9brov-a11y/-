@@ -164,7 +164,7 @@ const heroClimb = (t: number) => { const k = ip(t, [W(26) - 0.2, W(35) - 0.3], [
 const SHOT_YARD: Shot = {
   a: W(20) + 0.1, b: W(35) - 0.2,
   cam: (t) => { const h = heroClimb(t); const k = ip(t, [W(26) - 0.3, W(26) + 0.9], [0, 1]);
-    const wide = { pos: V(3.0, 2.6, 1.5), tgt: V(7.2, 1.0, -8.0) }; const fol = { pos: h.clone().add(V(1.3, 1.7, 3.0)), tgt: h.clone().add(V(-1.4, 0.9, -0.8)) };
+    const wide = { pos: V(3.6, 1.9, -2.0), tgt: V(5.9, 1.15, -7.4) }; const fol = { pos: h.clone().add(V(1.3, 1.7, 3.0)), tgt: h.clone().add(V(-1.4, 0.9, -0.8)) };
     return { pos: wide.pos.clone().lerp(fol.pos, k), tgt: wide.tgt.clone().lerp(fol.tgt, k), fov: 50 - 4 * k }; },
   keys: [[0, [0, 0, 0], [0, 0, -1], 50]],
   acts: (t, f) => { const h = heroClimb(t); const walking = t > W(26) - 0.2 && t < W(35) - 0.3;
@@ -259,7 +259,7 @@ const SHOT_HOT: Shot = {
 // S7b · W(127) → W(131) · REPLAY angle: side view, he slides down without the boot
 const SHOT_REPLAY: Shot = {
   a: W(127) - 0.15, b: W(131),
-  keys: [[W(127) - 0.15, [-10.6, 2.8, -16.6], [-6.0, 2.6, -15.0], 44], [W(131), [-10.2, 2.0, -17.2], [-6.0, 1.6, -15.4], 46]],
+  keys: [[W(127) - 0.15, [-7.4, 2.6, -19.6], [-6.0, 2.4, -15.0], 46], [W(131), [-7.2, 1.9, -19.9], [-6.0, 1.5, -15.3], 48]],
   acts: (t, f) => [hotActs(t, f)[1]], dof: () => onLadder(K2X, 0.3), range: 3,
   over: (t, P) => { const [bx, by] = P.scr(BOOT(t)); const bs = P.ppm(BOOT(t)) / 786 * 1.7;
     return <><g transform={`translate(${bx},${by})`}><Boot s={bs} /></g>
@@ -308,13 +308,13 @@ const SHOT_END: Shot = {
   over: (t, P, f, A) => { const mem = ip(t, [W(176) - 0.1, W(176) + 0.3, W(180) - 0.1, W(180) + 0.2], [0, 1, 1, 0]); const hero = A[1]; const [hx, hy, hs] = headScr(hero, P);
     return <>
       {t > W(180) + 0.4 && pourOver(t, P, hero, ip(t, [W(180) + 0.4, W(182)], [0, 1]))}
-      {mem > 0 && <g opacity={mem} transform={`translate(${Math.max(300, hx - 330 * hs)},${Math.max(330, hy - 380 * hs)}) scale(${mem})`}>
+      {mem > 0 && <g opacity={mem} transform={`translate(${Math.max(330, hx - 330 * hs)},${Math.max(600, hy - 380 * hs)}) scale(${mem})`}>
         {[[250, 380, 22], [300, 330, 32]].map(([x, y, r], i) => <circle key={i} cx={x * hs} cy={y * hs} r={r * hs} fill="#fff8e8" stroke={INK} strokeWidth={6} />)}
         <ellipse cx={0} cy={0} rx={330 * hs} ry={250 * hs} fill="#fff8e8" stroke={INK} strokeWidth={8} />
         <g transform={`translate(${-60 * hs},${170 * hs}) scale(${hs * 0.55})`}><Char lk={GRANNY} vol emo="happy" arms="hold" x={0} y={0} s={1} glasses blink={blinkAt(f, 20)} /></g>
         <g transform={`translate(${150 * hs},${150 * hs})`}><Skep s={hs * 1.2} /></g>
         {beeCloud(t, 120 * hs, -40 * hs, 130 * hs, 5, hs * 1.3)}
-        <text x={0} y={-160 * hs} fontSize={60 * hs} fontFamily="CapFont" textAnchor="middle" fill="#c86a8a" stroke={INK} strokeWidth={0}>GRANDMA</text></g>}
+        <text x={0} y={-195 * hs} fontSize={52 * hs} fontFamily="CapFont" textAnchor="middle" fill="#c86a8a" stroke={INK} strokeWidth={0}>GRANDMA</text></g>}
       <Title text="HOW?!" k={pop(t, W(169))} o={hold(t, W(169), W(173))} size={130} color="#ffffff" y={420} />
     </>; },
 };
