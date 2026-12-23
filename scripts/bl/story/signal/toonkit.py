@@ -216,7 +216,7 @@ def render(prefix, ink_scale=2):
     sc.render.resolution_percentage = pct
     ims.file_format = "PNG"
     ims.color_depth = "8"
-    np.savez(prefix + "_buf.npz", i=out["i"].astype(np.float32), n=out["n"].astype(np.float16))
+    np.savez_compressed(prefix + "_buf.npz", i=out["i"].astype(np.float32), n=out["n"].astype(np.float16))
 
 
 # ------------------------------------------------------------ 2D side
