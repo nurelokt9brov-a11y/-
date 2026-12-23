@@ -376,10 +376,13 @@ class FX:
             r = rnd.uniform(0.3, 1.8)
             p0 = np.array([xy[0] + math.cos(a) * r, xy[1] + math.sin(a) * r, 0.05])
             v = np.array([math.cos(a) * rnd.uniform(1.5, 5), math.sin(a) * rnd.uniform(1.5, 5), rnd.uniform(4, 11)])
-            sz = rnd.uniform(0.08, 0.3)
+            sz = rnd.uniform(0.06, 0.24)
             ax = np.array([rnd.uniform(-1, 1) for _ in range(3)])
             ax /= np.linalg.norm(ax)
-            parts.append((p0, v, base * sz * np.array([1, rnd.uniform(0.6, 1.4), rnd.uniform(0.5, 1)]), ax, rnd.uniform(4, 14)))
+            # irregular asphalt chunk: flat-ish slab with every corner pushed in or out
+            jit = np.array([[rnd.uniform(0.55, 1.2), rnd.uniform(0.55, 1.2), rnd.uniform(0.6, 1.1)] for _ in range(8)])
+            shp = base * jit * sz * np.array([1, rnd.uniform(0.6, 1.3), rnd.uniform(0.3, 0.55)])
+            parts.append((p0, v, shp, ax, rnd.uniform(4, 14)))
             o = len(verts)
             verts += [tuple(b) for b in base * sz]
             fs += [tuple(o + k for k in f) for f in faces]

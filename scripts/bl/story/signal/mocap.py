@@ -9,8 +9,9 @@ usage (Blender python): python3 mocap.py <clip.bvh> <out.json> [start_s end_s] [
 import sys, os, json, math
 sys.path.insert(0, os.path.dirname(__file__))
 sys.argv = [sys.argv[0]] + sys.argv[1:]
-ARGS = [a for a in sys.argv[1:] if a != "--cycle"]
+ARGS = [a for a in sys.argv[1:] if a not in ("--cycle", "--face")]
 CYCLE = "--cycle" in sys.argv
+FACE = "--face" in sys.argv
 import film  # noqa: E402  (sets sys.path for hero3 / human)
 import bpy  # noqa: E402
 from mathutils import Vector, Matrix, Quaternion  # noqa: E402
@@ -173,6 +174,11 @@ def main():
     d = pts[-1]["pelvis"] - pts[0]["pelvis"]
     d.z = 0
     yaw = math.atan2(d.x, -d.y) if d.length > 0.05 else 0.0  # rotate so motion goes to -Y
+    if FACE:  # face -Y by the hips line of the first frame (for in-place moves: punches, jumps)
+        sl = pts[0]["hipL"] - pts[0]["hipR"] + pts[0]["shL"] - pts[0]["shR"]
+        sl.z = 0
+        fw = Vector((-sl.y, sl.x, 0))  # left x up -> forward
+        yaw = math.atan2(fw.x, -fw.y)
     Y = Matrix.Rotation(yaw, 3, "Z")
     o = pts[0]["pelvis"].copy()
     o.z = 0
