@@ -29,9 +29,9 @@ def words(path, off):
     for ln in open(path, encoding="utf-8"):
         if ln.startswith("#"):
             continue
-        for t in ln.split():
+        for k, t in enumerate(ln.split()):
             w, s = t.rsplit("@", 1)
-            out.append((w, float(s) + off))
+            out.append((w, float(s) + off, k == 0))  # True: first word of a phrase
     return out
 
 
@@ -39,10 +39,11 @@ W = words(os.path.join(VO, "voice_%s_1.words.txt" % LANG), 0) + words(os.path.jo
 chunks, i = [], 0
 while i < len(W):
     j = i + 1
-    while j < len(W) and j - i < 3 and W[j][1] - W[j - 1][1] < 0.45:
+    while j < len(W) and j - i < 3 and not W[j][2] and W[j][1] - W[j - 1][1] < 0.75 \
+            and FONT.getlength(" ".join(w[0] for w in W[i:j + 1])) < 910:  # stay clear of the frame edges
         j += 1
     end = W[j][1] if j < len(W) else W[-1][1] + 0.8
-    chunks.append((W[i][1], end, " ".join(w for w, _ in W[i:j])))
+    chunks.append((W[i][1], end, " ".join(w[0] for w in W[i:j])))
     i = j
 
 # master frame list for this language
@@ -63,11 +64,11 @@ for n, src in enumerate(seq):
         d = ImageDraw.Draw(im)
         d.text((im.width // 2, int(im.height * cap_y[n])), txt, font=FONT, fill="white", anchor="mm",
                stroke_width=6, stroke_fill=(20, 20, 20))
-    im.save(os.path.join(tmp, "c%04d.png" % n))
+    im.save(os.path.join(tmp, "c%04d.png" % n), compress_level=1)
 ms = int(OFF2 * 1000)
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(tmp, "c%04d.png"),
                 "-i", os.path.join(VO, "voice_%s_1.mp3" % LANG), "-i", os.path.join(VO, "voice_%s_2.mp3" % LANG),
-                "-filter_complex", "[2:a]adelay=%d|%d[b];[1:a][b]amix=inputs=2:normalize=0[a]" % (ms, ms),
+                "-filter_complex", "[2:a]adelay=%d|%d[b];[1:a][b]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]" % (ms, ms),
                 "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
                 "-c:a", "aac", "-b:a", "192k", OUT], check=True)
 print("done", OUT, len(seq), "frames")
