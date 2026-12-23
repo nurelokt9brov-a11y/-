@@ -145,7 +145,8 @@ def pose_people():
     f, s = P.fwd(90), P.side_r(90)
     sL = P.bone_w(hero, "upperarm01.L")
     F.hand_ik(hero, {"L": (HIT + Vector((-0.035, 0, -0.10)), sL - s * 0.5 - up * 0.6)})
-    aim_hand(hero, "L", (-.12, -.1, 1), (0, 1, 0))
+    aim_hand(hero, "L", (-.16, -.05, 1), (.6, .8, 0))
+    hero.pose.bones["wrist.L"].scale = (1.3,) * 3
     turn(hero, "head", Matrix.Rotation(R(HE_TURN), 3, "Z"))
     # onlookers
     SHOES = [1, 0, 1, 0, 1, 1]
@@ -404,6 +405,12 @@ if "nostreet" not in sys.argv:
     street()
 damage()
 light_cam()
+from bpy_extras.object_utils import world_to_camera_view as wv
+keep_clear = [(wv(sc, sc.camera, p), rad) for p, rad in ((HIT, .10), (P.bone_w(champ, "head", True), .10), (P.bone_w(hero, "head", True), .09))]
+for o in [o for o in bpy.data.objects if o.name.startswith("rock") and o.location.z > .3]:  # nothing floats over faces and hands
+    q = wv(sc, sc.camera, o.location)
+    if any(math.hypot(q.x - c.x, (q.y - c.y) * .5625) < rad for c, rad in keep_clear):
+        bpy.data.objects.remove(o)
 CL = lambda rig: [o for o in rig.children_recursive if o.type == "MESH"]
 fm = K.flat("foldink", "#1c1026")
 legs = [(b, dx, dz, a, l, c) for sd in "LR" for b, dx, dz, a, l, c in (

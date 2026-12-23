@@ -95,6 +95,8 @@ img = over(img, lay, 1 - .85 * people)
 lay = layer(); dr = ImageDraw.Draw(lay)
 for k in range(13):
     a = -math.pi / 2 + rnd.uniform(-1.5, 1.5) + (math.pi if k % 3 == 0 else 0); r0 = rnd.uniform(.035, .045) * W * 2; r1 = r0 + rnd.uniform(.02, .055) * W * 2; w = .085
+    if math.cos(a) < -.3:
+        continue                                          # keep the hero's hand clean
     p = lambda an, r: (cx * 2 + math.cos(an) * r, cy * 2 + math.sin(an) * r)
     dr.polygon([p(a - w, r0), p(a, r1), p(a + w, r0), p(a, r0 * .93)], fill=(255, 255, 250, 255), outline=(28, 16, 38, 255), width=int(4 * S * 2))
 img = over(img, lay)
