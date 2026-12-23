@@ -122,31 +122,37 @@ def sky_flat(w, color):
     nt.links.new(bg.outputs[0], o.inputs[0])
 
 
-def _buf_mat(kind):
-    """override material writing raw data as colour: 'n' = normal, 'i' = id (random) / line weight (pass index) / depth"""
-    m = bpy.data.materials.new("buf_" + kind)
+def _buf_mat():
+    """override material writing raw data as colour in one go:
+    R = part id, G = line weight * 1000 + depth, B = camera-space normal x, y packed into one float"""
+    m = bpy.data.materials.new("buf")
     m.use_nodes = True
     nt = m.node_tree
     nt.nodes.clear()
     N, L = nt.nodes, nt.links
-    em = N.new("ShaderNodeEmission")
-    o = N.new("ShaderNodeOutputMaterial")
-    L.new(em.outputs[0], o.inputs[0])
-    if kind == "n":
-        g = N.new("ShaderNodeNewGeometry")
-        v = N.new("ShaderNodeVectorMath"); v.operation = "MULTIPLY_ADD"
-        v.inputs[1].default_value = (0.5,) * 3; v.inputs[2].default_value = (0.5,) * 3
-        L.new(g.outputs["Normal"], v.inputs[0]); L.new(v.outputs[0], em.inputs[0])
-    else:
-        oi = N.new("ShaderNodeObjectInfo")
-        cd = N.new("ShaderNodeCameraData")
-        cc = N.new("ShaderNodeCombineColor")
-        L.new(oi.outputs["Random"], cc.inputs[0])
-        d = N.new("ShaderNodeMath"); d.operation = "DIVIDE"; d.inputs[1].default_value = 10.0
-        L.new(oi.outputs["Object Index"], d.inputs[0]); L.new(d.outputs[0], cc.inputs[1])
-        z = N.new("ShaderNodeMath"); z.operation = "DIVIDE"; z.inputs[1].default_value = 200.0
-        L.new(cd.outputs["View Z Depth"], z.inputs[0]); L.new(z.outputs[0], cc.inputs[2])
-        L.new(cc.outputs[0], em.inputs[0])
+
+    def math_(op, a, b=None, c=None):
+        n = N.new("ShaderNodeMath"); n.operation = op
+        for s, v in zip(n.inputs, (a, b, c)):
+            if v is None:
+                continue
+            if hasattr(v, "links"):
+                L.new(v, s)
+            else:
+                s.default_value = v
+        return n.outputs[0]
+    em, o, cc = N.new("ShaderNodeEmission"), N.new("ShaderNodeOutputMaterial"), N.new("ShaderNodeCombineColor")
+    L.new(cc.outputs[0], em.inputs[0]); L.new(em.outputs[0], o.inputs[0])
+    oi, cd, at = N.new("ShaderNodeObjectInfo"), N.new("ShaderNodeCameraData"), N.new("ShaderNodeAttribute")
+    at.attribute_name = "oid"                                             # merged meshes carry one id per part
+    L.new(math_("ADD", oi.outputs["Random"], at.outputs["Fac"]), cc.inputs[0])
+    L.new(math_("MULTIPLY_ADD", oi.outputs["Object Index"], 1000.0, cd.outputs["View Z Depth"]), cc.inputs[1])
+    g, vt, sp = N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeVectorTransform"), N.new("ShaderNodeSeparateXYZ")
+    vt.vector_type = "NORMAL"; vt.convert_from = "WORLD"; vt.convert_to = "CAMERA"
+    L.new(g.outputs["Normal"], vt.inputs[0]); L.new(vt.outputs[0], sp.inputs[0])
+    qx = math_("FLOOR", math_("MULTIPLY_ADD", sp.outputs[0], 500.0, 501.0))
+    qy = math_("MULTIPLY_ADD", sp.outputs[1], 0.49, 0.5)
+    L.new(math_("ADD", qx, qy), cc.inputs[2])
     return m
 
 
@@ -182,7 +188,7 @@ def render(prefix, ink_scale=2):
     w = sc.world
     sc.world = bpy.data.worlds.get("bufw") or bpy.data.worlds.new("bufw")
     sc.world.use_nodes = True
-    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0, 0, 1, 1)
+    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0, 900, 501.5, 1)
     sc.eevee.taa_render_samples = 1
     fs = sc.render.filter_size
     sc.render.filter_size = 0.0
@@ -192,12 +198,15 @@ def render(prefix, ink_scale=2):
     hid = [o for o in bpy.data.objects if o.get("noink") and not o.hide_render]
     for o in hid:
         o.hide_render = True
-    out = {}
-    for k in "in":
-        vl.material_override = bpy.data.materials.get("buf_" + k) or _buf_mat(k)
-        sc.render.filepath = prefix + "_%s.exr" % k
-        bpy.ops.render.render(write_still=True)
-        out[k] = _load(prefix + "_%s.exr" % k)
+    vl.material_override = bpy.data.materials.get("buf") or _buf_mat()
+    sc.render.filepath = prefix + "_i.exr"
+    bpy.ops.render.render(write_still=True)
+    r = _load(prefix + "_i.exr")
+    os.remove(prefix + "_i.exr")
+    wt = np.floor(r[..., 1] / 1000)
+    nx, ny = (np.floor(r[..., 2]) - 501) / 500, (r[..., 2] % 1 - .5) / .49
+    nz = np.sqrt(np.clip(1 - nx ** 2 - ny ** 2, 0, 1))
+    out = {"i": np.stack([r[..., 0], wt / 10, (r[..., 1] - wt * 1000) / 200], 2), "n": np.stack([nx, ny, nz], 2) * .5 + .5}
     vl.material_override = None
     for o in hid:
         o.hide_render = False

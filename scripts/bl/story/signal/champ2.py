@@ -13,7 +13,7 @@ SKIN, SKIN_S = "#d9986c", "#9c5a56"
 SHAPE = {"torso/torso-vshape-incr": 1.0, "torso/torso-muscle-pectoral-incr": 1.5, "torso/torso-muscle-dorsi-incr": 1.3,
          "torso/torso-scale-horiz-incr": 0.6, "torso/measure-shoulder-dist-incr": 0.6, "stomach/stomach-tone-incr": 0.9,
          "neck/measure-neck-circ-incr": 1.1, "chin/chin-width-incr": 0.6, "chin/chin-prominent-incr": 0.5, "chin/chin-bones-incr": 0.5,
-         "head/head-square": 0.5, "eyebrows/eyebrows-trans-forward": 0.5}
+         "head/head-square": 0.8, "eyebrows/eyebrows-trans-forward": 0.5}
 for s in "lr":
     SHAPE.update({f"arms/{s}-upperarm-muscle-incr": 2.0, f"arms/{s}-upperarm-shoulder-muscle-incr": 1.8,
                   f"arms/{s}-lowerarm-muscle-incr": 1.9, f"hands/{s}-hand-scale-incr": 1.3,
@@ -211,7 +211,7 @@ def head(parts, H, pre="ch", hair="#2a1d2e", style="spiky", wide=1.0):
             to_bone(o, rig, "head"); parts["eyes"].append(o)
     bm = bmesh.new(); bm.from_mesh(body.data); bm.transform(body.matrix_world)
     tree = BVHTree.FromBMesh(bm); bm.free()
-    hairm = K.paint(pre + "_hair", hair, "#120c1a" if style == "spiky" else None, at=0.3, hi="#5a4568" if style == "spiky" else None, hi_at=0.75)
+    hairm = K.paint(pre + "_hair", hair, "#120c1a" if pre == "ch" else None, at=0.3, hi="#5a4568" if pre == "ch" else None, hi_at=0.75)
     # brows: tapered strokes lying on the brow ridge
     for sg, (c, rad) in C.items():
         cu = bpy.data.curves.new("brow", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = 0.0085; cu.bevel_resolution = 3
@@ -235,6 +235,18 @@ def head(parts, H, pre="ch", hair="#2a1d2e", style="spiky", wide=1.0):
         line = ec.z + 0.062 - drop * max(0, min(1, (fr - 0.05) / 0.09))
         return p.z - line
     cp = shell(body, pre + "_haircap", cap, {"spiky": 0.006, "short": 0.016, "bob": 0.024}[style], hairm); smooth(cp); cp.pass_index = 5
+    if pre == "ch":
+        tv = [parts["teeth"].matrix_world @ v.co for v in parts["teeth"].data.vertices]
+        mz = (min(p.z for p in tv) + max(p.z for p in tv)) / 2
+
+        def beard(p):
+            lip = ((p.x / .036) ** 2 + ((p.z - mz) / .024) ** 2) - 1.0 if p.y < ec.y + .03 else 9
+            top = mz + .030 + max(0, p.y - ec.y - .01) * .75 - p.z      # moustache line rising to the sideburns
+            low = p.z - (mz - .085 + max(0, p.y - ec.y - .02) * .55)
+            back = ec.y + .088 - p.y
+            return min(lip * .02, top, low, back)
+        bd = shell(body, "ch_beard", beard, .009, hairm, rim=.008); smooth(bd); bd.pass_index = 5
+        parts["beard"] = bd
     if style != "spiky":
         return
     rnd = random.Random(4)
@@ -296,7 +308,7 @@ def citizen(i, g, clothes, cols, skin, hair, style, age=0.5, weight=0.5, height=
         if o.type != "MESH":
             continue
         n = o.name.lower()
-        if any(k in n for k in ("eyebrow", "eyelash", "tongue")):
+        if any(k in n for k in ("eyebrow", "eyelash", "tongue", "teeth")):
             bpy.data.objects.remove(o, do_unlink=True)
             continue
         if "high-poly" in n:
@@ -311,15 +323,19 @@ def citizen(i, g, clothes, cols, skin, hair, style, age=0.5, weight=0.5, height=
             d = o.modifiers.new("puff", "DISPLACE"); d.mid_level = 0; d.strength = 0.006 / o.matrix_world.to_scale().x
     pts = [body.matrix_world @ v.co for v in body.data.vertices]
     head(parts, max(p.z for p in pts), pre, hair, style)
+    # onlookers are small in frame: a third of the body mesh is plenty
+    m = body.modifiers.new("dec", "DECIMATE"); m.ratio = 0.33
+    with bpy.context.temp_override(object=body, active_object=body):
+        bpy.ops.object.modifier_move_to_index(modifier="dec", index=0); bpy.ops.object.modifier_apply(modifier="dec")
     return parts["rig"]
 
 
 SPECS = [
-    (1.0, ("elvs_crude_t-shirt_male", "cortu_cargo_pants", "shoes02"), ("#3f8f6b", "#4a5068", "#e9e4dc"), "#e8b48c", "#6b3a22", "short"),
+    (1.0, ("elvs_crude_t-shirt_male", "cortu_cargo_pants", "shoes02"), ("#3f8f6b", "#4a5068", "#e9e4dc"), "#e8b48c", "#6b3a22", "spiky"),
     (0.0, ("joepal_crude_t-shirt_female", "toigo_wool_pants", "toigo_flats"), ("#b8569a", "#31406e", "#4a3a34"), "#f0c6a0", "#a8552a", "bob"),
     (1.0, ("toigo_fisherman_sweater", "toigo_wool_pants", "shoes03"), ("#e2a83c", "#4a4f5c", "#e8e8ea"), "#9a6244", "#1d1620", "short"),
     (0.0, ("toigo_fisherman_sweater", "toigo_wool_pants", "toigo_flats"), ("#4d7fc4", "#5a3f58", "#2a2a2e"), "#d99e74", "#2b1a20", "bob"),
-    (1.0, ("elvs_crude_t-shirt_male", "toigo_wool_pants", "shoes02"), ("#7a5cae", "#38465a", "#d8d4cc"), "#f0c49c", "#d8b050", "short"),
+    (1.0, ("elvs_crude_t-shirt_male", "toigo_wool_pants", "shoes02"), ("#7a5cae", "#38465a", "#d8d4cc"), "#f0c49c", "#d8b050", "spiky"),
     (0.0, ("toigo_basic_tucked_t-shirt", "cortu_cargo_pants", "shoes02"), ("#e8e0cc", "#a04a44", "#e8e8ea"), "#7d5238", "#1a1218", "bob"),
 ]
 

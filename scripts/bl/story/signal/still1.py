@@ -94,6 +94,10 @@ def aim_hand(rig, sd, fingers, thumb):
     turn(rig, "wrist." + sd, frame(Vector(fingers), Vector(thumb)) @ cur.inverted())
 
 
+FREF = {}
+FOLD_LIFT = .006
+
+
 def folds(rig, parts, spec, mat):
     """hand-drawn cloth creases: tapered strokes laid on the visible surface around the joints
     spec: (bone, dx, dz, angle, length, bend) offsets in metres in the camera plane"""
@@ -101,15 +105,26 @@ def folds(rig, parts, spec, mat):
     dg = bpy.context.evaluated_depsgraph_get(); cam = sc.camera
     rt, upv = cam.matrix_world.to_3x3().col[0], cam.matrix_world.to_3x3().col[1]
     names = {o.name for o in parts}
+    for o in [o for o in bpy.data.objects if o.name.startswith("fold_" + rig.name)]:
+        bpy.data.curves.remove(o.data)
+
+    def scr(bone):
+        v = P.bone_w(rig, bone, True) - P.bone_w(rig, bone)
+        return math.atan2(v.dot(upv), v.dot(rt))
     for bone, dx, dz, ang, ln, bend in spec:
-        c = P.bone_w(rig, bone) + rt * dx + upv * dz; a = R(ang); n = 14; run = []
+        k0 = (rig.name, bone)
+        if k0 not in FREF:
+            FREF[k0] = scr(bone)
+        da = scr(bone) - FREF[k0]; cs, sn = math.cos(da), math.sin(da)
+        dx, dz = dx * cs - dz * sn, dx * sn + dz * cs
+        c = P.bone_w(rig, bone) + rt * dx + upv * dz; a = R(ang) + da; n = 14; run = []
         for i in range(n):
             t = i / (n - 1); aa = a + bend * (t - .5)
             q = c + (rt * math.cos(aa) + upv * math.sin(aa)) * ln * (t - .5)
             o0 = cam.location; d = (q - o0).normalized()
             ok, loc, nr, _, ob, _ = sc.ray_cast(dg, o0, d)
             if ok and ob.name in names:
-                run.append((loc - d * .006, t))
+                run.append((loc - d * FOLD_LIFT, t))
             elif run:
                 break
         if len(run) < 5:
@@ -118,7 +133,34 @@ def folds(rig, parts, spec, mat):
         sp = cu.splines.new("POLY"); sp.points.add(len(run) - 1)
         for p, (l, t) in zip(sp.points, run):
             p.co = (*l, 1); p.radius = max(.05, math.sin(math.pi * min(1, .12 + t * .88)))
-        o = bpy.data.objects.new("fold", cu); COL.objects.link(o); cu.materials.append(mat); o["noink"] = 1
+        o = bpy.data.objects.new("fold_" + rig.name, cu); COL.objects.link(o); cu.materials.append(mat); o["noink"] = 1
+
+
+CROWD = []
+
+
+def crowd_pose(rec, k):
+    """k = 0 quiet watching, 1 = full reaction to the hit"""
+    rig, a, tw, hd_ = rec
+    d = P.base_pose()
+    d["spine03"] = ((-6 - 4 * (a == 1)) * k, 0, tw); d["head"] = (0, 0, hd_)
+    d["upperleg01__R"] = (12 * k, 0, 5); d["upperleg01__L"] = (-8 * k, 0, -5)
+    P.pose_rig(rig, d, {})
+    up = Vector((0, 0, 1)); yw = math.degrees(rig.rotation_euler.z); f, s = P.fwd(yw), P.side_r(yw)
+    sL, sR = P.bone_w(rig, "upperarm01.L"), P.bone_w(rig, "upperarm01.R")
+    hd = P.bone_w(rig, "head", True)
+    ik = {}
+    if k <= 0:
+        pass
+    elif a == 1:    # both hands up, shielding
+        ik = {"L": (sL + f * 0.34 + up * 0.10, sL - s * .5 - up * .5), "R": (sR + f * 0.30 + up * 0.2, sR + s * .5 - up * .5)}
+    elif a == 2:  # hands on the head
+        ik = {"L": (hd - s * 0.17 - up * 0.02, sL - s * 1 + up * .1), "R": (hd + s * 0.17 - up * 0.02, sR + s * 1 + up * .1)}
+    elif a == 3:  # pointing
+        ik = {"R": (sR + f * 0.52 + up * 0.03, sR + s * .5 - up * .5)}
+    elif a == 4:  # hand to the mouth
+        ik = {"R": (hd + f * 0.15 - up * 0.22, sR + s * .5 - up * .5)}
+    F.hand_ik(rig, {q: (*v, k) for q, v in ik.items()})
 
 
 def pose_people():
@@ -142,6 +184,9 @@ def pose_people():
     d["upperleg01__L"] = (-8, 0, -5); d["upperleg01__R"] = (6, 0, 6); d["foot__L"] = (4, 0, 0); d["foot__R"] = (-4, 0, 0)
     d["spine03"] = (0, 0, -6); d["wrist__L"] = (0, -20, 70)
     P.pose_rig(hero, d, {}); ground(hero)
+    for b in ("upperarm01", "upperarm02", "lowerarm01", "lowerarm02"):
+        for sd in "LR":
+            hero.pose.bones["%s.%s" % (b, sd)].scale = (1.22, 1, 1.22) if b == "upperarm01" else (1, 1, 1)
     f, s = P.fwd(90), P.side_r(90)
     sL = P.bone_w(hero, "upperarm01.L")
     F.hand_ik(hero, {"L": (HIT + Vector((-0.035, 0, -0.10)), sL - s * 0.5 - up * 0.6)})
@@ -168,6 +213,10 @@ def pose_people():
         src = base[[0, 3, 4, 1, 2, 5, 1, 0, 5, 4, 3, 2][k % 12]]
         if src.get("used"):
             rig = src.copy(); COL.objects.link(rig)
+            for pb in rig.pose.bones:            # the source's own arm IK must not come along
+                for q in list(pb.constraints):
+                    if q.type == "IK":
+                        pb.constraints.remove(q)
             for o in src.children_recursive:
                 c = o.copy(); COL.objects.link(c); c.parent = rig
                 c.pass_index = 0
@@ -182,28 +231,15 @@ def pose_people():
             for o in src.children_recursive:
                 o.pass_index = 0
         P.place(rig, (x + rnd.uniform(-.15, .15), y, 0.16), math.degrees(math.atan2(-x, y)) * 0.8 + rnd.uniform(-8, 8))
-        d = P.base_pose(); a = k % 5
-        d["spine03"] = (-6 - 4 * (a == 1), 0, rnd.uniform(-8, 8)); d["head"] = (0, 0, rnd.uniform(-10, 10))
-        d["upperleg01__R"] = (12, 0, 5); d["upperleg01__L"] = (-8, 0, -5)
-        sL, sR = None, None
-        P.pose_rig(rig, d, {})
-        up = Vector((0, 0, 1)); yw = math.degrees(rig.rotation_euler.z); f, s = P.fwd(yw), P.side_r(yw)
-        sL, sR = P.bone_w(rig, "upperarm01.L"), P.bone_w(rig, "upperarm01.R")
-        hd = P.bone_w(rig, "head", True)
-        ik = {}
-        if a == 1:    # both hands up, shielding
-            ik = {"L": (sL + f * 0.34 + up * 0.10, sL - s * .5 - up * .5), "R": (sR + f * 0.30 + up * 0.2, sR + s * .5 - up * .5)}
-        elif a == 2:  # hands on the head
-            ik = {"L": (hd - s * 0.17 - up * 0.02, sL - s * 1 + up * .1), "R": (hd + s * 0.17 - up * 0.02, sR + s * 1 + up * .1)}
-        elif a == 3:  # pointing
-            ik = {"R": (sR + f * 0.52 + up * 0.03, sR + s * .5 - up * .5)}
-        elif a == 4:  # hand to the mouth
-            ik = {"R": (hd + f * 0.15 - up * 0.22, sR + s * .5 - up * .5)}
-        F.hand_ik(rig, ik)
+        CROWD.append((rig, k % 5, rnd.uniform(-8, 8), rnd.uniform(-10, 10)))
+        crowd_pose(CROWD[-1], 1.0)
     bpy.context.view_layer.update()
 
 
 # ------------------------------------------------------------ street
+SIGNS = ["BAKERY", "FLOWERS", "BOOKS", "COFFEE", "TOYS", "FRUIT", "SHOES", "TEA HOUSE"]
+
+
 def facade(x0, w, h, y, wall, trim, awn, seed):
     r = random.Random(seed)
     W, T = M(wall, blotch=0.55, bscale=0.55, rough_edge=0.1), M(trim, blotch=0.4, bscale=1.5)
@@ -231,11 +267,10 @@ def facade(x0, w, h, y, wall, trim, awn, seed):
         vs = [(a, y, 3.35), (b, y, 3.35), (b, y - 1.05, 2.85), (a, y - 1.05, 2.85), (b, y - 1.05, 2.62), ((a + b) / 2, y - 1.05, 2.54), (a, y - 1.05, 2.62)]
         mesh("awn", vs, [(3, 2, 1, 0), (6, 5, 4, 2, 3)], M(awn if k % 2 else "#f6ead2"), ink=(k % 2 == 0))
     box("sign", (cx, y - 0.14, 3.75), (w * 0.72, 0.18, 0.62), M(r.choice(["#2f4a6e", "#7a2f3e", "#2f5f55"]), blotch=.3), bev=.03)
-    sx = cx - w * 0.28
-    for k in range(r.randint(4, 6)):  # lettering suggested by blocks, no real words
-        ww = r.uniform(.16, .34); box("ltr", (sx + ww / 2, y - 0.25, 3.75), (ww, .05, r.choice([.26, .34])), M("#f8e9c0")); sx += ww + .1
-        if sx > cx + w * .3:
-            break
+    cu = bpy.data.curves.new("ltr", "FONT"); cu.body = SIGNS[seed % len(SIGNS)]; cu.size = .5; cu.align_x = "CENTER"; cu.align_y = "CENTER"
+    cu.extrude = .025; cu.space_character = 1.12; cu.offset = .012
+    o = bpy.data.objects.new("ltr", cu); COL.objects.link(o); cu.materials.append(M("#f8e9c0"))
+    o.location = (cx, y - .26, 3.75); o.rotation_euler = (R(90), 0, 0)
     # upper windows
     nx = max(2, int(w / 1.9)); z = 5.3
     while z < h - 1.4:
@@ -400,26 +435,31 @@ def light_cam():
     json.dump({"hit": [h.x, 1 - h.y]}, open(OUT + "_meta.json", "w"))
 
 
-pose_people()
-if "nostreet" not in sys.argv:
-    street()
-damage()
-light_cam()
 from bpy_extras.object_utils import world_to_camera_view as wv
-keep_clear = [(wv(sc, sc.camera, p), rad) for p, rad in ((HIT, .10), (P.bone_w(champ, "head", True), .10), (P.bone_w(hero, "head", True), .09))]
-for o in [o for o in bpy.data.objects if o.name.startswith("rock") and o.location.z > .3]:  # nothing floats over faces and hands
-    q = wv(sc, sc.camera, o.location)
-    if any(math.hypot(q.x - c.x, (q.y - c.y) * .5625) < rad for c, rad in keep_clear):
-        bpy.data.objects.remove(o)
 CL = lambda rig: [o for o in rig.children_recursive if o.type == "MESH"]
 fm = K.flat("foldink", "#1c1026")
 legs = [(b, dx, dz, a, l, c) for sd in "LR" for b, dx, dz, a, l, c in (
     ("lowerleg01." + sd, -.02, .05, 25, .15, .8), ("lowerleg01." + sd, -.01, -.02, -10, .13, -.7), ("lowerleg01." + sd, .02, -.08, -30, .12, .6),
     ("upperleg01." + sd, .0, -.06, -40, .17, .7), ("upperleg01." + sd, .02, -.13, -25, .15, .6),
     ("foot." + sd, .0, .12, 12, .12, .7), ("foot." + sd, .01, .17, -14, .11, -.6))]
-folds(champ, CL(champ), legs + [("spine03", .02, -.10, 60, .24, .7), ("spine03", .10, -.12, 72, .20, .5), ("spine03", -.06, -.16, 40, .16, .6),
-      ("upperarm01.L", .05, -.12, 100, .13, .9), ("lowerarm01.L", 0, .10, 70, .10, .8)], fm)
-folds(hero, CL(hero), legs + [("spine03", 0, -.10, 65, .18, .7), ("spine03", .05, -.13, 110, .16, -.6), ("spine03", -.04, -.18, 50, .13, .6),
-      ("upperarm01.R", .06, -.08, 120, .12, .7), ("spine02", .05, .06, 20, .13, .7)], fm)
-K.render(OUT, 2)
-print("STILLOK")
+CH_FOLDS = legs + [("spine03", .02, -.10, 60, .24, .7), ("spine03", .10, -.12, 72, .20, .5), ("spine03", -.06, -.16, 40, .16, .6),
+      ("upperarm01.L", .05, -.12, 100, .13, .9), ("lowerarm01.L", 0, .10, 70, .10, .8)]
+HE_FOLDS = legs + [("spine03", 0, -.10, 65, .18, .7), ("spine03", .05, -.13, 110, .16, -.6), ("spine03", -.04, -.18, 50, .13, .6),
+      ("upperarm01.R", .06, -.08, 120, .12, .7), ("spine02", .05, .06, 20, .13, .7)]
+
+
+if __name__ == "__main__":
+    pose_people()
+    if "nostreet" not in sys.argv:
+        street()
+    damage()
+    light_cam()
+    keep_clear = [(wv(sc, sc.camera, p), rad) for p, rad in ((HIT, .10), (P.bone_w(champ, "head", True), .10), (P.bone_w(hero, "head", True), .09))]
+    for o in [o for o in bpy.data.objects if o.name.startswith("rock") and o.location.z > .3]:  # nothing floats over faces and hands
+        q = wv(sc, sc.camera, o.location)
+        if any(math.hypot(q.x - c.x, (q.y - c.y) * .5625) < rad for c, rad in keep_clear):
+            bpy.data.objects.remove(o)
+    folds(champ, CL(champ), CH_FOLDS, fm)
+    folds(hero, CL(hero), HE_FOLDS, fm)
+    K.render(OUT, 2)
+    print("STILLOK")
