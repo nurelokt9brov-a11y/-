@@ -94,7 +94,7 @@ def draw(pre, out):
             if core > .02:
                 d_ = np.hypot(xx - c[0], (yy - c[1]) * 1.15) / W
                 img = 1 - (1 - np.clip(img, 0, 1)) * (1 - np.clip((np.exp(-(d_ / (.035 * (.5 + .5 * pw))) ** 2) * 1.3 + np.exp(-(d_ / (.15 * pw)) ** 2) * .55) * core, 0, 1)[..., None] * hx("#fff6dc"))
-    lw = .62 if shot == "blast" else .8 if shot in ("end", "f1", "f2", "f4") else 1.0       # finer ink when the figures are small
+    lw = .62 if shot == "blast" else .8 if shot in ("end", "f1", "f2", "f4", "o_two", "o_days") else 1.0       # finer ink when the figures are small
     ik = K.ink(buf, thick=lw * 15 * buf["i"].shape[1] / 3840 * 1.1, inner=lw * 6.0 * buf["i"].shape[1] / 3840 * 1.1, bg=(.5 + .5 * lw) * 4.0 * buf["i"].shape[1] / 3840 * 1.1, crease=.25)
     ik = np.asarray(Image.fromarray((ik * 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)).astype(np.float32)[..., None] / 255
     ik = ik * (1 - cover)
@@ -167,9 +167,9 @@ def draw(pre, out):
                             wd = int((30 - 14 * i) * (1 if shot == "blast" else 1.3)); L.d.line(run, fill=(255, 253, 244, int(235 * al)), width=wd, joint="curve")
                         run = []
             img, _ = L.over(img, 1 - .95 * front)
-    if shot == "champ":               # nerves: sweat drops and tremble strokes
+    if shot in ("champ", "o_face"):               # nerves: sweat drops and tremble strokes
         L = Lay(); hx_, hy = m["chead"][0] * W * 2, m["chead"][1] * H * 2
-        u = m["tau"] - 1.7
+        u = m["tau"] - 1.7 if shot == "champ" else m["i"][0] / 15 * .45
         for (dx, dy, s_) in ((-330, 330, 34), (330, 260, 42), (-250, 90, 26)):
             x, y = hx_ + dx, hy + dy + 330 * max(0, u - .1) ** 1.3 * 1.6
             L.d.polygon([(x, y - s_ * 2.0), (x + s_ * .86, y), (x - s_ * .86, y)], fill=INK); L.d.ellipse([x - s_, y - s_ * .7, x + s_, y + s_ * 1.3], fill=INK)
@@ -177,6 +177,9 @@ def draw(pre, out):
             L.d.polygon([(x, y - q * 2.0), (x + q * .86, y), (x - q * .86, y)], fill=(170, 226, 255, 255)); L.d.ellipse([x - q, y - q * .7, x + q, y + q * 1.3], fill=(170, 226, 255, 255))
             L.d.ellipse([x - q * .5, y - q * .1, x - q * .05, y + q * .6], fill=(255, 255, 255, 255))
         img, _ = L.over(img)
+    if shot == "o_days":              # days race backwards: noon, dusk, night with lit windows, dawn
+        a = (m["i"][0] * 3 / m["i"][1]) % 1; k = .5 - .5 * math.cos(2 * math.pi * a); lum = img.mean(2, keepdims=True); warm = np.clip((img[..., :1] - img[..., 2:]) * 3 - .9, 0, 1) * np.clip((lum - .55) * 4, 0, 1) * (z < 150)[..., None]
+        img = img * (1 - k) + (img * hx("#5a64b0") * .72 + warm * hx("#ffcf70") * .5) * k
     img = np.clip(img, 0, 1)
     bl = np.stack([gf(np.clip(img[..., q] - .78, 0, 1), 16) for q in range(3)], 2)
     img = np.clip(img + bl * .55, 0, 1)
@@ -205,7 +208,16 @@ def draw(pre, out):
         ln = np.where((pm > .5) & ~left, 0, ik) * pm; base = base * (1 - ln) + dark * ln
         edge = np.where(~left, ik * pm, 0); base = base * (1 - edge * .8) + paper * edge * .8
         img = base if fr < (3 if big else 1) else (1 - base) * .92 + hx("#3a1420") * .10
-    Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(out)
+    im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
+    if m.get("nums"):
+        import ep_post as E
+        for q in m["nums"]:
+            x, y, zz = q["p"]; ppm = m["fx"] * W; sz = min(max(.30 * ppm / zz, 90), 190) * q["pop"]; y_ = max(y * H, 200)
+            if q["t"] == "?":
+                ImageDraw.Draw(im).text((x * W, y_), "?", font=E.ImageFont.truetype(E.FB, int(sz)), fill="#fff4e0", anchor="ms", stroke_width=int(sz * .13), stroke_fill="#1c1026")
+            else:
+                v = int(q["t"].replace(",", "")); col = "#ff5a5a" if v == 0 else "#ffd24a" if v > 9000 else "#ffffff"; ImageDraw.Draw(im).text((x * W, y_), q["t"], font=E.ImageFont.truetype(E.FB, int(sz)), fill=col, anchor="ms", stroke_width=max(2, int(sz * .13)), stroke_fill="#1c1026")
+    im.save(out)
 
 
 def film(src, dst):

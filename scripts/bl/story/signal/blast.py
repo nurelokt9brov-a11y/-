@@ -36,6 +36,15 @@ for a_ in range(400):                                     # shots are cut on the
     FR.append(("f1" if v_ < 2.06 else "f2" if v_ < 3.12 else "f3" if v_ < 3.76 else "f4", F0 + a_ / FPS))
 
 
+# opening of the episode: extra drawings, 15 a second, numbers from 1000
+OPN = (("o_hero", 31, 1.62, 1.10), ("o_big", 34, 3.05, .60), ("o_two", 24, 3.30, .40), ("o_face", 32, 1.70, .75), ("o_days", 21, -1.2, 0))
+OI = {}; FR_N = len(FR); FR += [FR[-1]] * (1000 - len(FR))
+for q_, (nm_, ct_, a_, ln_) in enumerate(OPN):
+    for i_ in range(ct_):
+        OI[len(FR)] = (nm_, i_, ct_); FR.append((nm_, a_ + ln_ * i_ / (ct_ - 1)))
+CUR = [0]
+
+
 def key(t, ks):
     if t <= ks[0][0]:
         return ks[0][1]
@@ -273,7 +282,7 @@ def reset(rig):
         pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
 
 
-SHOT = "run"
+SHOT = "run"; PV = int(os.environ.get("PV", 0))
 
 
 def sit(rig):
@@ -319,10 +328,10 @@ def champ_at(tau):
     if tau > 0:
         r_ = hit + Vector((0, .4 * tr, 0))
     lg = sL + f * .40 - up * .30 - s * .04; lh = sL - f * .16 - up * .56 - s * .14
-    lw = sL + f * .02 - up * .46 - s * .42              # after the hit the free arm is thrown out for balance
+    lw = sL - f * (.10 if PV else .02) - up * .60 - s * (.26 if PV else .32)              # after the hit the free arm is thrown out for balance
     l_ = lg.lerp(lh, ease((t - .85) / .3)).lerp(lw, ease((tau - .05) / .22) * (.55 + .45 * w)) + Vector((0, 0, .03 * math.sin(tau * 19) * w))
     l_ = l_.lerp(r_ + Vector((.17, -.05, .02)), pk)           # he grabs his own wrist and still cannot pull free
-    pol = (sL + f * .1 - s * .5 - up * .8).lerp(sL - f * 1.6 - s * .5 - up * .5, ease((t - .8) / .3))
+    pol = (sL + f * .1 - s * .5 - up * .8).lerp(sL - f * (.9 if PV else 1.3) - s * .35 - up * (1.5 if PV else 1.1), ease((t - .8) / .3))
     b = 1 - ease((t - .95) / .2)
     F.hand_ik(champ, {"R": (r_, sR + s * .4 - up * .7 - f * .9 * b + up * .9 * b * ease(t / .4)), "L": (l_, pol)})
     if tau >= -.034:                                     # the knuckles stay on the palm whatever the body does
@@ -331,7 +340,7 @@ def champ_at(tau):
             if e.length < .012:
                 break
             champ.location.x += e.x * 1.02
-    S.turn(champ, "clavicle.L", Matrix.Rotation(R(-14 * ease((t - .9) / .25)), 3, "X"))
+    S.turn(champ, "clavicle.L", Matrix.Rotation(R(float(os.environ.get("CLX", 16)) * ease((t - .9) / .25)), 3, "X")); S.turn(champ, "clavicle.L", Matrix.Rotation(R(float(os.environ.get("CLY", 20)) * ease((t - .9) / .25)), 3, "Y"))
     S.turn(champ, "head", Matrix.Rotation(R(28 + 24 * ease(tau / .3) * (tau < 1.68 or SHOT == "blast") + 10 * ease((tau - 1.6) / .5) - 14 * pk), 3, "Z"))
     k = 1 - ease((tau - .08) / .14)
     for sg in (1, -1):
@@ -771,12 +780,12 @@ def camera(shot, tau):
 
 hero_at(.01); champ_at(.01); camera("hit", 0); bpy.context.view_layer.update()
 folds(champ, CL(champ), CH_FOLDS, fm); folds(hero, CL(hero), HE_FOLDS, fm)
-N_ = list(range(len(FR)))
+N_ = list(range(FR_N))
 def tuck(rig, words=("shirt", "tee", "top"), rim_=.035):
     """skin that lies under the shirt is not drawn at all, so it can never poke through"""
     from mathutils.bvhtree import BVHTree
     top = [o for o in rig.children if o.type == "MESH" and any(q in o.name.lower() for q in words)]
-    body = max((o for o in rig.children if o.type == "MESH" and o not in top and "." not in o.name), key=lambda o: len(o.data.vertices))
+    body = max((o for o in rig.children if o.type == "MESH" and o not in top and ("." not in o.name or o.name in ("Human.001", "Human.002"))), key=lambda o: len(o.data.vertices))
     print("TUCK", [o.name for o in rig.children if o.type == "MESH"], body.name, [o.name for o in top], flush=True)
     if not top:
         return
@@ -802,10 +811,86 @@ def pose_all(tau):
         hero_at(tau); champ_at(tau)
 
 
+EYE = {}
+
+
+def eyes(d=None):
+    """slide the pupils over the eyeballs; no direction puts them back"""
+    for sg in (1, -1):
+        w, i = bpy.data.objects["ch_eye_w%d" % sg], bpy.data.objects["ch_eye_i%d" % sg]; EYE.setdefault(sg, i.matrix_local.copy()); i.matrix_local = EYE[sg]
+        if d is not None:
+            bpy.context.view_layer.update(); c = w.matrix_world.translation; p = i.matrix_world.translation; l = (p - c).length; q = (p - c).normalized().lerp(d.normalized(), .30).normalized(); m = i.matrix_world.copy(); m.translation = c + q * l; i.matrix_world = m
+
+
+def proud(x, yaw, i, look, tilt):
+    """the champion stands like a monument: chest out, arms heavy, fists closed"""
+    b = math.sin(i / 15 * 2.6); reset(champ); champ.scale = (1.3,) * 3; P.place(champ, (x, .02, 0), yaw); d = P.base_pose(); P.fist(d, "L"); P.fist(d, "R")
+    d["upperleg01__L"], d["lowerleg01__L"], d["foot__L"] = (-9, 0, -13), (8, 0, 0), (0, 0, 0); d["upperleg01__R"], d["lowerleg01__R"], d["foot__R"] = (5, 0, 13), (7, 0, 0), (-9, 0, 0)
+    d["spine05"] = (-3, 0, 0); d["spine03"] = (-5 - 1.6 * b, 0, 4); d["spine02"] = (-2, 0, 3); d["spine01"] = (-1.2 * b, 0, 0); d["neck01"] = (6, 0, 0); d["head"] = (tilt + .8 * b, 0, 0); P.pose_rig(champ, d, {}); S.ground(champ); bpy.context.view_layer.update()
+    f, s_ = P.fwd(yaw), P.side_r(yaw); tg = {}
+    for sd, sg in (("R", 1), ("L", -1)):
+        sh = P.bone_w(champ, "upperarm01." + sd); tg[sd] = (sh + s_ * sg * (.21 + .012 * b) - up * (.63 - .012 * b) + f * .12, sh + s_ * sg * .9 - up * .35 - f * .7)
+    F.hand_ik(champ, tg); S.turn(champ, "head", Matrix.Rotation(R(look), 3, "Z"))
+    bpy.context.view_layer.update(); eyes(f * .8 - up * .55 + s_ * .1)
+    for sg in (1, -1):                                       # calm heavy brows
+        cu = bpy.data.objects["ch_brow%d" % sg].data; n = len(cu.splines[0].points)
+        if "b" not in cu:
+            cu["b"] = [c for q in cu.splines[0].points for c in q.co[:3]]
+        q = list(cu["b"])
+        for k, p in enumerate(cu.splines[0].points):
+            u = k / (n - 1); p.co = (q[3 * k], q[3 * k + 1] - .004, q[3 * k + 2] - .023 * (1 - u) + .004 * u, 1)
+
+
+HN = {o.name for o in hero.children_recursive}
+
+
+def cast_in(nm):
+    for o in list(hero.children_recursive) + list(champ.children_recursive) + [q for r_ in CROWD for q in r_[0].children_recursive]:
+        if nm == "o_days" or nm == "o_big" and o.name in HN:
+            if not o.hide_render:
+                o["was"] = 1; o.hide_render = True
+        elif o.get("was"):
+            o.hide_render = False; del o["was"]
+    if "o" in RIB:
+        RIB["o"].hide_render = nm in ("o_days", "o_big")
+
+
+def open_at(n):
+    nm, i, ct = OI[n]; tau = FR[n][1]; cast_in(nm)
+    if nm in ("o_hero", "o_face"):
+        eyes(); hero_at(tau); champ_at(tau)
+    elif nm == "o_big":
+        hero_at(-1.19); proud(1.0, -52, i, 0, 10)
+    elif nm == "o_two":
+        hero_at(-1.19 + i / 15 * .28); proud(1.62, -72, i, 8, 14)
+    else:
+        a = -1.1 + 2.2 * ((i * 3 / ct) % 1); bpy.data.objects["sun"].rotation_euler = Vector((a, .72, -.62)).to_track_quat("-Z", "Y").to_euler()
+    bpy.context.view_layer.update()
+
+
+def open_cam(n):
+    nm, i, ct = OI[n]; u = i / (ct - 1); e = u * u * (3 - 2 * u)
+    if nm == "o_hero":
+        h = P.bone_w(hero, "head"); q = CUR[0] = CUR[0] or h.copy(); aim(q + Vector((1.18 - .10 * u, -1.62 + .16 * u, .02)), q + Vector((.12, 0, .17)), 3 - 2 * u, 34)
+    elif nm == "o_big":
+        aim((-.55 + .10 * e, -2.35 + .22 * e, .42 + .06 * e), (.92, 0, 1.82), 5 - 3 * u, 25)
+    elif nm == "o_two":
+        aim((.55, -5.0 + .45 * e, .82), (.55, 0, 1.55), -2 + 1.5 * u, 26)
+    elif nm == "o_face":
+        h = P.bone_w(champ, "head"); aim(h + Vector((-1.12 + .22 * e, -1.22 + .26 * e, -.10)), h + Vector((.03, 0, .16 - .05 * e)), 5 - 4 * u, 34)
+    else:
+        aim((-.05 + .5 * e, -5.0 - 3.5 * e, 1.18 + 1.6 * e), (.5, 0, 1.18 + 3.4 * e), -2 + 2 * e, 34.5 - 6 * e)
+
+
+def open_nums(n):
+    nm, i, ct = OI[n]; t = i / 15; ps = lambda a: (0 if t < a - 1e-6 else (.45, 1.36, 1.18, .93, 1.02, 1)[min(5, round((t - a) * 15))]); H_ = lambda rig, k: P.bone_w(rig, "head") + up * k; W_ = dict(o_hero=((hero, .40, "?", .53, 1.33), (hero, .40, "0", 1.33, 9)), o_big=((champ, .44, "9,999", .60, 9),), o_two=((champ, .50, "9,999", -1, 9), (hero, .43, "0", .80, 9)), o_face=((champ, .33, "9,999", -1, 9),), o_days=())[nm]
+    return [dict(p=prj(H_(rig, k)), t=tx, pop=ps(a)) for rig, k, tx, a, b in W_ if t < b - 1e-6 and ps(a)]
+
+
 def sketch(n, path, w=480, h=270):
     """a one-second software drawing of the two men: enough to judge a pose before the heavy render"""
     from PIL import Image, ImageDraw
-    camera(*FR[n]); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); im = Image.new("RGB", (w, h), (225, 218, 205)); dr = ImageDraw.Draw(im)
+    (open_cam(n) if n in OI else camera(*FR[n])); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); im = Image.new("RGB", (w, h), (225, 218, 205)); dr = ImageDraw.Draw(im)
     for m, _ in FLAP:
         m.show_viewport = False
     dg.update(); dg = bpy.context.evaluated_depsgraph_get(); M_ = np.array(cam.matrix_world.inverted()); fl_ = cam.data.lens / cam.data.sensor_width * w; T_ = []
@@ -852,7 +937,7 @@ def hero_mask(path, w=960, h=540):
 if os.environ.get("SKETCH"):
     learn_hits()
     for n in [int(v) for v in os.environ["SKETCH"].split(",")]:
-        SHOT, tau = FR[n]; pose_all(tau); sketch(n, os.path.join(OD, "s%03d.png" % n)); print("SK", n, flush=True)
+        SHOT, tau = FR[n]; (open_at(n) if n in OI else pose_all(tau)); sketch(n, os.path.join(OD, "s%03d.png" % n)); print("SK", n, flush=True)
     sys.exit()
 if os.environ.get("DRY"):                       # poses only: how far does every joint travel between neighbouring drawings
     pv = None
@@ -871,7 +956,10 @@ for n in todo:
     if os.path.exists(pre + "_buf.npz"):
         continue
     t0 = time.time(); shot, tau = FR[n]; SHOT = shot
-    pose_all(tau); crowd_at(tau); camera(shot, tau); bpy.context.view_layer.update(); debris(tau); bpy.context.view_layer.update()
+    crowd_at(tau); cast_in(shot); (open_at(n) if n in OI else pose_all(tau)); CUR[0] = CUR[0] if shot == "o_hero" else 0
+    if shot == "o_hero" and not CUR[0]:
+        open_at(1000); open_cam(1000); open_at(n)
+    (open_cam(n) if n in OI else camera(shot, tau)); bpy.context.view_layer.update(); debris(tau); bpy.context.view_layer.update()
     folds(champ, CL(champ), CH_FOLDS, fm); folds(hero, CL(hero), HE_FOLDS, fm)
     front = r_ = VS * max(0, tau); L = []
     for dv, lag, ln, wd in STREAK:
@@ -895,7 +983,7 @@ for n in todo:
         if 0 <= u < .62:
             g_ = 1 - math.exp(-u * 7); rad = (.12 + 2.3 * g_) * rs * sc_; x = cc.x + vx * g_ * sc_
             air.append([[prj(Vector((x + .10 * math.sin(2 * a + i), math.sin(a) * rad, cc.z + math.cos(a) * rad))) + [1 if math.sin(a) < 0 else 0] for a in [2 * math.pi * q / 60 for q in range(61)]], u])
-    json.dump({"n": n, "air": air, "age": ht, "power": hp, "next": nx, "fps": FPS, "c": prj(cc)[:2], "hx": prj(P.bone_w(hero, "head"))[0], "t": tau + TI, "tau": tau, "shot": shot, "hit": prj(cc)[:2], "fist": prj(P.bone_w(champ, "finger3-1.R"))[:2], "chead": prj(P.bone_w(champ, "head", True))[:2],
+    json.dump({"nums": open_nums(n) if n in OI else [], "i": OI.get(n, (0, 0, 1))[1:], "fx": cam.data.lens / 36, "n": n, "air": air, "age": ht, "power": hp, "next": nx, "fps": FPS, "c": prj(cc)[:2], "hx": prj(P.bone_w(hero, "head"))[0], "t": tau + TI, "tau": tau, "shot": shot, "hit": prj(cc)[:2], "fist": prj(P.bone_w(champ, "finger3-1.R"))[:2], "chead": prj(P.bone_w(champ, "head", True))[:2],
                "streaks": L, "ring": ring, "size": abs(prj(HIT + up * .5)[1] - prj(HIT)[1])}, open(pre + "_meta.json", "w"))
     print("GAP", n, round((P.bone_w(champ, "lowerarm02.R", True) - P.bone_w(hero, "lowerarm02.L", True)).length, 3))
     if tau >= F0 and ht < .1:
