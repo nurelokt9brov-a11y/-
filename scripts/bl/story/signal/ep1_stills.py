@@ -3,7 +3,7 @@ import sys, os, json
 CH, OD, W_, SET = sys.argv[1:5]; ONLY = sys.argv[5].split(",") if len(sys.argv) > 5 else None
 os.makedirs(OD, exist_ok=True); sys.argv = ["x", CH, os.path.join(OD, SET), W_]
 from ep_cast import *
-mia = make_mia(); hero.scale = (.82,) * 3 if SET != "street" else (1,) * 3
+tuck(hero, ("shirt",), .035); tuck(hero, ("pant",)); mia = bpy.data.objects["MIA"]; hero.scale = (.82,) * 3 if SET != "street" else (1,) * 3
 for r_ in (champ,):
     hide(r_)
 CZ = [bpy.data.objects["CZ%d" % i] for i in range(6)]

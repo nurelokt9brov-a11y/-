@@ -33,19 +33,19 @@ def build_room(g):
         n = "draw%d" % i; o = noshadow(panel(n, .34, .24)); o.location = (x, 2.02 - .002 * i, z); o.rotation_euler = (0, R((-6, 5, 8, -4)[i]), 0); screen_img(n, num_png(t, c, bg="#fff8ea", w=340, h=240))
     sit = lambda a=-86, b=84, sp=6: {"upperleg01__L": (a, 0, -sp), "upperleg01__R": (a, 0, sp), "lowerleg01__L": (b, 0, 0), "lowerleg01__R": (b, 0, 0), "foot__L": (0, 0, 0), "foot__R": (0, 0, 0)}
     d = sit(); P.open_hand(d, "L"); d["spine03"] = (7, 0, 0)
-    pose(hero, (-.32, .42, 0), 12, d, {"L": (.62, -.16, -.38), "R": (.42, .10, -.72)}, hz=0, face_yaw=22, tilt=-14)
+    pose(hero, (-.32, .42, 0), 12, d, {"L": (.62, -.16, -.38), "R": (.40, .16, -.80)}, hz=0, face_yaw=24, tilt=4)
     d = sit(-84, 60); P.fist(d, "R", .7); d["spine03"] = (10, 0, 0); d["spine05"] = (6, 0, 0)
-    pose(mia, (.36, .44, 0), -14, d, {"R": (.70, -.10, -.20), "L": (.30, .25, -.75)}, headw=1.28, hz=0, face_yaw=-34, tilt=-12)
+    pose(mia, (.36, .44, 0), -14, d, {"R": (.70, -.10, -.20), "L": (.30, .25, -.75)}, headw=1.26, hz=0, face_yaw=-26, tilt=2)
     for rig, seat in ((hero, .57), (mia, .57)):               # sit on the blanket
         z = min(P.bone_w(rig, "upperleg01.L").z, P.bone_w(rig, "upperleg01.R").z); rig.location.z += seat + .085 * rig.scale.x - z
     bpy.context.view_layer.update()
-    s = Scanner(hero, "L", 1.15); s.show("∞", "#ff5a8a"); s.follow((.25, -.75, .65))
+    s = Scanner(hero, "L", 1.15); s.show("∞", "#ff5a8a", 90); s.follow((.20, -.80, .55), u=.97)
     # the marker reaches the display
     tip = s.lcd.matrix_world.translation; sh = P.bone_w(mia, "upperarm01.R"); dv = (sh - tip).normalized()
     F.hand_ik(mia, {"R": (tip + Vector((.055, -.03, .085)), sh + Vector((-.1, -.5, -.6))), "L": (sh + Vector((.10, -.16, -.30)), sh + Vector((.4, -.1, -.5)))}); bpy.context.view_layer.update()
     hw = P.bone_w(mia, "finger2-1.R"); a, b = tip + (hw - tip).normalized() * .006, hw + (hw - tip).normalized() * .05
-    c = cyl("marker", (a + b) / 2, .011, (b - a).length, M("#ff5a8a"), n=14); c.rotation_euler = (b - a).to_track_quat("Z", "Y").to_euler(); c.pass_index = 5
+    c = cyl("marker", (a + b) / 2, .0075, (b - a).length, M("#ff5a8a"), n=14); c.rotation_euler = (b - a).to_track_quat("Z", "Y").to_euler(); c.pass_index = 5
     face(hero, eyes="calm", brows="calm", smile=.8, look=(.35, .45)); face(mia, eyes="calm", brows="up", smile=1.0, look=(-.35, .5))
     aim((.10, -2.75, 1.12), (.12, .6, .98), -1.5, 36); shot("room_wide", grade="warm")
     t = tip; aim(t + Vector((.16, -.62, .34)), t + Vector((.02, 0, .02)), 3, 40); shot("room_scan", grade="warm")
-    h = head_o(mia).matrix_world.translation; aim(h + Vector((-.30, -1.05, .02)), h + Vector((-.03, 0, -.05)), 2, 40); face(mia, eyes="open", brows="up", mouth=.35, look=(-.2, 0)); shot("room_mia", grade="warm")
+    h = P.bone_w(mia, "head"); aim(h + Vector((-.34, -.95, .05)), h + Vector((-.03, 0, .03)), 2, 42); face(mia, eyes="open", brows="up", mouth=.35, look=(-.2, 0)); shot("room_mia", grade="warm")

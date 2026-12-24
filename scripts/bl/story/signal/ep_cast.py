@@ -1,4 +1,4 @@
-"""Cast and helpers for the power number story: the hero as a boy, his sister Mia, baked onlookers, wrist scanner.
+"""Cast and helpers for the power number story: the hero as a boy, baked onlookers, wrist scanner.
 import it after sys.argv is set for still1 (chars.blend, out prefix, width)"""
 from still1 import *
 import still1 as S
@@ -10,7 +10,7 @@ FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
 
 def dup(src, name):
     """an independent copy of a character: own rig, own materials"""
-    rig = src.copy(); rig.data = src.data.copy(); rig.name = name; COL.objects.link(rig); mats = {}
+    rig = src.copy(); rig.data = src.data.copy(); rig.name = name; COL.objects.link(rig); mats = {}; pairs = {}
     for pb in rig.pose.bones:
         for q in list(pb.constraints):
             if q.type == "IK":
@@ -23,12 +23,17 @@ def dup(src, name):
         for i, m in enumerate(c.data.materials):
             if m:
                 mats.setdefault(m.name, m.copy()); c.data.materials[i] = mats[m.name]
-        c["of"] = o.name
+        c["of"] = o.name; pairs[o] = c
+    for o, c in pairs.items():                              # a headband hangs on the head: keep that chain inside the copy
+        if o.parent in pairs:
+            c.parent = pairs[o.parent]; c.matrix_parent_inverse = o.matrix_parent_inverse.copy()
     rig["face"] = mats["he_face"].name if "he_face" in mats else ""
     return rig, mats
 
 
-def face(rig, band=None, **kw):
+def face(rig, **kw):
+    if rig is not hero and not rig.get("face"):
+        return
     m = bpy.data.materials[rig["face"]] if rig.get("face") else bpy.data.materials["he_face"]
     n = next(q for q in m.node_tree.nodes if q.type == "TEX_IMAGE"); p = H3.face_png(**kw)
     n.image = bpy.data.images.load(p, check_existing=True)
@@ -66,44 +71,6 @@ def pose(rig, pos, yaw, d=None, hands=None, headw=1.0, hz=None, floor=0.0, face_
             T_[sd] = (sh + (f * a + s * sg * o + up * u) * al, sh + (s * sg * .5 - up * .8 - f * .2) * al * 1.5)
         F.hand_ik(rig, T_)
     bpy.context.view_layer.update()
-
-
-def hair_mia(rig, col="#8a4a3a", tie="#ff7fae"):
-    """cap of hair, fringe and two bunches, all fixed to the ball head"""
-    h = head_o(rig); m = M(col, shade="#4a2440", blotch=.25, bscale=2); t = M(tie); objs = []
-
-    def ball(name, c, r, mt, cut=None):
-        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=24, radius=1)
-        for v in bm.verts:
-            v.co = Vector((v.co.x * r[0], v.co.y * r[1], v.co.z * r[2]))
-        if cut:
-            bmesh.ops.delete(bm, geom=[v for v in bm.verts if cut(v.co)], context="VERTS")
-        me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mt)
-        for p in me.polygons:
-            p.use_smooth = True
-        o = bpy.data.objects.new(name, me); COL.objects.link(o); o.parent = h; o.location = c; o.pass_index = 5; objs.append(o); return o
-    # face looks to -y of the ball; the hair line dips to both sides of the forehead
-    q = ball("mia_cap", (0, .03, .03), (1.07, 1.07, 1.07), m, lambda c: c.z < (.50 - .16 * math.cos(c.x * 9) * (abs(c.x) < .5) if c.y < -.25 else -.55 + .55 * max(0, (-c.y + .25) / .5)))
-    sd = q.modifiers.new("s", "SOLIDIFY"); sd.thickness = .07; sd.offset = -1
-    for sg in (-1, 1):
-        ball("mia_tie", (sg * 1.02, .22, .42), (.17, .17, .17), t)
-        a = ball("mia_bun", (sg * 1.36, .26, .16), (.30, .28, .46), m); a.rotation_euler = (0, R(-sg * 24), 0)
-    return objs
-
-
-def make_mia():
-    rig, mats = dup(hero, "MIA")
-    for key, col in (("he_shirt", "#ff8fb4"), ("he_pants", "#7a62b8"), ("he_shoes", "#ffd24d")):
-        if key in mats:
-            new = M(col, blotch=.2)
-            for o in rig.children_recursive:
-                for i, q in enumerate(getattr(o.data, "materials", [])):
-                    if q == mats[key]:
-                        o.data.materials[i] = new
-    hair_mia(rig); rig.scale = (.60,) * 3
-    for o in rig.children_recursive:
-        o.pass_index = 5
-    return rig
 
 
 # ------------------------------------------------------------ wrist scanner
@@ -153,8 +120,14 @@ class Scanner:
             o.parent = s.root; o.pass_index = 5
         s.root.scale = (k,) * 3; s.show("0")
 
-    def show(s, txt, col="#ff4a4a"):
-        screen_img(s.name + "_lcd", num_png(txt, col))
+    def show(s, txt, col="#ff4a4a", turn=0):
+        p = num_png(txt, col)
+        if turn:
+            q = p[:-4] + "_t%d.png" % turn
+            if not os.path.exists(q):
+                im = Image.open(p); w, h = im.size; z = Image.new("RGB", (w, h), im.getpixel((2, 2))); k = im.rotate(turn, expand=True); k = k.resize((int(k.width * h / k.height * 1.0), h)); z.paste(k, ((w - k.width) // 2, 0)); z.save(q)
+            p = q
+        screen_img(s.name + "_lcd", p)
 
     def follow(s, out, u=.80, roll=0):
         """out = world direction the display should face"""
@@ -208,3 +181,18 @@ def prj(p):
 def hide(rig, on=True):
     for o in [rig] + list(rig.children_recursive):
         o.hide_render = on
+
+
+def tuck(rig, words, rim_=.05):
+    """skin under a garment is not drawn, so it cannot poke through (run in the rest pose)"""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    tops = [o for o in rig.children if o.type == "MESH" and any(q in (o.name + str(o.get("of", ""))).lower() for q in words)]
+    body = max((o for o in rig.children if o.type == "MESH" and (o.get("of", o.name).split(".")[0] == "Human") and o not in tops and not any(k in o.get("of", o.name).lower() for k in ("pants", "shirt", "shoes"))), key=lambda o: len(o.data.vertices))
+    sh = tops[0]; bm = bmesh.new(); bm.from_mesh(sh.data); bv = BVHTree.FromBMesh(bm); rim = [v.co.copy() for v in bm.verts if v.is_boundary]; kd = KDTree(len(rim)); [kd.insert(p, i) for i, p in enumerate(rim)]; kd.balance(); ids = []
+    inv = sh.matrix_world.inverted() @ body.matrix_world
+    for v in body.data.vertices:
+        w = inv @ v.co; h = bv.find_nearest(w, .06)
+        if h[0] is not None and kd.find(w)[2] > rim_:
+            ids.append(v.index)
+    n = "under_" + words[0]; g = body.vertex_groups.new(name=n); g.add(ids, 1, "REPLACE"); m = body.modifiers.new(n, "MASK"); m.vertex_group = n; m.invert_vertex_group = True; body.modifiers.move(len(body.modifiers) - 1, 0); bm.free(); print("TUCK", rig.name, words, len(ids), flush=True)
