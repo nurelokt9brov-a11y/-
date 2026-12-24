@@ -35,8 +35,12 @@ def crowd_nums(im, m, z):
     size = lambda zz: min(max(.155 * ppm / zz, 13), 54); wid = lambda t, s: d.textlength(t, font=ImageFont.truetype(FB, int(s))) + s * .2
     if old is not None:                                                      # inside a shot every number keeps its place over its head
         for x, y, zz, t, _a, _b, idx in m["nums"]:
-            if str(idx) in old and zz > .3 and idx < 10000:
-                sc_, dx, dy = old[str(idx)]; s = max(size(zz) * sc_, 12); B_.append((s, (x * W + dx * wid(t, s) / 2, y * H - dy * s), t, zz, None))
+            if (str(idx) in old or m.get("grade") == "city") and zz > .3 and idx < 10000:
+                if m.get("grade") == "city":                                 # people walk behind trees and each other: no number without a head
+                    a, b = int(_a * W), int(_b * H); q = int(max(1, .07 * ppm / zz))
+                    if not (0 <= a < W and 0 <= b < H) or np.mean(np.abs(z[max(0, b - q):b + q + 1, max(0, a - q):a + q + 1] - zz) < .45) < .15:
+                        continue
+                sc_, dx, dy = old.get(str(idx), (1, 0, 0)); s = max(size(zz) * sc_, 12); B_.append((s, (x * W + dx * wid(t, s) / 2, y * H - dy * s), t, zz, None))
         L = []
     for zz, x, y, t, idx in sorted(L):
         best = None

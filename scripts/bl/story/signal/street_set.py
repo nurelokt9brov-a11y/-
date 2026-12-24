@@ -3,7 +3,7 @@ People face -y at yaw 0. Walkers step through a baked 16-drawing walk cycle, one
 from hall_set import *
 import hall_set as HS
 import room_set as RS
-XF, NPH, STRIDE = 7.2, 16, 1.44                                              # house fronts at x = +-XF; drawings and metres per walk cycle
+XF, NPH = 7.2, 16                                              # house fronts at x = +-XF; drawings and metres per walk cycle
 SHOTS = ["st_wide", "st_wrist", "st_pop", "st_box", "st_guard", "st_tower", "st_gate"]
 SIGNLIST = ["BAKERY", "300+ ONLY", "SCANNERS", "FLOWERS", "NO ZEROS", "BANK 500+", "CAFE"]
 PAL = [("#c9694a", "#f2dfc0", "#2f8f8a"), ("#dcb878", "#a85c46", "#b83a3e"), ("#6a9c98", "#f0e2c8", "#d8822e"), ("#b9536a", "#f0dac2", "#3a5fa0"), ("#d8ccb6", "#6f86a8", "#b8452f"), ("#cf9048", "#f2e6ce", "#4a7f52")]
@@ -176,11 +176,11 @@ def cloud_tree():
 CRATE = {}
 
 
-def crate(c, s, rz=0, tilt=0, col="#c08a54"):
+def crate(c, s, rz=0, tilt=0, col="#c08a54", name="crate"):
     """a cardboard box: flaps line, tape"""
-    m, t = M(col, shade="#7c5060", blotch=.25, bscale=3), M("#e6cc9c", shade="#a8806c"); e = bpy.data.objects.new("crate", None); COL.objects.link(e); x, y, z = s
-    for q in (box("cb", (0, 0, 0), s, m, bev=.008), box("ct", (0, 0, z / 2 + .002), (.055, y + .006, .006), t), box("ct2", (0, -y / 2 - .002, z * .32), (.055, .006, z * .36), t), box("cl", (x * .26, -y / 2 - .002, -z * .18), (x * .26, .004, z * .24), M("#f0e6d4"))):
-        q.parent = e; q.pass_index = 5
+    m, t = M(col, shade="#7c5060", blotch=.25, bscale=3), M("#e6cc9c", shade="#a8806c"); e = bpy.data.objects.new(name, None); COL.objects.link(e); x, y, z = s
+    for q in (box("crt_b", (0, 0, 0), s, m, bev=.008), box("crt_t", (0, 0, z / 2 + .002), (.055, y + .006, .006), t), box("crt_u", (0, -y / 2 - .002, z * .32), (.055, .006, z * .36), t), box("crt_l", (x * .26, -y / 2 - .002, -z * .18), (x * .26, .004, z * .24), M("#f0e6d4"))):
+        q.parent = e; q.pass_index = 5; q.name = "keep" if name == "keep" else q.name
     e.location = c; e.rotation_euler = (R(tilt), 0, R(rz)); return e
 
 
@@ -189,7 +189,7 @@ FCUP = lambda a=10, b=16: {"finger%d-%d__%s" % (n, j, q): (a + 4 * n if j == 1 e
 
 def walk_pose(rig, u, kind="walk", loc=(0, 0, 0), yaw=0, headw=1.08, hy=0, hp=0):
     """u = place in the walk cycle, 0..1; kinds: walk, carry (both hands under a load), slump (tired), proud"""
-    ph = u * 2 * math.pi; S_, C_ = math.sin(ph), math.cos(ph); k = lambda q: max(0, math.sin(q)); am = {"carry": 19, "slump": 20, "proud": 23}.get(kind, 24); lean = {"carry": -5, "slump": 13, "proud": 1}.get(kind, 4); hd = {"carry": 4, "slump": 16, "proud": -4}.get(kind, 2)
+    ph = u * 2 * math.pi; S_, C_ = math.sin(ph), math.cos(ph); k = lambda q: max(0, math.sin(q)); am = {"carry": 19, "slump": 11, "proud": 23}.get(kind, 24); lean = {"carry": -5, "slump": 13, "proud": 1}.get(kind, 4); hd = {"carry": 4, "slump": 16, "proud": -4}.get(kind, 2)
     d = {"upperleg01__L": (-3 - am * S_, 0, 2), "upperleg01__R": (-3 + am * S_, 0, -2), "lowerleg01__L": (6 + 46 * k(ph + 1.15) * (C_ > -.2), 0, 0), "lowerleg01__R": (6 + 46 * k(ph + 1.15 + math.pi) * (C_ < .2), 0, 0), "foot__L": (4 - 10 * C_, 0, 0), "foot__R": (4 + 10 * C_, 0, 0), "spine05": (lean * .5, 4 * S_, 0), "spine03": (lean * .7, -7 * S_ * (kind != "carry"), 0), "head": (hd + hp, 3 * S_ + hy, 0), **FCUP()}
     pose(rig, loc, yaw, d, None, headw=headw, floor=loc[2]); f, s = P.fwd(yaw), P.side_r(yaw); T_ = {}; A = {sd: P.bone_w(rig, "upperarm01." + sd) for sd in "LR"}; al = (P.bone_w(rig, "lowerarm01.R") - A["R"]).length + (P.bone_w(rig, "lowerarm02.R", True) - P.bone_w(rig, "lowerarm01.R")).length
     for sd, q in (("R", 1), ("L", -1)):
@@ -204,7 +204,7 @@ def walk_pose(rig, u, kind="walk", loc=(0, 0, 0), yaw=0, headw=1.08, hy=0, hp=0)
     bpy.context.view_layer.update()
 
 
-def stand_pose(rig, i=0, loc=(0, 0, 0), yaw=0, headw=1.08, br=0, hy=0, hp=0, kind="wait"):
+def stand_pose(rig, i=0, loc=(0, 0, 0), yaw=0, headw=1.08, br=0, hy=0, hp=0, kind="wait", lift=0):
     """kinds: wait, belt (guard), wrist (looks at the bracelet), rail (hands on a railing)"""
     a = (-1) ** i; w = {"wait": 1, "belt": 0, "wrist": .7, "rail": .8}[kind]; d = {"upperleg01__L": (-9 * w * (a > 0) - 2, 6, 3 + 7 * (kind == "belt")), "lowerleg01__L": (15 * w * (a > 0) + 2, 0, 0), "upperleg01__R": (-9 * w * (a < 0) - 2, -6, -3 - 7 * (kind == "belt")), "lowerleg01__R": (15 * w * (a < 0) + 2, 0, 0), "spine05": (2, 0, -3 * a * w), "spine03": (5 * (kind != "belt") + br, 4 * a * w, 3 * a * w), "head": ({"wrist": 24, "belt": -2, "rail": 4}.get(kind, 8 + 5 * (i % 3)) + hp, hy + (9 * a if kind == "wait" else 0), 4 * a * w), **FCUP(14, 20)}
     pose(rig, loc, yaw, d, None, headw=headw, floor=loc[2]); f, s = P.fwd(yaw), P.side_r(yaw); A = {sd: P.bone_w(rig, "upperarm01." + sd) for sd in "LR"}; al = (P.bone_w(rig, "lowerarm01.R") - A["R"]).length + (P.bone_w(rig, "lowerarm02.R", True) - P.bone_w(rig, "lowerarm01.R")).length; T_, H_ = {}, {}
@@ -216,16 +216,34 @@ def stand_pose(rig, i=0, loc=(0, 0, 0), yaw=0, headw=1.08, br=0, hy=0, hp=0, kin
             if sd == "L":                                                    # one hand rests on the railing beside her
                 T_[sd] = (Vector((A[sd].x + f.x * .20, loc[1] - .46, 1.115)), A[sd] - f * .5 - up * .5); H_[sd] = ((f * .8 - s * .5 - up * .12).normalized(), (f * .3 + s * .9).normalized())
             else:                                                            # the other one holds a glass
-                T_[sd] = (A[sd] + f * .27 - up * .20 - s * .02, A[sd] + s * .45 - up * .55 - f * .1); H_[sd] = ((f * .9 - s * .25 + up * .25).normalized(), (up * .9 - f * .2).normalized()); d_ = [d.update({"finger%d-%d__R" % (n, k): ((52, 48, 30)[k - 1], 0, 0)}) for n in (2, 3, 4, 5) for k in (1, 2, 3)]
+                T_[sd] = (A[sd] + f * .27 - up * (.20 - lift) - s * .02, A[sd] + s * .45 - up * .55 - f * .1); H_[sd] = ((f * .9 - s * .25 + up * .25).normalized(), (up * .9 - f * .2).normalized()); d_ = [d.update({"finger%d-%d__R" % (n, k): ((52, 48, 30)[k - 1], 0, 0)}) for n in (2, 3, 4, 5) for k in (1, 2, 3)]
     if kind == "wrist":
         c = (A["L"] + A["R"]) / 2; T_["L"] = (c + f * .33 - up * .13 + s * .02, A["L"] - s * .45 - up * .5 - f * .05); H_["L"] = ((s + f * .15 - up * .05).normalized(), (f * .3 + up * .9).normalized() if False else (-f * .9 + up * .25).normalized())
     F.hand_ik(rig, T_); bpy.context.view_layer.update(); [S.aim_hand(rig, sd, *H_[sd]) for sd in "LR"]; bpy.context.view_layer.update()
 
 
+GAIT = {"walk": 1.44, "proud": 1.38, "carry": 1.16, "slump": .68}              # metres per cycle that fit the swing of the legs
+
+
 class Folk:
     """baked townspeople: (person, kind, drawing) -> light mesh, made on demand"""
-    def __init__(s):
+    def __init__(s, lib=None, kinds=("walk",)):
         s.c = {}; s.top = {}
+        for f in (sorted(glob.glob(lib + "*.blend")) if lib else []):        # walk cycles made once by STREET_BAKE
+            with bpy.data.libraries.load(f) as (a, b):
+                b.meshes = [n for n in a.meshes if n.startswith("fk|") and n.split("|")[2] in kinds]
+            for me in b.meshes:
+                _, i, kind, k, near = me.name.split("|"); [me.materials.__setitem__(q, bpy.data.materials.get(m.name.split(".0")[0]) or m) for q, m in enumerate(me.materials)]; key = (int(i), kind, int(k), near == "1"); s.c[key] = me; s.top[key] = Vector(me["top"])
+
+    def bake_all(s, path, k, n):
+        todo = [(i, kd, q) for kd, who in (("walk", range(1, 8)), ("slump", range(1, 8)), ("carry", (2, 4)), ("proud", (1,))) for i in who for q in range(NPH)][k::n]; out = set()
+        for i, kd, q in todo:
+            rig = bpy.data.objects["CT%d" % i]; hide(rig, False); walk_pose(rig, q / NPH, kd); full = bake_uv(rig, "full"); hide(rig); t = bpy.data.objects.new("t", full); COL.objects.link(t); m = t.modifiers.new("d", "DECIMATE"); tp = tuple(max(full.vertices, key=lambda v: v.co.z).co)
+            for near, ra in ((1, .55), (0, .14)):
+                if near or kd in ("walk", "slump"):
+                    m.ratio = ra; bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.name = "fk|%d|%s|%d|%d" % (i, kd, q, near); me["top"] = tp; me.use_fake_user = True; out.add(me)
+            bpy.data.objects.remove(t); bpy.data.meshes.remove(full)
+        bpy.data.libraries.write(path, out, fake_user=True); print("BAKED", len(out), flush=True)
 
     def get(s, i, kind, k, near):
         key = (i, kind, k, near)
@@ -260,8 +278,11 @@ def cap_on(rig, navy, dk, br):
 
 
 def build_street(g):
-    globals()["mia"] = g["mia"]; ns = g["noshadow"]; RS.noshadow = HS.noshadow = ns; globals()["noshadow"] = ns; sc = g["sc"]; ON = g["ONLY"] or SHOTS; s_ = sun((.42, .60, -.88), 3.6); s_.data.angle = .006; K.paint("h_gold", GOLD, "#a8683e", at=.3, hi="#fff0b0", hi_at=.86); avenue(ON)
-    CT = [bpy.data.objects["CT%d" % i] for i in range(8)]; hide(hero); hide(mia); [hide(c) for c in CT]; FK = Folk(); sp = [eval(c["spec"]) for c in CT]; LIVE = []
+    globals()["mia"] = g["mia"]; ns = g["noshadow"]; RS.noshadow = HS.noshadow = ns; globals()["noshadow"] = ns; sc = g["sc"]; ON = g["ONLY"] or SHOTS; s_ = sun((.42, .60, -.88), 3.6); s_.data.angle = .006; K.paint("h_gold", GOLD, "#a8683e", at=.3, hi="#fff0b0", hi_at=.86); avenue(ON) if not os.environ.get("STREET_BAKE") else None
+    CT = [bpy.data.objects["CT%d" % i] for i in range(8)]; hide(hero); hide(mia); [hide(c) for c in CT]; bk = os.environ.get("STREET_BAKE")
+    if bk:
+        f, k, n = bk.split(":"); return Folk().bake_all(f + k + ".blend", int(k), int(n))
+    FK = Folk(os.environ.get("FOLK"), ("walk",) * (ON != ["st_gate"]) + ("carry",) * ("st_box" in ON) + ("walk", "slump", "proud") * ("st_gate" in ON)); MAT0 = {(c.name, q): m for c in CT for o in c.children if "suit" in o.name for q, m in enumerate(o.data.materials)}; sp = [eval(c["spec"]) for c in CT]; LIVE = []
     tex = lambda m, p: setattr(next(n for n in bpy.data.materials[m].node_tree.nodes if n.type == "TEX_IMAGE"), "image", bpy.data.images.load(p, check_existing=True))
     look = lambda i, **k: tex("ct%d_face" % i, pface(TMPD, sp[i], **k)); [look(i, eyes="open", mouth="flat", brows="calm", look=(0, 0)) for i in range(8)]
 
@@ -269,10 +290,12 @@ def build_street(g):
         """n = drawing number since the start of the shot"""
         W_ = []
         for q, w in enumerate(WALK):
-            go = w["kind"] in ("walk", "carry", "slump", "proud"); me, top_ = FK.get(w["i"], w["kind"], (w["k0"] + n) % NPH if go else w["k0"], w["near"]); w["o"].data = me; w["o"].location = w["p"] + P.fwd(w["yaw"]) * (STRIDE * w["s"] / NPH * n if go else 0); W_.append((w["o"], top_, w["num"], q))
+            go = w["kind"] in ("walk", "carry", "slump", "proud"); me, top_ = FK.get(w["i"], w["kind"], (w["k0"] + n) % NPH if go else w["k0"], w["near"]); w["o"].data = me; w["o"].location = w["p"] + P.fwd(w["yaw"]) * (GAIT[w["kind"]] * w["s"] / NPH * n if go else 0); W_.append((w["o"], top_, w["num"], q))
         bpy.context.view_layer.update(); return [(o.matrix_world @ t, num, q) for o, t, num, q in W_ if not o.hide_render]
 
     def view(name, p, t, roll, lens, who, **k):
+        if g.get("DRY"):
+            return
         aim(p, t, roll, lens); g["shot_any" if os.environ.get("STREET_ANIM") else "shot"](name, grade="city", cam=[list(v) for v in sc.camera.matrix_world], fx=sc.camera.data.lens / 36, nums=[[*prj(p_ + up * .06), t_, *prj(p_ - up * .13)[:2], i_] for p_, t_, i_ in who], faces=[], **k)
 
     def clear():
@@ -289,31 +312,110 @@ def build_street(g):
                 continue
             i = 1 + (len(used) * 3 + r.randrange(3)) % 7; i = i if i != no else 1 + i % 7; to = x < -.3 if r.random() < .8 else r.random() < .5; used.append((x, y)); walker(i, x, y, (0 if to else 180) + r.uniform(-4, 4), "{:,}".format(NUMS[r.randrange(len(NUMS))]), r.randrange(NPH), "walk", y < near_y, r.uniform(.95, 1.04), .16 if abs(x) > 4.6 else 0)
 
-    if "st_wide" in ON:
-        street_crowd(3, 104, -10.5, 60, -1.5); view("st_wide", (-1.6, -14.5, 3.9), (.4, 12, 6.3), -1.2, 23, crowd(), ink=.5); clear()
-    if {"st_wrist", "st_pop"} & set(ON):
-        j = CT[4]; hide(j, False); street_crowd(8, 26, 3, 45, 9, lambda x, y: abs(x) < 1.4 and y < 12, no=4); W_ = crowd(); hide(j, False); look(4, eyes="open", mouth="smirk", brows="up", look=(0, .7)); stand_pose(j, 0, (0, 0, 0), 14, kind="wrist"); c = cuff(j, "L", 0, .84); c.scale = (1.12,) * 3; screen_img("cuff_lcd", side_png("120", "#8cf0a0")); bpy.context.view_layer.update(); [bpy.data.objects.remove(o, do_unlink=True) for o in [q for q in COL.objects if q.name.startswith("cable")]]; w = c.matrix_world.translation.copy(); f = P.fwd(14); h = P.bone_w(j, "head") + up * .30
-        view("st_wrist", w + f * .30 + up * .42 - P.side_r(14) * .06, w + up * .01, 3, 42, []); view("st_pop", w + f * 1.75 + up * .42 - P.side_r(14) * .55, h - up * .22, -1.5, 38, W_ + [(h, "120", 10000)]); hide(j); clear()
-    if "st_box" in ON:
-        j = CT[6]; hide(j, False); street_crowd(5, 22, 6, 50, 10, xs=(-6.3, 4), no=6); [walker(i, x, y, yw, nm, k0, "carry", True, 1, z) for i, x, y, yw, nm, k0, z in ((2, 3.5, 5.2, 28, "40", 3, 0), (4, 5.6, 8.6, 16, "35", 9, .16))]; W_ = crowd(); hide(j, False)
-        BY = 8; look(6, eyes="half", mouth="frown", brows="sad", look=(-.3, .2)); walk_pose(j, .22, "carry", (1.2, 0, 0), BY, hp=2, hy=-16); f, s = P.fwd(BY), P.side_r(BY); c = (P.bone_w(j, "wrist.L") + P.bone_w(j, "wrist.R")) / 2; crate(c + f * .10 + up * .02, (.54, .40, .28), BY, 0); crate(c + f * .11 + up * .265, (.44, .36, .21), BY + 6, 0, "#b07c50")
+    def wipe(*pre):
+        for o in [q for q in COL.objects if q.name.startswith(pre)]:
+            me = o.data; bpy.data.objects.remove(o, do_unlink=True)
+            if me and me.users == 0:
+                (bpy.data.meshes if isinstance(me, bpy.types.Mesh) else bpy.data.curves).remove(me)
+
+    A = {}                                                                   # what the current shot keeps between drawings
+
+    def wide(n, d, t):
+        if n is None:
+            return street_crowd(3, 104, -9.5, 60, -1.5)
+        view("st_wide", (-1.6 + .3 * d, -14.5 + 1.5 * d, 3.9 - .25 * d), (.4, 12, 6.6 - .7 * d), -1.2, 23, crowd(n), ink=.5, **LAY)
+
+    def youth(n, wrist):
+        """the young man with the bracelet; tl = seconds of the narrator"""
+        j = CT[4]
+        if n is None:
+            hide(j, False); street_crowd(8, 26, 3, 45, 9, lambda x, y: abs(x) < 1.6 and y < 14, no=4); return
+        T_ = t0 + n / 15; W_ = [] if wrist else crowd(n + 24); hide(j, False); raise_ = 0 if wrist else sst(T_, 18.85, 19.25); br = 1.1 * math.sin(T_ * 2.4); blink = int(T_ * 15) in (281, 282, 301, 302)
+        look(4, eyes="closed" if blink else "wide" if .2 < raise_ and T_ < 19.6 else "open", mouth=("smirk" if raise_ > .5 else "flat"), brows="up", look=(0, .7 - 1.4 * raise_)); stand_pose(j, 0, (0, 0, 0), 14, kind="wrist", br=br, hp=-34 * raise_, hy=2 * math.sin(T_ * 1.7)); wipe("cuff", "half", "case", "hinge", "piv", "cable"); c = cuff(j, "L", 0, .84); c.scale = (1.12,) * 3
+        lcd = "120" if T_ >= 17.42 else "%03d" % random.Random(n // 2 * 5 + 1).randrange(100, 999) if T_ >= 16.85 else "- -"; screen_img("cuff_lcd", side_png(lcd, "#8cf0a0" if lcd == "120" else "#ffb45a" if T_ >= 16.85 else "#6a6890")); bpy.context.view_layer.update(); wipe("cable"); w = c.matrix_world.translation.copy(); f = P.fwd(14); s1 = P.side_r(14); h = P.bone_w(j, "head") + up * .30
+        if wrist:
+            w = A.setdefault("w", w); view("st_wrist", w + f * (.34 - .05 * d) + up * (.46 - .06 * d) - s1 * (.09 - .05 * d), w + up * .01, 3 - 2 * d, 42, [])
+        else:
+            w, q = A.setdefault("w", (w, h.copy())); k = pop(n, 18.94 - t0); view("st_pop", w + f * (1.90 - .16 * d) + up * .42 - s1 * (.60 - .10 * d), q - up * .20, -1.5, 37, W_ + [(h + up * .05 * raise_, "120", 10000)], pop=k, **LAY)
+
+    def boxes(n, d, t):
+        j = CT[6]; BY = 8
+        if n is None:
+            hide(j, False); street_crowd(5, 22, 6, 50, 10, lambda x, y: (x > 2.2 or abs(x + .8) < 1.2) and y < 13, xs=(-6.3, 4), no=6); [walker(i, x, y, yw, nm, k0, "carry", True, 1, z) for i, x, y, yw, nm, k0, z in ((2, -.75, 6.0, 6, "40", 3, 0), (4, 5.75, 9.6, 2, "35", 9, .16))]
+            for a, b, z, sz, rz in ((5.6, .2, .16, (.62, .5, .5), 8), (6.3, .4, .16, (.6, .5, .46), -5), (5.9, .3, .66, (.58, .46, .42), 14), (5.5, 1.3, .16, (.5, .5, .4), 30), (6.4, 1.4, .16, (.62, .5, .5), 4), (6.35, 1.35, .66, (.5, .42, .36), 20), (5.9, .35, 1.08, (.4, .36, .3), -12)):
+                crate((a, b, z + sz[2] / 2), sz, rz, name="keep")
+            return
+        W_ = crowd(n); hide(j, False); wipe("crate", "crt_"); f, s = P.fwd(BY), P.side_r(BY); go = GAIT["carry"] / NPH * n; p = Vector((1.2, 1.0, 0)) + f * go; look(6, eyes="closed" if n in (9, 10) else "half", mouth="frown", brows="sad", look=(-.3, .2)); walk_pose(j, (n + 3) % NPH / NPH, "carry", tuple(p), BY, hp=2, hy=-16); c = (P.bone_w(j, "wrist.L") + P.bone_w(j, "wrist.R")) / 2; sw = 1.2 * math.sin(n / 8 * math.pi)
+        crate(c + f * .10 + up * .02, (.54, .40, .28), BY + sw * .5); crate(c + f * .11 + up * .265, (.44, .36, .21), BY + 6 + sw, 0, "#b07c50")
         for w in WALK:
             if w["kind"] == "carry":
-                o = w["o"]; q = o.matrix_world @ (Vector((0, -.50, 1.12))); crate(q, (.50, .40, .34), w["yaw"]); crate(q + up * .32, (.42, .34, .28), w["yaw"] + 6, 0, "#b07c50")
-        for a, b, z, sz, rz in ((5.6, 1.2, .16, (.62, .5, .5), 8), (6.3, 1.4, .16, (.6, .5, .46), -5), (5.9, 1.3, .66, (.58, .46, .42), 14), (5.5, 2.3, .16, (.5, .5, .4), 30), (6.4, 2.4, .16, (.62, .5, .5), 4), (6.35, 2.35, .66, (.5, .42, .36), 20), (5.9, 1.35, 1.08, (.4, .36, .3), -12)):
-            crate((a, b, z + sz[2] / 2), sz, rz)
-        h = P.bone_w(j, "head") + up * .29; view("st_box", (-.35, -3.75, 1.30), (1.50, .2, 1.28), -1.5, 32, W_ + [(h, "40", 10000)]); hide(j); clear(); [bpy.data.objects.remove(o, do_unlink=True) for o in [q for q in COL.objects if q.name.startswith(("crate", "cb", "ct", "cl"))]]
-    if "st_guard" in ON:
-        j = CT[7]; hide(j, False); m_ = guard_uniform(j); street_crowd(11, 34, 3.0, 50, 8, lambda x, y: abs(x - .2) < 1.7 and y < 9, no=7); W_ = crowd(); hide(j, False); look(7, eyes="open", mouth="frown", brows="angry" if False else "calm", look=(-.5, 0)); stand_pose(j, 0, (0, 0, 0), 12, kind="belt", hy=14); gear(j, m_); h = P.bone_w(j, "head") + up * .40; view("st_guard", (-1.35, -3.15, .85), (.10, 0, 1.50), 2.5, 30, W_ + [(h, "500", 10000)]); hide(j); clear()
-    if "st_tower" in ON:
-        s_.rotation_euler = Vector((.55, .50, -.62)).to_track_quat("-Z", "Y").to_euler(); j = CT[1]; hide(j, False); terrace(j); street_crowd(2, 90, -30, 70, no=1); W_ = []; crowd(); hide(j, False); look(1, eyes="half", mouth="smirk", brows="calm", look=(.3, .3)); stand_pose(j, 1, (TX + .25, TY + .30, 0), -92, kind="rail", hy=6, hp=-13); j.location.z += TZ; bpy.context.view_layer.update(); w_ = P.bone_w(j, "wrist.R"); v_ = (P.bone_w(j, "finger3-1.R") - w_).normalized(); gs = lathe("vgl", [(.0, 0), (.036, .003), (.008, .012), (.007, .10), (.030, .135), (.043, .18), (.038, .225), (.0, .215)], w_ + v_ * .115 - up * .075, M("#f6d27a", shade="#c88a5a")); gs.pass_index = 5; h = P.bone_w(j, "head") + up * .36; view("st_tower", (TX - 1.55, TY + 2.55, TZ + 1.85), (TX + .50, TY - 1.2, TZ + 1.08), -1.5, 27, W_ + [(h, "2,000", 10000)], ink=.55, haze=.62); hide(j); clear()
-    if "st_gate" in ON:
-        gates(); r = random.Random(6); n = 0
-        for q in range(26):                                                  # the weak: a long tired queue, two by two
-            walker(1 + (q * 3) % 7, -4.0 + .8 * (q % 2) + r.uniform(-.1, .1), 16.6 - (q // 2) * 1.12 + r.uniform(-.15, .15), 180 + r.uniform(-9, 9), str((12, 40, 27, 55, 80, 35, 60, 75, 18, 90)[q * 7 % 10]), q % 5, "wait", q > 14, r.uniform(.95, 1.03))
-        for q in range(7):
-            walker(1 + (q * 5 + 2) % 7, .35 + r.uniform(-.2, .2), 15.5 - q * 2.3, 180, str((210, 640, 300, 900, 500, 340, 120)[q]), q * 5 % NPH, "walk", q > 4)
-        walker(1, 4.0, 12.4, 180, "2,000", 3, "proud", True); view("st_gate", (.7, -4.2, 5.1), (.10, 14, 2.75), 1.0, 28, crowd(), ink=.7); clear()
+                q = w["o"].matrix_world @ (Vector((0, -.50, 1.0))); crate(q, (.54, .40, .30), w["yaw"]); crate(q + up * .29, (.42, .34, .26), w["yaw"] + 6, 0, "#b07c50")
+        h = P.bone_w(j, "head") + up * .29; b = Vector((1.2, 1.0, 0)) + f * go * .86; view("st_box", b + Vector((-1.55 + .25 * d, -3.75, 1.30)), b + Vector((.30, .2, 1.28)), -1.5, 32, W_ + [(h, "40", 10000)], pop=pop(n, 20.82 - t0), **LAY)
+
+    def guard(n, d, t):
+        j = CT[7]
+        if n is None:
+            hide(j, False); A["u"] = guard_uniform(j); return street_crowd(11, 34, 3.0, 50, 8, lambda x, y: abs(x - .2) < 1.7 and y < 11, no=7)
+        W_ = crowd(n); hide(j, False); a = -16 + 34 * sst(n / 15, .35, 1.25); look(7, eyes="closed" if n in (12, 13) else "open", mouth="frown", brows="calm", look=(-.5 + .6 * sst(n / 15, .2, .8), 0)); stand_pose(j, 0, (0, 0, 0), 12, kind="belt", hy=a, br=1.3 * math.sin(n / 15 * 2.3)); wipe("gd_"); gear(j, A["u"]); h = P.bone_w(j, "head") + up * .40; view("st_guard", (-1.35 + .22 * d, -3.25 + .30 * d, .80 + .10 * d), (.10, 0, 1.50), 2.5 - 1.5 * d, 30, W_ + [(h, "500", 10000)], pop=pop(n, 22.70 - t0), **LAY)
+
+    def terr(n, d, t):
+        j = CT[1]
+        if n is None:
+            s_.rotation_euler = Vector((.55, .50, -.62)).to_track_quat("-Z", "Y").to_euler(); hide(j, False); terrace(j); return street_crowd(2, 90, -30, 70, no=1)
+        crowd(n); hide(j, False); q = n / 15; look(1, eyes="closed" if n in (17, 18) else "open" if n > 18 else "half", mouth="smirk", brows="calm", look=(.3, .3)); stand_pose(j, 1, (TX + .25, TY + .30, 0), -92, kind="rail", hy=6 - 14 * sst(q, .3, 1.5), hp=-13 + 5 * sst(q, .3, 1.5), br=1.2 * math.sin(q * 2.2), lift=.05 * sst(q, .9, 1.8)); j.location.z += TZ; bpy.context.view_layer.update(); wipe("vgl")
+        w_ = P.bone_w(j, "wrist.R"); v_ = (P.bone_w(j, "finger3-1.R") - w_).normalized(); gs = lathe("vgl", [(.0, 0), (.036, .003), (.008, .012), (.007, .10), (.030, .135), (.043, .18), (.038, .225), (.0, .215)], w_ + v_ * .115 - up * .075, M("#f6d27a", shade="#c88a5a")); gs.pass_index = 5; h = P.bone_w(j, "head") + up * .36
+        view("st_tower", (TX - 1.95 + .55 * d, TY + 2.70 - .12 * d, TZ + 1.80 + .08 * d), (TX + .30 + .22 * d, TY - 1.2, TZ + 1.10), -1.5, 27, [(h, "2,000", 10000)], ink=.55, haze=.62, pop=pop(n, 24.76 - t0), **LAY)
+
+    def gate(n, d, t):
+        if n is None:
+            gates(); r = random.Random(6)
+            for q in range(30):                                              # the weak: a long tired queue, two by two
+                walker(1 + (q * 3) % 7, -4.27 + .74 * (q % 2) + r.uniform(-.04, .04), 17.6 - (q // 2) * 1.14 + (q % 2) * .3 + r.uniform(-.1, .1), 180 + r.uniform(-1, 1), str((12, 40, 27, 55, 80, 35, 60, 75, 18, 90)[q * 7 % 10]), r.randrange(NPH), "slump", q > 14, r.uniform(.96, 1.03))
+            for q in range(7):
+                walker(1 + (q * 5 + 2) % 7, .35 + r.uniform(-.2, .2), 14.6 - q * 2.3, 180, str((210, 640, 300, 900, 500, 340, 120)[q]), q * 5 % NPH, "walk", q > 4)
+            return walker(1, 4.0, 10.6, 180, "2,000", 3, "proud", True)
+        view("st_gate", (.7 - .2 * d, -4.4 + .9 * d, 4.5 + .9 * d), (.10, 14, 2.75), 1.0 - 1.4 * d, 28, crowd(n), ink=.7, **LAY)
+
+    SH = dict(st_wide=wide, st_wrist=lambda n, d, t: youth_(n, d, True), st_pop=lambda n, d, t: youth_(n, d, False), st_box=boxes, st_guard=guard, st_tower=terr, st_gate=gate); an = os.environ.get("STREET_ANIM"); LAY = {}
+
+    def youth_(n, d_, w):
+        nonlocal d
+        d = d_; return youth(n, w)
+    d = 0; t0 = 0
+    if an:
+        import ep_post as E, time
+        out, *pick = an.split(":"); pick = [int(q) for q in pick[0].split(",")] if pick and pick[0] else None; os.makedirs(out, exist_ok=True)
+    for name in ON:
+        k = SHOTS.index(name); a, b = fr(CUTS[k]), fr(CUTS[k + 1]); todo = [b - a - 1 if name != "st_wide" else 0] if not an else [i - a for i in range(a, b) if (pick is None or i in pick) and not os.path.exists(os.path.join(out, "c%04d.png" % i))]; t0 = N0 + CUTS[k]
+        if not todo:
+            continue
+        A.clear(); t0 = N0 + a / 15; SH[name](None, 0, 0); LAY = dict(layout=os.path.join(out, "layout%d.json" % k)) if an else {}
+        if an and k in (1, 2) and "w" not in A:                              # the camera hangs on the first drawing of the shot, also after a restart
+            g["DRY"] = True; SH[name](0, 0, 0); g["DRY"] = False
+        for n in todo:
+            T0 = time.time() if an else 0; SH[name](n, n / max(1, b - a - 1), n / 15)
+            if an:
+                T1 = time.time(); pre = os.path.join(g["OD"], name); dst = os.path.join(out, "c%04d.png" % (a + n)); E.draw(pre, dst + ".tmp.png"); os.replace(dst + ".tmp.png", dst); print("FRAME", a + n, name, "render %.1f post %.1f" % (T1 - T0, time.time() - T1), flush=True)
+        for c in CT:                                                         # the borrowed uniform and dress go back
+            hide(c); [o.data.materials.__setitem__(q, MAT0[c.name, q]) for o in c.children if "suit" in o.name for q in range(len(o.data.materials))]
+        clear(); wipe("crate", "crt_", "gd_", "cuff", "half", "case", "hinge", "piv", "keep")
+
+
+N0 = 14.92                                                                   # narr1: "In this city" ... "your whole life."
+CUTS = [q - N0 for q in (14.92, 16.55, 18.22, 20.68, 22.54, 24.58, 26.75, 29.10)]
+
+
+def fr(t):
+    return int(round(t * 15))
+
+
+def pop(n, t):
+    """size of a number that jumps out t seconds into the shot"""
+    k = n - fr(t); return 0 if k < 0 else (.45, 1.36, 1.18, .93, 1.02)[k] if k < 5 else 1.0
+
+
+def sst(t, a, b):
+    x = min(1, max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x)
 
 
 TX, TY, TZ = 0.0, 84.6, 26.4                                                  # the terrace juts out of the tower over the avenue

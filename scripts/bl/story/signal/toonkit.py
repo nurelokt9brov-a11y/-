@@ -169,6 +169,7 @@ def _load(path):
 
 
 def setup(w, h, taa=16):
+    taa = int(os.environ.get("TAA", taa))
     sc = bpy.context.scene
     sc.render.engine = "BLENDER_EEVEE"
     sc.eevee.taa_render_samples = taa
