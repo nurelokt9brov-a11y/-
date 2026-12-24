@@ -16,7 +16,24 @@ lerp = lambda a, b, u: a + (b - a) * u
 # frame -> (shot, time after the hit)
 FPS = 60
 FR = [("run", i / FPS - TI) for i in range(72)] + [("hit", i / FPS) for i in range(44)] + [("blast", .10 + i / FPS) for i in range(120)] + \
-     [("champ", 1.7 + i / FPS) for i in range(52)] + [("end", 2.6 + i / FPS) for i in range(114)]
+     [("champ", 1.7 + i / FPS) for i in range(52)] + [("end", 2.6 + i / FPS) for i in range(69)]
+F0 = 3.75                                                 # the fight starts here; its own clock u = tau - F0
+HITS = [(1.22, .045, .75), (1.50, .045, .75), (1.78, .06, .6), (2.32, .05, .6), (2.50, .045, .8), (2.66, .045, .8), (2.82, .08, 1.0), (3.92, .13, 1.6)]   # pose time, how long the blow "sticks", power
+
+
+def warp(u):
+    """screen clock -> pose clock: the bodies almost freeze for a moment on every hit"""
+    v = u
+    for h, st_, _ in HITS:
+        off = sum(q[1] * .92 for q in HITS if q[0] < h); v -= .92 * max(0, min(st_, u - h - off))
+    return v
+
+
+for a_ in range(400):                                     # shots are cut on the pose clock
+    v_ = warp(a_ / FPS)
+    if v_ > 5.55:
+        break
+    FR.append(("f1" if v_ < 2.06 else "f2" if v_ < 3.12 else "f3" if v_ < 3.76 else "f4", F0 + a_ / FPS))
 
 
 def key(t, ks):
@@ -361,7 +378,7 @@ def hero_at(tau):
     d["upperleg01__L"] = (-7 + 5 * sh - 20 * st - 26 * sq - 16 * pr_, 0, -6 - 3 * st); d["lowerleg01__L"] = (4 - 5 * sh + 20 * st + 34 * sq + 14 * pr_, 0, 0); d["foot__L"] = (3 - 6 * sq, 0, 0)
     d["upperleg01__R"] = (6 - 5 * sh + 13 * st + 5 * sq - 26 * step + 6 * pr_, 0, 7 + 4 * st); d["lowerleg01__R"] = (4 + 6 * sh + 16 * st + 14 * sq + 44 * step, 0, 0); d["foot__R"] = (-6 - 14 * st - 8 * sq, 0, 0)
     d["spine05"] = (2 * st + 7 * sq + 1.0 * br + trm + 5 * pr_, 1.5 * sh, 0)
-    d["spine03"] = (1.2 * br - 13 * rb - 6 * math.exp(-max(0, tau) * 5) * (tau > 0) + 5 * sq * (tau > .3) + trm, 2 * sh, 8 * st - 20 * ease((t - .88) / .28) + 7 * rb)
+    d["spine03"] = (1.2 * br - 13 * rb - 6 * math.exp(-max(0, tau) * 5) * (tau > 0) + 5 * sq * ease((tau - .15) / .3) + trm, 2 * sh, 8 * st - 20 * ease((t - .88) / .28) + 7 * rb)
     d["spine02"] = (0, 0, 5 * st - 11 * ease((t - .88) / .28)); d["spine01"] = (1.0 * br, 0, 3 * st - 6 * ease((t - .88) / .28))
     d["neck01"] = (4 - 14 * rb - 3 * sq + 3 * sh, 3 * sh, 0); d["head"] = (-8 * rb, 0, 0)
     cl = ease((tau - 2.78) / .14)                                                # fingers close over the fist
@@ -425,6 +442,146 @@ def ribbon(tau):
         for p_ in o.data.polygons:
             p_.use_smooth = True
     RIB["o"].data.vertices.foreach_set("co", [c for v in vs for c in v]); RIB["o"].data.update()
+
+
+# ------------------------------------------------------------ the fight
+E_ = {"s": ease, "i": lambda x: max(0, min(1, x)) ** 2.4, "o": lambda x: 1 - (1 - max(0, min(1, x))) ** 2.6, "l": lambda x: max(0, min(1, x))}
+GU, GL = ("o", .42, -.05, -.10), ("o", .52, -.10, -.02)      # guard: rear hand, lead hand; o = from own shoulder in arm lengths (forward, outward, up)
+# time, way into the key, x, y, crouch, lean, twist, rear hand R, lead hand L
+HK = [(0, "s", -.80, 0, .30, 4, 8, GU, GL), (.30, "s", -.82, 0, .25, 2, 8, GU, GL), (.47, "o", -.74, -.02, 1.15, 24, 12, GU, GL), (.60, "s", -.68, -.05, 1.05, 22, 6, GU, GL),
+      (.80, "s", -.70, -.16, .35, -4, -8, GU, GL), (.93, "o", -.66, -.22, .40, -12, -12, GU, GL), (1.08, "s", -.48, -.10, .85, 14, -30, ("o", -.30, .30, -.45), GL),
+      (1.22, "i", -.16, -.02, .55, 16, 30, ("t", "gut"), GL), (1.34, "s", -.14, -.02, .60, 14, 34, ("o", .1, .2, -.3), ("o", .05, .35, -.30)), (1.50, "i", -.04, -.02, .40, 12, -32, GU, ("t", "chest")),
+      (1.64, "s", -.16, -.02, .45, 4, 0, GU, GL), (1.78, "s", -.22, -.02, .55, 2, 6, ("o", .55, -.25, .05), ("o", .62, .08, .16)), (2.05, "o", -.74, -.02, .80, 12, 8, GU, ("o", .60, .05, .08)),
+      (2.18, "s", -.66, -.02, .60, 8, 10, GU, GL), (2.32, "i", -.36, -.06, .45, 6, -12, ("o", -.1, .3, -.4), ("o", .72, .05, .52)), (2.40, "s", -.26, -.06, .70, 12, -28, ("o", -.30, .30, -.40), ("o", .55, .10, .40)),
+      (2.50, "i", -.04, -.02, .55, 14, 30, ("t", "ribs"), GL), (2.58, "s", -.02, -.02, .60, 12, 32, ("o", .1, .2, -.3), ("o", 0, .3, -.3)), (2.66, "i", .06, -.02, .50, 13, -30, GU, ("t", "gut")),
+      (2.74, "s", .08, -.02, .75, 10, -32, ("o", -.15, .30, -.55), GL), (2.82, "i", .22, -.02, .02, -4, 34, ("t", "jaw"), GL), (3.10, "o", .20, -.02, .30, 4, 20, ("o", .45, .1, .1), GL),
+      (3.12, "l", -.30, 0, .55, 8, -10, GU, GL), (3.55, "s", -.36, 0, 1.10, 20, -44, ("o", -.62, .30, -.30), ("o", .72, 0, .05)), (3.76, "s", -.38, 0, 1.20, 22, -48, ("o", -.66, .30, -.28), ("o", .74, 0, .08)),
+      (3.80, "s", -.36, 0, 1.15, 22, -48, ("o", -.66, .30, -.28), ("o", .74, 0, .08)), (3.92, "i", .52, 0, .75, 20, 40, ("t", "chest"), ("o", -.35, .30, -.35)), (4.10, "o", .74, 0, .85, 24, 46, ("o", .97, -.10, .02), ("o", -.45, .30, -.35)),
+      (4.55, "s", .74, 0, .80, 22, 44, ("o", .95, -.10, .0), ("o", -.42, .30, -.38)), (5.10, "s", .70, 0, .18, 2, 6, ("o", .12, .16, -.84), ("o", .02, .18, -.86)), (9, "s", .70, 0, .18, 2, 6, ("o", .12, .16, -.84), ("o", .02, .18, -.86))]
+CG, CJ = ("o", .45, .05, -.08), ("o", .40, .14, -.40)      # his near hand stays low: the face must be seen
+CK = [(0, "s", .95, 0, .75, 6, 4, CG, ("o", .0, .55, -.2)), (.28, "s", .90, 0, .45, -4, 34, CG, ("o", -.30, .62, .10)), (.50, "i", .66, 0, .50, 10, -34, CG, ("w", -.62, -.10, 1.70)), (.62, "o", .62, 0, .55, 12, -46, CG, ("w", -.20, .55, 1.50)),
+      (.78, "s", .66, 0, .45, -2, -34, ("o", -.40, .40, .18), CJ), (.93, "i", .44, 0, .55, 12, 34, ("w", -.86, .16, 1.55), CJ), (1.08, "s", .52, 0, .55, 12, 32, ("w", -.80, .20, 1.52), CJ),
+      (1.22, "s", .74, 0, .50, 6, 18, ("o", .5, .3, -.1), CJ), (1.32, "o", .92, 0, .62, 34, 8, ("o", .45, .40, -.30), ("o", -.15, .50, -.45)), (1.50, "s", .96, 0, .55, 24, 4, ("o", .3, .4, -.4), ("o", -.20, .55, -.40)),
+      (1.58, "o", 1.08, 0, .45, -10, -12, ("o", .1, .55, .0), ("o", .1, .60, -.1)), (1.68, "s", 1.02, 0, .45, -2, -36, ("o", -.40, .40, .20), CJ), (1.78, "i", .60, 0, .55, 14, 34, ("t", "block"), CJ), (2.05, "o", .56, 0, .60, 16, 40, ("o", .95, -.2, .0), CJ),
+      (2.18, "s", .62, 0, .30, -8, -34, ("o", -.35, .35, .55), CJ), (2.32, "i", .58, 0, .60, 16, 24, ("t", "block"), CJ), (2.42, "s", .66, 0, .60, 14, 24, ("t", "block"), CJ), (2.50, "s", .76, 0, .55, 8, 10, ("o", .6, .3, .3), CJ),
+      (2.58, "o", .84, 0, .60, 22, -14, ("o", .4, .45, -.1), ("o", -.10, .55, -.35)), (2.66, "s", .86, 0, .60, 20, -8, ("o", .4, .4, -.2), ("o", -.15, .55, -.40)), (2.75, "o", .94, 0, .70, 36, 4, ("o", .4, .35, -.4), ("o", -.25, .50, -.50)), (2.82, "s", .92, 0, .85, 34, 4, ("o", .4, .35, -.4), ("o", -.25, .55, -.40)),
+      (2.94, "o", 1.10, 0, .25, -24, -16, ("o", .2, .75, .10), ("o", .1, .80, .15)), (3.12, "s", 1.35, 0, .45, -10, -8, ("o", .2, .6, -.2), ("o", .1, .7, -.1)), (3.55, "s", 1.50, 0, .40, -4, 0, ("o", .5, .1, -.1), ("o", .5, .1, -.1)),
+      (3.92, "s", 1.32, 0, .50, 4, 0, ("o", .55, -.1, .05), ("o", .55, -.1, .05)), (9, "s", 1.32, 0, .5, 4, 0, ("o", .55, -.1, .05), ("o", .55, -.1, .05))]
+TGT = {}
+CRASH = Vector((9.6, 3.6, 0)); TF = .62                      # where he lands and how long he flies
+
+
+def pick(K_, v):
+    for a, b in zip(K_, K_[1:]):
+        if v <= b[0]:
+            u = E_[b[1]]((v - a[0]) / (b[0] - a[0])); return [lerp(p, q, u) for p, q in zip(a[2:7], b[2:7])], a, b, u
+    b = K_[-1]; return list(b[2:7]), b, b, 1
+
+
+def last_hit(u):
+    """index, age on the screen clock of the latest blow"""
+    r_ = (-1, 9)
+    for i, (h, _, _) in enumerate(HITS):
+        a = u - h - sum(q[1] * .92 for q in HITS if q[0] < h)
+        if a >= -1e-6:
+            r_ = (i, a)
+    return r_
+
+
+def body(rig, K_, v, tau, big):
+    (x, y, c, ln, tw), a, b, u = pick(K_, v); reset(rig); d = P.base_pose(); P.fist(d, "L"); P.fist(d, "R"); br = math.sin(tau * 9)
+    ste = abs(b[2] - a[2]) * math.sin(math.pi * u)            # feet lift a little when he travels
+    A, Z = "RL" if big else "LR"; g1, g2 = (1, -1) if big else (-1, 1)      # he leads with the far leg, so the hero is never hidden by it
+    d["upperleg01__" + A] = (-24 - (34 if big else 42) * c - 40 * ste, 0, g1 * (7 + 3 * big)); d["lowerleg01__" + A] = (28 + (50 if big else 56) * c + 46 * ste, 0, 0); d["foot__" + A] = (-4 - (16 if big else 12) * c, 0, 0)
+    d["upperleg01__" + Z] = (20 - 8 * c - 14 * ste, 0, g2 * (8 + 4 * big)); d["lowerleg01__" + Z] = (24 + 38 * c + 40 * ste, 0, 0); d["foot__" + Z] = (-20 - 8 * c, 0, 0)
+    d["spine05"] = (ln * .6 + br, 0, tw * .1); d["spine03"] = (ln * .4, 0, tw * .45); d["spine02"] = (0, 0, tw * .35); d["spine01"] = (0, 0, tw * .25)
+    d["neck01"] = (-ln * .4, 0, -tw * .6); d["head"] = (-ln * .3, 0, -tw * .45)
+    return x, y, d, a, b, u
+
+
+def fight_at(tau):
+    u = tau - F0; v = warp(u); hi, age = last_hit(u); shake = .010 * math.sin(tau * 190) * (age < .06)
+    champ.scale = (1.3,) * 3
+    X = {}
+    for rig, K_, yaw, big in ((hero, HK, 90, 0), (champ, CK, -90, 1)):
+        x, y, d, a, b, q = body(rig, K_, v, tau, big); P.place(rig, (x + shake * (1 if big else -.4), y + (.06 if big else -.10), 0), yaw - (0 if big else 60 * ease((v - 4.72) / .45))); P.pose_rig(rig, d, {}); S.ground(rig); X[rig] = (a, b, q)
+    for sd in "LR":
+        hero.pose.bones["upperarm01." + sd].scale = (1.22, 1, 1.22)
+    hero.location.z += .52 * math.sin(math.pi * max(0, min(1, (v - 2.69) / .38)))      # the uppercut leaves the ground
+    fly = v - 3.92
+    if fly > 0:
+        q = min(1, fly / TF); p0 = Vector((1.32, 0, champ.location.z)); champ.location = p0.lerp(Vector((CRASH.x, CRASH.y, .35)), q); champ.location.z += 1.5 * math.sin(math.pi * q) * (1 - .3 * q)
+        an = 82 * ease(fly / .22) + 6 * ease((fly - TF) / .1)
+        if fly > TF:                                           # lands on his back, bounces once, skids to a stop
+            w_ = fly - TF; champ.location += Vector((1.0, .38, 0)) * (1 - math.exp(-w_ * 5)); champ.location.z = .16 + .45 * abs(math.sin(math.pi * min(1, w_ / .3))) * (w_ < .3)
+        champ.rotation_euler = (Matrix.Rotation(R(an), 3, Vector((-.35, 1, 0)).normalized()) @ Matrix.Rotation(R(-20 * ease(fly / .3)), 3, "Z") @ champ.rotation_euler.to_matrix()).to_euler()
+    bpy.context.view_layer.update()
+    B = lambda rig, n: P.bone_w(rig, n)
+    toC, toH = Vector((-1, 0, 0)), Vector((1, 0, 0))
+    TGT.update(gut=(B(champ, "spine03") + B(champ, "spine05")) / 2 + toC * .31, ribs=B(champ, "spine03") + toC * .30 - Vector((0, .10, 0)), chest=B(champ, "spine02") + toC * .34 - up * .05, jaw=B(champ, "head") + toC * .24 + up * .04)
+    for rig, yaw in ((hero, 90 - 60 * ease((v - 4.72) / .45)), (champ, -90)):
+        a, b, q = X[rig]; f, s = P.fwd(yaw), P.side_r(yaw); tg = {}; m = rig.matrix_world.to_3x3().normalized()
+        if rig is champ and fly > 0:
+            f, s = m @ Vector((0, -1, 0)), m @ Vector((-1, 0, 0))
+        U = m @ Vector((0, 0, 1))
+        if rig is champ:
+            bpy.context.view_layer.update()
+            TGT["block"] = P.bone_w(hero, "lowerarm02.L", True) + toH * .16 + up * .03
+        for sd, k, sg in (("R", 7, 1), ("L", 8, -1)):
+            sh = P.bone_w(rig, "upperarm01." + sd); al = (P.bone_w(rig, "lowerarm01." + sd) - sh).length + (P.bone_w(rig, "lowerarm02." + sd, True) - P.bone_w(rig, "lowerarm01." + sd)).length
+            W3 = lambda h: sh + (f * h[1] + s * sg * h[2] + U * h[3]) * al if h[0] == "o" else Vector(h[1:]) if h[0] == "w" else TGT[h[1]]
+            p = W3(a[k]).lerp(W3(b[k]), q)
+            if rig is champ and fly > 0:                      # thrown: arms trail after the body
+                k_ = ease(fly / .12); z_ = sh + (f * .75 + s * sg * (.35 + .1 * math.sin(tau * 21 + sg)) + U * .25) * al; p = p.lerp(z_, k_)
+            elif b[k][0] == "o" and a[k][0] != "o" or a[k][0] == "o" and b[k][0] == "o":
+                p = p + up * .010 * math.sin(tau * 11 + sg)
+            tg[sd] = (p, sh + s * sg * .55 - U * .75 - f * .15)
+        F.hand_ik(rig, tg)
+    if fly > 0:
+        J_ = math.sin(tau * 17) * (fly < TF)
+        for n, an in (("upperleg01.L", -38 + 10 * J_), ("upperleg01.R", -52 - 10 * J_)):
+            pass
+    lv = 1 if fly <= 0 else 0
+    # both keep their eyes on each other, faces a little open to the camera
+    zz = (bpy.data.objects["kai_head"].matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized(); rc = math.exp(-age * 14) * .16 if hi in (2, 3) else 0
+    S.turn(hero, "head", Matrix.Rotation(R(-44 + 4 * (SHOT == "f3") - 34 * ease((v - 4.78) / .4)), 3, "Z")); zz = (bpy.data.objects["kai_head"].matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
+    S.turn(hero, "head", zz.rotation_difference(Vector((.10 - rc, 0, 1)).normalized()).to_matrix())
+    if lv:
+        S.turn(champ, "head", Matrix.Rotation(R(34), 3, "Z"))
+        if hi == 6 and age < .5:                              # the jaw blow snaps his head round
+            S.turn(champ, "head", Matrix.Rotation(R(46 * math.exp(-age * 5) * ease(age / .05)), 3, "Y"))
+    kw = dict(eyes="narrow", brows="down", mouth=.35) if v < 3.12 and age < .16 or abs(v - .5) < .12 else dict(eyes="open", brows="down", smile=0, look=(.35, 0)) if v < 3.76 else \
+        dict(eyes="open", brows="down", mouth=.6) if v < 4.5 else dict(eyes="calm", brows="calm", smile=.6 * (v > 4.9), look=(.35, 0))
+    if kw != FACE.get("k"):
+        FACE["k"] = kw; FACE["n"].image = bpy.data.images.load(H3.face_png(**kw), check_existing=True)
+    hero.pose.bones["wrist.R"].scale = (1.15,) * 3
+    ribbon(tau)
+
+
+def hit_pos(i):
+    return HP.get(i)
+
+
+HP = {}
+
+
+def learn_hits():
+    """where in the world every blow lands (needed on frames after it)"""
+    for i, (h, _, pw) in enumerate(HITS):
+        u = h + sum(q[1] * .92 for q in HITS if q[0] < h); fight_at(F0 + u); bpy.context.view_layer.update()
+        k_ = ["gut", "chest", "block", "block", "ribs", "gut", "jaw", "chest"][i]; rig, sd = [(hero, "R"), (hero, "L"), (champ, "R"), (champ, "R"), (hero, "R"), (hero, "L"), (hero, "R"), (hero, "R")][i]
+        K_ = HK if rig is hero else CK; j = next(q for q, z in enumerate(K_) if z[0] == h)
+        for _ in range(4):                                # step in or out until the arm really reaches (almost straight, never through him)
+            w_ = P.bone_w(rig, "lowerarm02." + sd, True); sh = P.bone_w(rig, "upperarm01." + sd); el = P.bone_w(rig, "lowerarm01." + sd)
+            al = ((el - sh).length + (w_ - el).length) * .95; g_ = TGT[k_]; lat = (g_ - sh); need = math.sqrt(max(.0025, al * al - lat.y ** 2 - lat.z ** 2)); dx = (abs(lat.x) - need) * (1 if rig is hero else -1)
+            dx = max(-.3, min(.3, dx))
+            if abs(dx) < .01:
+                break
+            for q in (j, j + 1):
+                K_[q] = K_[q][:2] + (K_[q][2] + dx,) + K_[q][3:]
+            fight_at(F0 + u); bpy.context.view_layer.update()
+        w_ = P.bone_w(rig, "lowerarm02." + sd, True)
+        HP[i] = w_ + Vector((.09 if rig is hero else -.12, 0, 0)); print("BLOW", i, k_, "miss by %.3f" % (w_ - TGT[k_]).length, tuple(round(c, 2) for c in HP[i]), flush=True)
 
 
 def crowd_at(tau):
@@ -518,11 +675,31 @@ for rig in (champ, hero):
 prj = lambda p: (lambda q: [q.x, 1 - q.y, q.z])(wv(sc, cam, p))
 
 
+PF = [(o, rr.uniform(0, 6.28), rr.uniform(.4, 1), rr.uniform(.5, 1.2), rr.uniform(-1, 1)) for o, *_ in JET]
+
+
+def puffs(tau):
+    """fight dust: small rings under quick feet, a burst behind the last punch, a big one where he lands"""
+    u = tau - F0; ev = []
+    for i, (h, _, pw) in enumerate(HITS):
+        a = u - h - sum(q[1] * .92 for q in HITS if q[0] < h); p = HP[i].copy(); p.z = .05
+        ev.append((a, p - Vector((.35, 0, 0)), .16 + .22 * (pw > 1.2), .9 + 1.4 * (pw > 1.2), 9))
+    a = u - (3.92 + TF) - sum(q[1] * .92 for q in HITS); ev.append((a, CRASH, 1.15, 3.6, 30))
+    ev = [e for e in ev if 0 < e[0] < 1.6]; e = ev[-1] if ev else None
+    for i, (o, an, v_, s_, q) in enumerate(PF):
+        o.hide_render = e is None or i >= e[4]
+        if o.hide_render:
+            continue
+        a, p, sz, sp, _ = e; g_ = 1 - math.exp(-a * 5); big = sz > 1; k = s_ * sz * (.3 + g_) * max(0, 1 - max(0, a - (.7 if big else .15)) / (1.6 if big else .45))
+        o.location = p + Vector((math.cos(an) * v_ * sp * g_, math.sin(an) * v_ * sp * g_ * .8, (.05 + (1.9 * v_ if big else .15) * g_))); o.scale = (k,) * 3; o.rotation_euler = (0, 0, q * 3 + q * a)
+        o.hide_render = k < .05 or prj(o.location)[2] < 1.4
+
+
 def debris(tau):
     on = tau >= -1e-6; tp = max(0, tau)
     for o, sp, r0 in ((near_c, 14, .35), (far_c, 7, .06)):
         o.hide_render = not on; q = r0 + (1 - r0) * (1 - math.exp(-tp * sp)); o.scale = (q, q, 1); o.location = C0 * (1 - q)
-    g = 1 - math.exp(-tp * 14); st = .75 * (1 - math.exp(-tp * 7)) + .30 * tp
+    g = 1 - math.exp(-tp * 14); st = .75 * (1 - math.exp(-tp * 7)) + .30 * min(tp, 3.7)
     hs = [(prj(p), r_) for p, r_ in ((HIT, .10), (P.bone_w(champ, "head", True), .11), (P.bone_w(hero, "head", True), .10))]
     for o in rocks:
         p, e, rv = REST[o.name]; o.hide_render = not on
@@ -546,7 +723,9 @@ def debris(tau):
     for o, v, y, z, s_, q, dl in JET:
         u = max(0, tau - .03 - dl); g_ = 1 - math.exp(-u * 5.5); k = s_ * (.25 + 1.25 * g_) * max(0, 1 - max(0, u - .35) / .75)
         o.location = (-1.0 - slide(tau) - 5.2 * v * g_, y * (.35 + 1.5 * g_), .10 + z * (.3 + 1.6 * g_)); o.scale = (k * 1.35, k, k); o.rotation_euler = (0, q * u * 2, q * 3)
-        c = prj(o.location); o.hide_render = tau < 0 or u <= 0 or k < .22 or c[2] < 3.0 or SHOT in ("champ", "end")
+        c = prj(o.location); o.hide_render = tau < 0 or u <= 0 or k < .22 or c[2] < 3.0 or SHOT != "hit" and SHOT != "blast"
+    if tau >= F0:
+        puffs(tau)
     for o, p, s_, q in BILL:
         ta = math.hypot(p.x - C0.x, p.y) / VS + .22; u = max(0, tp - ta); k = s_ * (1 - math.exp(-u * 1.5))
         o.location = p + Vector(((p.x - C0.x) * .05 * u, 1.6 * u, .35 * u)); o.scale = (k,) * 3; o.rotation_euler = (0, 0, q * 3 + q * .4 * u); o.hide_render = u <= .02 or tau < 0
@@ -576,6 +755,16 @@ def camera(shot, tau):
     elif shot == "champ":
         h = P.bone_w(champ, "head"); u = (tau - 1.7) / .87
         aim(h + Vector((-1.15 + .20 * u, -1.12 + .18 * u, -.12)), h + Vector((.03, 0, .12)), 6 - 3 * u, 38)
+    elif shot[0] == "f":
+        v = warp(tau - F0); hx = (P.bone_w(hero, "spine03").x + min(1.6, P.bone_w(champ, "spine03").x)) / 2
+        if shot == "f1":
+            u = v / 2.06; aim((-.55 + .5 * u + .5 * hx, -4.9 + .5 * u, .95), (.12 + .6 * hx, 0, 1.18), 2 - 4 * u, 32)
+        elif shot == "f2":
+            u = (v - 2.06) / 1.06; aim((1.25 - .5 * u, -4.35 - .1 * u, .62 + .1 * u), (.22 + .16 * u, 0, 1.36), -4 + 3 * u, 31)
+        elif shot == "f3":
+            u = ease((v - 3.12) / .64); aim((1.05 - .22 * u, -2.25 + .25 * u, 1.0 - .1 * u), (-.30, 0, 1.12 - .10 * u), 4 + 3 * u, 32)
+        else:
+            u = ease((v - 3.92) / .7); aim(Vector((-1.75, -3.55, .80)).lerp(Vector((-1.55, -3.15, .85)), u), Vector((1.0, 0, 1.15)).lerp(Vector((3.2, 1.6, 1.35)), u), -3 + 3 * u, 25)
     else:
         u = ease((tau - 2.6) / 1.8); aim((-.75 + .25 * u, -4.7 + .75 * u, .80 + .12 * u), (-.28, 0, 1.22 - .14 * u), 3 - 2 * u, 31)
 
@@ -606,23 +795,66 @@ def tuck(rig):
     print("HIDDEN", len(ids), len(body.data.vertices), len(rim), flush=True); bm.free()
 
 
+def pose_all(tau):
+    if tau >= F0:
+        fight_at(tau)
+    else:
+        hero_at(tau); champ_at(tau)
+
+
+def sketch(n, path, w=480, h=270):
+    """a one-second software drawing of the two men: enough to judge a pose before the heavy render"""
+    from PIL import Image, ImageDraw
+    camera(*FR[n]); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); im = Image.new("RGB", (w, h), (225, 218, 205)); dr = ImageDraw.Draw(im)
+    for m, _ in FLAP:
+        m.show_viewport = False
+    dg.update(); dg = bpy.context.evaluated_depsgraph_get(); M_ = np.array(cam.matrix_world.inverted()); fl_ = cam.data.lens / cam.data.sensor_width * w; T_ = []
+
+    def pj(co):
+        q = co @ M_[:3, :3].T + M_[:3, 3]; z = np.maximum(-q[:, 2], .05); return np.stack([w / 2 + q[:, 0] / z * fl_, h / 2 - q[:, 1] / z * fl_, z], 1)
+    for gx in np.arange(-6, 14, 1.0):
+        a = pj(np.array([[gx, -1.5, 0], [gx, 4, 0]])); dr.line([tuple(a[0, :2]), tuple(a[1, :2])], fill=(190, 180, 170))
+    for o in list(hero.children_recursive) + list(champ.children_recursive) + [RIB["o"]]:
+        if o.type != "MESH" or o.hide_render:
+            continue
+        nm_ = o.name.lower(); e = o.evaluated_get(dg); me = e.to_mesh(); nv = len(me.vertices); co = np.empty(nv * 3); me.vertices.foreach_get("co", co); mw = np.array(o.matrix_world); co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+        me.calc_loop_triangles(); t = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get("vertices", t); t = t.reshape(-1, 3); e.to_mesh_clear(); s2 = pj(co); isH = o in hero.children_recursive
+        nrm = np.cross(co[t[:, 1]] - co[t[:, 0]], co[t[:, 2]] - co[t[:, 0]]); nrm /= np.linalg.norm(nrm, axis=1)[:, None] + 1e-9; sh = .55 + .45 * np.clip(nrm @ np.array([-.4, -.6, .7]), 0, 1)
+        c = (200, 40, 50) if any(q in nm_ for q in ("ribbon", "tank")) else (70, 80, 110) if any(q in nm_ for q in ("pant", "boot")) else (70, 130, 220) if "polo" in nm_ else (245, 240, 240) if isH else (205, 140, 95)
+        if len(t) > 16000:
+            t, sh = t[::1], sh
+        for tri, k in zip(t, sh):
+            T_.append((s2[tri, 2].mean(), s2[tri, :2], k, c))
+    T_.sort(key=lambda q: -q[0])
+    for _, p, k, c in T_:
+        dr.polygon([tuple(q) for q in p], fill=tuple(int(v * k) for v in c))
+    dr.text((4, 4), "%d %s %.2f" % (n, FR[n][0], warp(FR[n][1] - F0)), fill=(0, 0, 0)); im.save(path)
+
+
 tuck(hero)
+if os.environ.get("SKETCH"):
+    learn_hits()
+    for n in [int(v) for v in os.environ["SKETCH"].split(",")]:
+        SHOT, tau = FR[n]; pose_all(tau); sketch(n, os.path.join(OD, "s%03d.png" % n)); print("SK", n, flush=True)
+    sys.exit()
 if os.environ.get("DRY"):                       # poses only: how far does every joint travel between neighbouring drawings
     pv = None
     for n in range(int(os.environ["DRY"].split(":")[0]), int(os.environ["DRY"].split(":")[1])):
-        SHOT, tau = FR[n]; hero_at(tau); champ_at(tau); bpy.context.view_layer.update()
+        SHOT, tau = FR[n]; pose_all(tau); bpy.context.view_layer.update()
         q = {("H" if k is hero else "C") + b: P.bone_w(k, b, True).copy() for k in (hero, champ) for b in ("head", "lowerarm02.L", "lowerarm02.R", "upperarm02.L", "lowerleg02.L", "lowerleg02.R", "spine05", "upperleg02.L")}
         gap = (P.bone_w(champ, "lowerarm02.R", True) - P.bone_w(hero, "lowerarm02.L", True)).length
         print("POSE", n, SHOT, "%.4f" % tau, "%.3f" % gap, *("%s=%.4f,%.4f,%.4f" % ((k,) + tuple(v)) for k, v in q.items()), flush=True)
     sys.exit()
 todo = N_ if WHICH == "all" else N_[int(WHICH.split("/")[0])::int(WHICH.split("/")[1])] if "/" in WHICH else [int(v) for v in WHICH.split(",")]
+if any(FR[n][1] >= F0 for n in todo):
+    learn_hits()
 print("PIECES", T.n, len(T.v), flush=True)
 for n in todo:
     pre = os.path.join(OD, "d%03d" % n)
     if os.path.exists(pre + "_buf.npz"):
         continue
     t0 = time.time(); shot, tau = FR[n]; SHOT = shot
-    hero_at(tau); champ_at(tau); crowd_at(tau); camera(shot, tau); bpy.context.view_layer.update(); debris(tau); bpy.context.view_layer.update()
+    pose_all(tau); crowd_at(tau); camera(shot, tau); bpy.context.view_layer.update(); debris(tau); bpy.context.view_layer.update()
     folds(champ, CL(champ), CH_FOLDS, fm); folds(hero, CL(hero), HE_FOLDS, fm)
     front = r_ = VS * max(0, tau); L = []
     for dv, lag, ln, wd in STREAK:
@@ -633,13 +865,20 @@ for n in todo:
         if p[2] > .5 and q[2] > .5:
             L.append([p[0], p[1], q[0], q[1], wd / p[2], 1 if dv.y > -.05 else 0])
     ring = [[prj(C0 + Vector((math.cos(a) * q, math.sin(a) * q, .12))) for a in [2 * math.pi * i / 72 for i in range(73)]] for q in (front, front * .8) if .5 < q < 22]
-    air = []; cc = contact(tau)
+    air = []; cc = contact(tau); ht, hp, sc_ = tau, 1.6, 1.0; nx = [9, 0]
+    if tau >= F0:
+        i_, ht = last_hit(tau - F0); cc = HP[max(i_, 0)]; hp = HITS[max(i_, 0)][2]; sc_ = .38 * hp if hp < 1.2 else .9
+        v_ = warp(tau - F0); w_ = [(h - v_, q) for q, (h, _, _) in enumerate(HITS) if h > v_ + 1e-6]
+        if w_:
+            rg_, sd_ = [(hero, "R"), (hero, "L"), (champ, "R"), (champ, "R"), (hero, "R"), (hero, "L"), (hero, "R"), (hero, "R")][w_[0][1]]; nx = [w_[0][0], 1 if rg_ is hero else -1] + prj(P.bone_w(rg_, "finger3-1." + sd_))[:2]
     for i, (dl, vx, rs) in enumerate(((0, -.2, 1.0), (.035, -1.5, .8), (.07, 1.1, .62), (.11, -2.9, .62))):
-        u = tau - dl
+        if tau >= F0 and (hp < .7 or hp < 1.2 and i > 1):
+            continue
+        u = (ht - dl) / (1 if sc_ >= .9 else .55)
         if 0 <= u < .62:
-            g_ = 1 - math.exp(-u * 7); rad = (.12 + 2.3 * g_) * rs; x = cc.x + vx * g_
+            g_ = 1 - math.exp(-u * 7); rad = (.12 + 2.3 * g_) * rs * sc_; x = cc.x + vx * g_ * sc_
             air.append([[prj(Vector((x + .10 * math.sin(2 * a + i), math.sin(a) * rad, cc.z + math.cos(a) * rad))) + [1 if math.sin(a) < 0 else 0] for a in [2 * math.pi * q / 60 for q in range(61)]], u])
-    json.dump({"n": n, "air": air, "fps": FPS, "c": prj(cc)[:2], "hx": prj(P.bone_w(hero, "head"))[0], "t": tau + TI, "tau": tau, "shot": shot, "hit": prj(cc)[:2], "fist": prj(P.bone_w(champ, "finger3-1.R"))[:2], "chead": prj(P.bone_w(champ, "head", True))[:2],
+    json.dump({"n": n, "air": air, "age": ht, "power": hp, "next": nx, "fps": FPS, "c": prj(cc)[:2], "hx": prj(P.bone_w(hero, "head"))[0], "t": tau + TI, "tau": tau, "shot": shot, "hit": prj(cc)[:2], "fist": prj(P.bone_w(champ, "finger3-1.R"))[:2], "chead": prj(P.bone_w(champ, "head", True))[:2],
                "streaks": L, "ring": ring, "size": abs(prj(HIT + up * .5)[1] - prj(HIT)[1])}, open(pre + "_meta.json", "w"))
     print("GAP", n, round((P.bone_w(champ, "lowerarm02.R", True) - P.bone_w(hero, "lowerarm02.L", True)).length, 3))
     t1 = time.time(); K.render(pre, 2)

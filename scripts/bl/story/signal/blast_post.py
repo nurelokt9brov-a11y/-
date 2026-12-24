@@ -61,6 +61,7 @@ def draw(pre, out):
     m = json.load(open(pre + "_meta.json")); n = int(os.path.basename(pre)[1:]); rnd = random.Random(n // 4 * 7 + 1)
     tau, shot = m["tau"], m["shot"]; dn = int(tau * 15 + 1e-4)
     c = (m["hit"][0] * W, m["hit"][1] * H)
+    fight = shot[0] == "f"; age = m["age"] if fight else tau; pw = m["power"] / 1.6 if fight else 1.0; big = pw > .95; struck = (shot == "hit" or fight) and -.001 <= age < 1.1
     img = np.asarray(Image.open(pre + "_rgb.png").convert("RGB").resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
     buf = dict(np.load(pre + "_buf.npz"))
     z = fit(buf["i"][..., 2] * 200)
@@ -85,15 +86,15 @@ def draw(pre, out):
                 y = rnd.uniform(0, H) * 2; x = rnd.uniform(-.2, .9) * W * 2; ln = rnd.uniform(.12, .5) * W * 2; h = rnd.uniform(1.5, 7) * 2
                 L.d.polygon([(x, y), (x + ln, y - h), (x + ln, y + h)], fill=(255, 248, 230, int(210 * k)))
             img, _ = L.over(img, 1 - .9 * people)
-        if tau >= -.001:
-            fade = math.exp(-tau * 7)
-            glow = np.exp(-(np.hypot(xx - c[0], yy - c[1]) / W / .16) ** 2)[..., None] * fade
+    if struck:
+            fade = math.exp(-age * (7 if big else 13)) * (.4 + .6 * pw)
+            glow = np.exp(-(np.hypot(xx - c[0], yy - c[1]) / W / (.16 * (.35 + .65 * pw))) ** 2)[..., None] * fade
             img = 1 - (1 - np.clip(img, 0, 1)) * (1 - glow * hx("#fff0c0") * .75 * (1 - people * .8))
-            core = math.exp(-tau * 17)                                  # white-hot point, gone in a blink
+            core = math.exp(-age * (17 if big else 26))                                  # white-hot point, gone in a blink
             if core > .02:
                 d_ = np.hypot(xx - c[0], (yy - c[1]) * 1.15) / W
-                img = 1 - (1 - np.clip(img, 0, 1)) * (1 - np.clip((np.exp(-(d_ / .035) ** 2) * 1.3 + np.exp(-(d_ / .15) ** 2) * .55) * core, 0, 1)[..., None] * hx("#fff6dc"))
-    lw = .62 if shot == "blast" else .8 if shot == "end" else 1.0       # finer ink when the figures are small
+                img = 1 - (1 - np.clip(img, 0, 1)) * (1 - np.clip((np.exp(-(d_ / (.035 * (.5 + .5 * pw))) ** 2) * 1.3 + np.exp(-(d_ / (.15 * pw)) ** 2) * .55) * core, 0, 1)[..., None] * hx("#fff6dc"))
+    lw = .62 if shot == "blast" else .8 if shot in ("end", "f1", "f2", "f4") else 1.0       # finer ink when the figures are small
     ik = K.ink(buf, thick=lw * 15 * buf["i"].shape[1] / 3840 * 1.1, inner=lw * 6.0 * buf["i"].shape[1] / 3840 * 1.1, bg=(.5 + .5 * lw) * 4.0 * buf["i"].shape[1] / 3840 * 1.1, crease=.25)
     ik = np.asarray(Image.fromarray((ik * 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)).astype(np.float32)[..., None] / 255
     ik = ik * (1 - cover)
@@ -105,12 +106,18 @@ def draw(pre, out):
                 o = (j - 4) * 15 + rnd.uniform(-6, 6); ln = rnd.uniform(260, 620)
                 L.d.polygon([(fx + 60, fy + o - 7), (fx + 60 + ln, fy + o * 1.5 - 14), (fx + 60, fy + o + 7)], fill=(255, 252, 240, 235), outline=INK, width=4)
             img, _ = L.over(img, 1 - front)
-        if tau >= -.001:
+    if fight and 0 < m["next"][0] < .10:          # strokes trailing whichever fist is on its way
+        L = Lay(); _, sg, fx, fy = m["next"]; fx, fy = fx * W * 2, fy * H * 2; k = 1 - m["next"][0] / .10; q = 1.5 if shot == "f4" else .8
+        for j in range(7):
+            o = (j - 3) * 15 * q + rnd.uniform(-6, 6); ln = rnd.uniform(200, 460) * q * (.4 + .6 * k)
+            L.d.polygon([(fx - sg * 50, fy + o - 6 * q), (fx - sg * (50 + ln), fy + o * 1.4), (fx - sg * 50, fy + o + 6 * q)], fill=(255, 252, 240, 235), outline=INK, width=3)
+        img, _ = L.over(img, 1 - front)
+    if struck and big:
             L = Lay()
             for _ in range(60):
-                a = rnd.uniform(0, 2 * math.pi); r0 = rnd.uniform(.36, .52) - .1 * (dn < 4); w = rnd.uniform(.003, .012) * (1.6 if dn < 4 else 1)
+                a = rnd.uniform(0, 2 * math.pi); r0 = rnd.uniform(.36, .52) - .1 * (age < .27); w = rnd.uniform(.003, .012) * (1.6 if age < .27 else 1)
                 p = lambda an, r: (c[0] * 2 + math.cos(an) * r * W * 2, c[1] * 2 + math.sin(an) * r * W * 2)
-                L.d.polygon([p(a, r0), p(a - w, 1.3), p(a + w, 1.3)], fill=(255, 250, 236, int(200 * max(.0, 1 - tau / 1.1))))
+                L.d.polygon([p(a, r0), p(a - w, 1.3), p(a + w, 1.3)], fill=(255, 250, 236, int(200 * max(.0, 1 - age / 1.1))))
             img, _ = L.over(img, 1 - .85 * people)
     if tau >= -.001 and m["air"]:         # rings of squeezed air around the punch, half behind and half in front of the men
         for front_half in (0, 1):
@@ -127,14 +134,14 @@ def draw(pre, out):
                     a, b = (x0 * W * 2, y0 * H * 2), (x1 * W * 2, y1 * H * 2)
                     L.d.line([a, b], fill=(255, 254, 248, int(225 * al)), width=wd); L.d.ellipse([a[0] - wd / 2, a[1] - wd / 2, a[0] + wd / 2, a[1] + wd / 2], fill=(255, 254, 248, int(225 * al)))
             img, _ = L.over(img, None if front_half else 1 - .95 * people)
-    if shot == "hit" and 0 <= tau < .75:                                 # chips thrown off the contact
-        L = Lay(); rs = random.Random(77)
-        for _ in range(95):
+    if struck and age < .75:                                 # chips thrown off the contact
+        L = Lay(); rs = random.Random(77 + int(c[0]) if False else 77 + round((tau - age) * 60)); zs = .30 + .70 * pw
+        for _ in range(int(95 * pw ** 1.2)):
             a = rs.uniform(0, 2 * math.pi); v = rs.uniform(.25, 1.5); life = rs.uniform(.18, .7); dr = rs.uniform(4, 8); q = rs.uniform(1.5, 5)
-            if tau > life:
+            if age > life * (.5 + .5 * pw):
                 continue
-            pos = lambda u: (c[0] * 2 + math.cos(a) * v * (1 - math.exp(-dr * u)) / dr * W * 5.2, c[1] * 2 + (math.sin(a) * v * .8 * (1 - math.exp(-dr * u)) / dr + .28 * u * u) * W * 5.2)
-            A_, B_ = pos(max(0, tau - .035)), pos(tau); dx, dy = B_[0] - A_[0], B_[1] - A_[1]; l = math.hypot(dx, dy) + 1e-3; q *= 2 * (1 - .6 * tau / life); nx, ny = -dy / l * q, dx / l * q
+            pos = lambda u: (c[0] * 2 + math.cos(a) * v * (1 - math.exp(-dr * u)) / dr * W * 5.2 * zs, c[1] * 2 + (math.sin(a) * v * .8 * (1 - math.exp(-dr * u)) / dr + .28 * u * u) * W * 5.2 * zs)
+            A_, B_ = pos(max(0, age - .035)), pos(age); dx, dy = B_[0] - A_[0], B_[1] - A_[1]; l = math.hypot(dx, dy) + 1e-3; q *= 2 * max(.1, 1 - .6 * age / life) * (.6 + .4 * pw); nx, ny = -dy / l * q, dx / l * q
             M_ = (A_[0] + dx * .7, A_[1] + dy * .7)
             L.d.polygon([A_, (M_[0] + nx, M_[1] + ny), B_, (M_[0] - nx, M_[1] - ny)], fill=(255, 250, 232, 255), **({"outline": INK, "width": 4} if q > 5 and l > 60 else {}))
         img, _ = L.over(img)
@@ -174,14 +181,14 @@ def draw(pre, out):
     bl = np.stack([gf(np.clip(img[..., q] - .78, 0, 1), 16) for q in range(3)], 2)
     img = np.clip(img + bl * .55, 0, 1)
     img *= 1 - .22 * np.clip((np.hypot((xx - W / 2) / W, (yy - H / 2) / H) - .42) * 3, 0, 1)[..., None]
-    fr = round(tau * m["fps"])
-    if shot in ("hit", "blast") and 5 <= fr and tau < .55:              # the air itself bends where the front passes
-        d_ = np.hypot(xx - c[0], yy - c[1]) + 1e-3; Rr = (.05 + 1.5 * tau) * W * (1 if shot == "hit" else .6); wd = .035 * W * (1 + 2 * tau)
-        q = np.exp(-((d_ - Rr) / wd) ** 2) * 26 * math.exp(-tau * 3.5)
+    fr = round(age * m["fps"])
+    if (shot in ("hit", "blast") or fight and big) and 5 <= fr and age < .55:              # the air itself bends where the front passes
+        d_ = np.hypot(xx - c[0], yy - c[1]) + 1e-3; Rr = (.05 + 1.5 * age) * W * (1 if shot != "blast" else .6); wd = .035 * W * (1 + 2 * age)
+        q = np.exp(-((d_ - Rr) / wd) ** 2) * 26 * math.exp(-age * 3.5)
         from scipy.ndimage import map_coordinates as mc
         Y, X = yy - (yy - c[1]) / d_ * q, xx - (xx - c[0]) / d_ * q
-        img = np.stack([mc(img[..., k_], [Y, X], order=1, mode="nearest") for k_ in range(3)], 2) + (np.exp(-((d_ - Rr) / (wd * .5)) ** 2) * .10 * math.exp(-tau * 4))[..., None]
-    if shot == "hit" and fr < 5:              # impact drawings: silhouettes and ink splinters, then the same reversed
+        img = np.stack([mc(img[..., k_], [Y, X], order=1, mode="nearest") for k_ in range(3)], 2) + (np.exp(-((d_ - Rr) / (wd * .5)) ** 2) * .10 * math.exp(-age * 4))[..., None]
+    if struck and (big and fr < 5 or .6 < pw < .95 and fr < 2):              # impact drawings: silhouettes and ink splinters, then the same reversed
         pm = soft(wt0 == 5, .7); rk = soft(wt0 == 2, .7)
         L = Lay(); rs = random.Random(5 + fr // 3)
         for k_ in range(120):
@@ -196,7 +203,7 @@ def draw(pre, out):
         fig = np.where(left, hx("#fffdf6"), dark); base = base * (1 - pm) + fig * pm
         ln = np.where((pm > .5) & ~left, 0, ik) * pm; base = base * (1 - ln) + dark * ln
         edge = np.where(~left, ik * pm, 0); base = base * (1 - edge * .8) + paper * edge * .8
-        img = base if fr < 3 else (1 - base) * .92 + hx("#3a1420") * .10
+        img = base if fr < (3 if big else 1) else (1 - base) * .92 + hx("#3a1420") * .10
     Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(out)
 
 
@@ -214,6 +221,10 @@ def film(src, dst):
             A = 7; s = 1.02
         elif shot == "end":
             A = 5 * math.exp(-(tau - 2.6) * 3) + 15 * math.exp(-max(0, tau - 3.42) * 7) * (tau > 3.42); s = 1.02
+        elif shot[0] == "f":
+            q = m["power"] / 1.6; A = 3 + 46 * q ** 1.6 * math.exp(-m["age"] * 6); s = 1.025 + .06 * q * q * math.exp(-m["age"] * 8)
+            if q > .95:
+                fl = {5: .5, 6: .22, 7: .1}.get(round(m["age"] * m["fps"]), 0); v = m["age"] - .13 * .08 - .62; A += 30 * math.exp(-abs(v) * 6) * (v > -.02)      # he hits the ground
         dx = A * (.7 * math.sin(ph * 13.3) + .5 * math.sin(ph * 21.7 + 1)); dy = A * .75 * (.7 * math.sin(ph * 15.1 + 2) + .5 * math.sin(ph * 24.9))
         if s != 1 or dx or dy:
             w, h = W / s, H / s; x = min(max(0, (W - w) / 2 + dx), W - w); y = min(max(0, (H - h) / 2 + dy), H - h)
