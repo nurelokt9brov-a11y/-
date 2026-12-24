@@ -1,4 +1,4 @@
-"""One punch, full power: hit -> road splits -> pressure wave -> the houses behind burst and fly. 30 real drawings a second.
+"""One punch, full power: hit -> road splits -> pressure wave -> the houses behind burst and fly. 60 real drawings a second.
 usage: python3 blast.py <chars.blend> <outdir> <width> [all | k/n | a,b,c]"""
 import sys, os, json, math, random, time
 CH, OD, W_ = sys.argv[1:4]
@@ -14,8 +14,9 @@ rr = random.Random(3); rg = np.random.default_rng(4)
 ease = lambda x: (lambda u: u * u * (3 - 2 * u))(max(0, min(1, x)))
 lerp = lambda a, b, u: a + (b - a) * u
 # frame -> (shot, time after the hit)
-FR = [("run", i / 30 - TI) for i in range(36)] + [("hit", i / 30) for i in range(22)] + [("blast", .10 + i / 30) for i in range(66)] + \
-     [("champ", 1.7 + i / 30) for i in range(26)] + [("end", 2.7 + i / 30) for i in range(42)]
+FPS = 60
+FR = [("run", i / FPS - TI) for i in range(72)] + [("hit", i / FPS) for i in range(44)] + [("blast", .10 + i / FPS) for i in range(120)] + \
+     [("champ", 1.7 + i / FPS) for i in range(52)] + [("end", 2.6 + i / FPS) for i in range(114)]
 
 
 def key(t, ks):
@@ -26,6 +27,19 @@ def key(t, ks):
             u = ease((t - a) / (b - a))
             return tuple(lerp(p, q, u) for p, q in zip(va, vb)) if isinstance(va, tuple) else lerp(va, vb, u)
     return ks[-1][1]
+
+
+def slide(tau):
+    return .42 * (1 - math.exp(-max(0, tau) * 4.2))
+
+
+def press(tau):
+    return ease((tau - 2.95) / .55)
+
+
+def contact(tau):
+    j = .012 * math.sin(tau * 75) * math.exp(-max(0, tau) * 3) + .004 * math.sin(tau * 41) * (tau < 2.9) if tau > 0 else 0
+    return HIT + Vector((-slide(tau) + j + .06 * press(tau), 0, -.07 * key(tau, [(0, 0.), (.16, 1.), (1.4, .9), (2.4, .35), (2.9, .3)]) - .30 * press(tau)))
 
 
 def wind(tau):
@@ -76,7 +90,7 @@ class Pieces:
         s.V[:, 0] += rg.normal(0, 1.2, n) * np.clip(V / 9, .1, 1)
         keep = (s.fly & (dist > 27)) | (s.fly & ~s.shard & (s.c[:, 2] < 1.5) & (K_ == "wall") & (rg.random(n) < .55))
         s.ta[keep] = 1e9
-        g = 7.5; vz = s.V[:, 2]; s.g = g
+        g = 9.8; vz = s.V[:, 2]; s.g = g
         s.uL = (vz + np.sqrt(vz ** 2 + 2 * g * np.maximum(.01, s.c[:, 2] - .22))) / g
         ax = rg.normal(size=(n, 3)); s.ax = ax / np.linalg.norm(ax, axis=1)[:, None]
         s.w = rg.uniform(-1, 1, n) * np.where(s.shard, 14, 4.2) * np.clip(V / 8, .25, 1)
@@ -242,28 +256,43 @@ def reset(rig):
         pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
 
 
+SHOT = "run"
+
+
+def sit(rig):
+    """ground contact counting the knee as well as the boots"""
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); lo = 9
+    for o in rig.children:
+        if o.type == "MESH" and any(q in o.name.lower() for q in ("boot", "pant")):
+            e = o.evaluated_get(dg); me = e.to_mesh(); lo = min(lo, min((e.matrix_world @ v.co).z for v in me.vertices)); e.to_mesh_clear()
+    rig.location.z -= lo
+
+
 def champ_at(tau):
     t = tau + TI; reset(champ); champ.scale = (1.3,) * 3
     w = wind(tau); tr = (.014 * math.sin(tau * 75) * math.exp(-tau * 2.2) + .004 * math.sin(tau * 47)) if tau > 0 else 0
     bob = .5 + .5 * math.sin(t * 15) if t < .4 else 0
-    P.place(champ, (key(t, [(0, 2.30), (.45, 2.55), (.8, 2.05), (TI - .03, .95), (TI + .25, 1.0), (9, 1.0)]) + tr, .02, 0), -90)
+    P.place(champ, (key(t, [(0, 2.30), (.45, 2.55), (.8, 2.05), (TI - .03, .95), (TI + .12, 1.10), (9, 1.10)]) + tr - slide(tau) + .06 * press(tau), .02, 0), -90)
     d = P.base_pose(); P.fist(d, "L"); P.fist(d, "R")
     leg = lambda *v: key(t, list(zip((0, .45, .80, TI - .03, TI + .12, TI + .5), v)))
     d["upperleg01__L"] = leg((-30 - 6 * bob, 0, -10), (-20, 0, -10), (-74, 0, -8), (-62, 0, -10), (-70, 0, -10), (-64, 0, -10))
     d["lowerleg01__L"] = leg((36 + 12 * bob, 0, 0), (28, 0, 0), (76, 0, 0), (62, 0, 0), (76, 0, 0), (66, 0, 0))
     d["upperleg01__R"] = leg((14 - 6 * bob, 0, 12), (2, 0, 12), (22, 0, 12), (34, 0, 14), (28, 0, 14), (32, 0, 14))
     d["lowerleg01__R"] = leg((24 + 12 * bob, 0, 0), (48, 0, 0), (16, 0, 0), (22, 0, 0), (32, 0, 0), (25, 0, 0))
+    pk = press(tau)
     d["foot__R"] = leg((-12, 0, 0), (-24, 0, 0), (-8, 0, 0), (-18, 0, 0), (-16, 0, 0), (-18, 0, 0))
+    mixp = lambda n, v: d.__setitem__(n, tuple(lerp(p, q, pk) for p, q in zip(d[n], v)))
+    mixp("upperleg01__L", (-84, 0, -14)); mixp("lowerleg01__L", (86, 0, 0)); mixp("upperleg01__R", (8, 0, 10)); mixp("lowerleg01__R", (92, 0, 0)); mixp("foot__R", (-40, 0, 0))
     tw = key(t, [(0, 0.), (.45, -15.), (.88, -16.), (TI - .02, 16.), (TI + .12, 11.), (TI + .4, 14.)])
-    ln = key(t, [(0, 4.), (.45, -5.), (.85, 9.), (TI, 6.), (TI + .16, 2.), (TI + .5, 4.)]) - 2 * w + .8 * math.sin(t * 5) * (tau > .3)
+    ln = key(t, [(0, 4.), (.45, -5.), (.85, 9.), (TI, 6.), (TI + .16, 2.), (TI + .5, 4.)]) - 2 * w + .8 * math.sin(t * 5) * (tau > .3) + 5 * pk
     d["spine05"] = (ln, 0, 0); d["spine03"] = (ln * .5, 0, tw); d["spine02"] = (2, 0, tw); d["spine01"] = (0, 0, tw * .7)
     hp = key(tau, [(0, 0.), (.10, .1), (.30, 1.2), (.6, 1.)]); nod = 1.2 * math.sin(tau * 31) * w
     d["neck01"] = (-6 - 5 * hp + nod, 0, -tw * 1.25); d["head"] = (-4 - 7 * hp + nod, 1.5 * w * math.sin(tau * 23), -tw)
-    P.pose_rig(champ, d, {}); ground(champ); bpy.context.view_layer.update()
+    P.pose_rig(champ, d, {}); S.ground(champ) if pk <= 0 else sit(champ); bpy.context.view_layer.update()
     f, s = P.fwd(-90), P.side_r(-90); sR, sL = P.bone_w(champ, "upperarm01.R"), P.bone_w(champ, "upperarm01.L")
     guard = sR + f * .34 - up * (.06 + .05 * bob) - s * .05; cock = sR - f * .32 + up * .22 + s * .16; hit = HIT - f * .155
     if tau >= -.034:                                     # the palm is where the hero really holds it
-        hit.x = P.bone_w(hero, "lowerarm02.L", True).x + .185
+        hw = P.bone_w(hero, "lowerarm02.L", True); hit = Vector((hw.x + .185, HIT.y, hw.z + .145))
     if t < .45:
         r_ = guard.lerp(cock, ease(t / .45))
     elif t < .97:
@@ -271,21 +300,22 @@ def champ_at(tau):
     else:
         r_ = (cock - f * .05).lerp(hit, min(1, (t - .97) / .21) ** 1.8)
     if tau > 0:
-        r_ = hit + Vector((tr * 1.4, .4 * tr, .7 * tr))
+        r_ = hit + Vector((0, .4 * tr, 0))
     lg = sL + f * .40 - up * .30 - s * .04; lh = sL - f * .16 - up * .56 - s * .14
     lw = sL + f * .02 - up * .46 - s * .42              # after the hit the free arm is thrown out for balance
     l_ = lg.lerp(lh, ease((t - .85) / .3)).lerp(lw, ease((tau - .05) / .22) * (.55 + .45 * w)) + Vector((0, 0, .03 * math.sin(tau * 19) * w))
+    l_ = l_.lerp(r_ + Vector((.17, -.05, .02)), pk)           # he grabs his own wrist and still cannot pull free
     pol = (sL + f * .1 - s * .5 - up * .8).lerp(sL - f * 1.6 - s * .5 - up * .5, ease((t - .8) / .3))
     b = 1 - ease((t - .95) / .2)
     F.hand_ik(champ, {"R": (r_, sR + s * .4 - up * .7 - f * .9 * b + up * .9 * b * ease(t / .4)), "L": (l_, pol)})
     if tau >= -.034:                                     # the knuckles stay on the palm whatever the body does
         for _ in range(3):
             bpy.context.view_layer.update(); e = r_ - P.bone_w(champ, "lowerarm02.R", True)
-            if e.length < .004:
+            if e.length < .012:
                 break
             champ.location.x += e.x * 1.02
     S.turn(champ, "clavicle.L", Matrix.Rotation(R(-14 * ease((t - .9) / .25)), 3, "X"))
-    S.turn(champ, "head", Matrix.Rotation(R(28 + 10 * ease((tau - 1.6) / .5)), 3, "Z"))
+    S.turn(champ, "head", Matrix.Rotation(R(28 + 24 * ease(tau / .3) * (tau < 1.68 or SHOT == "blast") + 10 * ease((tau - 1.6) / .5) - 14 * pk), 3, "Z"))
     k = 1 - ease((tau - .08) / .14)
     for sg in (1, -1):
         cu = bpy.data.objects["ch_brow%d" % sg].data; n = len(cu.splines[0].points)
@@ -296,31 +326,105 @@ def champ_at(tau):
             u = i / (n - 1); p.co = (q[3 * i], q[3 * i + 1] - .006 * k, q[3 * i + 2] + k * (-.024 * (1 - u) + .004 * u) + .003 * math.sin(tau * 40 + i) * w, 1)
 
 
+def face_at(tau):
+    t = tau + TI
+    if any(abs(t - b) < .045 for b in (.30, 3.05, 4.62)):
+        kw = dict(eyes="closed", brows="calm")
+    elif t < .55:
+        kw = dict(eyes="calm", brows="calm", smile=.3, look=(.35, 0))
+    elif t < TI:
+        kw = dict(eyes="open", brows="down", smile=0, look=(.3, 0))
+    elif tau < .22:
+        kw = dict(eyes="narrow", brows="down", mouth=.45)
+    elif tau < 1.9:
+        kw = dict(eyes="open", brows="down", smile=0, look=(.3, 0))
+    elif tau < 2.95:
+        kw = dict(eyes="calm", brows="calm", smile=0, look=(.35, -.1))
+    else:
+        kw = dict(eyes="calm", brows="down", smile=.9, look=(.4, .15))
+    if kw != FACE.get("k"):
+        FACE["k"] = kw; FACE["n"].image = bpy.data.images.load(H3.face_png(**kw), check_existing=True)
+
+
 def hero_at(tau):
-    t = tau + TI; reset(hero); w = wind(tau)
-    P.place(hero, (-.51 - .07 * (1 - math.exp(-max(0, tau) * 9)), -.02, 0), 90)
-    d = P.base_pose(); P.open_hand(d, "L")
-    br = math.sin(t * 3.2); sq = key(tau, [(-.15, 0.), (.06, 1.), (.5, .45), (1.5, .15)])      # breath; he gives a little and stands
-    d["upperleg01__L"] = (-8 - 20 * sq, 0, -6); d["lowerleg01__L"] = (30 * sq, 0, 0); d["foot__L"] = (4 - 10 * sq, 0, 0)
-    d["upperleg01__R"] = (10 - 4 * sq, 0, 8); d["lowerleg01__R"] = (3 + 26 * sq, 0, 0); d["foot__R"] = (-8 - 18 * sq, 0, 0)
-    d["spine05"] = (3 * sq + .6 * br, 0, 0); d["spine03"] = (.8 * br - 4 * sq, 0, -9 * ease((t - .8) / .3)); d["spine02"] = (0, 0, -4 * ease((t - .8) / .3))
-    d["neck01"] = (4 - 3 * sq, 0, 0)
-    P.pose_rig(hero, d, {}); ground(hero)
+    """loose at first, drops into a stance, takes the whole blow with the body, slides, then answers"""
+    t = tau + TI; reset(hero); w = wind(tau); face_at(tau); pr_ = press(tau)
+    st = ease((t - .42) / .42)                                                   # into the stance
+    sq = key(tau, [(-.02, 0.), (.07, 1.), (.22, .80), (.42, .95), (1.1, .70), (1.9, .30), (2.9, .22), (3.1, .55), (3.5, .30)])   # how deep he sinks
+    rb = math.exp(-max(0, tau) * 4) * math.sin(max(0, tau) * 17) if tau > 0 else 0        # body rebound
+    br = math.sin(t * 4.2); sh = math.sin(t * 5.2) * (1 - st)                       # breath, weight from foot to foot
+    trm = .7 * math.sin(tau * 43) * w
+    root = -.51 - slide(tau) + .13 * sq * (tau > 0) + .10 * st * (tau < 0) * math.sin(math.pi * ease((t - .5) / .6)) + .10 * pr_
+    P.place(hero, (root, -.02 + .015 * sh, 0), 90 - 14 * st * (1 - ease(tau / .06)))
+    d = P.base_pose(); P.open_hand(d, "L"); P.fist(d, "R", st) if st > .02 else None
+    step = math.sin(math.pi * max(0, min(1, (tau - 1.25) / .35)))                   # re-plants the back foot under the pressure
+    d["upperleg01__L"] = (-7 + 5 * sh - 20 * st - 26 * sq - 16 * pr_, 0, -6 - 3 * st); d["lowerleg01__L"] = (4 - 5 * sh + 20 * st + 34 * sq + 14 * pr_, 0, 0); d["foot__L"] = (3 - 6 * sq, 0, 0)
+    d["upperleg01__R"] = (6 - 5 * sh + 13 * st + 5 * sq - 26 * step + 6 * pr_, 0, 7 + 4 * st); d["lowerleg01__R"] = (4 + 6 * sh + 16 * st + 14 * sq + 44 * step, 0, 0); d["foot__R"] = (-6 - 14 * st - 8 * sq, 0, 0)
+    d["spine05"] = (2 * st + 7 * sq + 1.0 * br + trm + 5 * pr_, 1.5 * sh, 0)
+    d["spine03"] = (1.2 * br - 13 * rb - 6 * math.exp(-max(0, tau) * 5) * (tau > 0) + 5 * sq * (tau > .3) + trm, 2 * sh, 8 * st - 20 * ease((t - .88) / .28) + 7 * rb)
+    d["spine02"] = (0, 0, 5 * st - 11 * ease((t - .88) / .28)); d["spine01"] = (1.0 * br, 0, 3 * st - 6 * ease((t - .88) / .28))
+    d["neck01"] = (4 - 14 * rb - 3 * sq + 3 * sh, 3 * sh, 0); d["head"] = (-8 * rb, 0, 0)
+    cl = ease((tau - 2.78) / .14)                                                # fingers close over the fist
+    for i in (2, 3, 4, 5):
+        for q, v in ((1, 34), (2, 44), (3, 26)):
+            n = "finger%d-%d__L" % (i, q); a, b_, c_ = d[n]; sp = 6 * math.exp(-max(0, tau) * 9) * (tau > 0); d[n] = (a + v * cl - sp, b_, c_)
+    P.pose_rig(hero, d, {}); S.ground(hero)
     for sd in "LR":
         hero.pose.bones["upperarm01." + sd].scale = (1.22, 1, 1.22)
     bpy.context.view_layer.update()
-    s, f = P.side_r(90), P.fwd(90); sL, sR = P.bone_w(hero, "upperarm01.L"), P.bone_w(hero, "upperarm01.R")
-    k = ease((t - .86) / .26); tg = {}
-    if k > 0:
-        rest = P.bone_w(hero, "lowerarm02.L", True); j = .010 * math.sin(tau * 75) * math.exp(-max(0, tau) * 3) * (tau > 0)
-        tg["L"] = (rest.lerp(HIT + Vector((-.035 + j, 0, -.10)), k) + Vector((.10, -.05, 0)) * math.sin(math.pi * k), sL - s * .5 - up * .6, min(1, k * 4))
-    if tau > 0:                                          # the free hand swings back and settles
-        q = math.exp(-tau * 1.6); tg["R"] = (sR - f * (.06 + .20 * q) + s * (.10 + .08 * q) - up * (.50 - .06 * q) + f * .02 * math.sin(tau * 11) * q, sR - f * .8 + s * .3 - up * .2, ease(tau / .12))
+    s, f = P.side_r(90), P.fwd(90); sL, sR = P.bone_w(hero, "upperarm01.L"), P.bone_w(hero, "upperarm01.R"); tg = {}
+    # catching hand: hangs, drops back a little, then sweeps up from below into the line of the punch
+    rest = P.bone_w(hero, "lowerarm02.L", True); k = ease((t - .80) / .32); a0 = ease((t - .52) / .26)
+    low = sL + f * (.10 - .16 * a0) - up * (.47 - .05 * a0) - s * .10
+    if a0 > 0:
+        c = rest.lerp(low, a0).lerp(contact(tau) + Vector((-.035, 0, -.10)), k) + Vector((.05, -.13, -.03)) * math.sin(math.pi * k)
+        tg["L"] = (c, sL - s * (.5 - .2 * k) - up * .7 - f * .1, a0)
+    # free hand: guard by the hip, flung back by the blow, then a calm fist
+    guard = sR + f * .24 - up * (.27 + .012 * br) - s * .02
+    back = sR - f * (.36 + .05 * math.sin(tau * 13) * w) + s * .20 - up * (.10 + .05 * math.sin(tau * 9) * w); hold = sR - f * .13 + s * .12 - up * (.44 - .01 * br)
+    q = guard.lerp(back, ease((tau + .02) / .10)).lerp(hold, ease((tau - .75) / .8))
+    wv_ = sR + f * (.10 + .10 * math.sin(t * 5.2)) - up * .47 + s * .08
+    tg["R"] = (wv_.lerp(q, st), sR - f * .7 + s * .35 - up * .3, 1)
     F.hand_ik(hero, tg)
-    if k > .5:
-        S.aim_hand(hero, "L", (-.16, -.05, 1), (.6, .8, 0)); hero.pose.bones["wrist.L"].scale = (1.3,) * 3
-    S.turn(hero, "head", Matrix.Rotation(R(-50 - 14 * ease((tau - 3.0) / .5)), 3, "Z"))
-    S.turn(hero, "head", Matrix.Rotation(R(5 * ease((tau - 3.0) / .5) + 1.5 * br), 3, "Y"))
+    if k > .35:
+        S.aim_hand(hero, "L", (-.16 - .25 * pr_, -.05, 1), (.6, .8, 0))
+    z = 1 + .22 * ease((k - .3) / .5); hero.pose.bones["wrist.L"].scale = (z,) * 3
+    S.turn(hero, "head", Matrix.Rotation(R(-50 + 14 * st * (tau < 0) + 7 * rb - 12 * ease((tau - 2.6) / .4)), 3, "Z"))
+    S.turn(hero, "head", Matrix.Rotation(R(3.5 * sh + 8 * pr_ + 1.2 * br - 9 * rb), 3, "Y"))
+    # keep the head level whatever the back does: only a small, chosen tilt is left
+    z_ = (bpy.data.objects["kai_head"].matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized(); tl = R(2.5 * sh - 16 * rb + 5 * sq * (tau > 0) - 5 * pr_)
+    S.turn(hero, "head", z_.rotation_difference(Vector((math.sin(tl), 0, math.cos(tl)))).to_matrix())
+    ribbon(tau)
+
+
+RIB = {}
+
+
+def ribbon(tau):
+    """two long tails of the headband: they hang, sway with every move and stream out in the wave"""
+    bpy.context.view_layer.update()
+    hd = bpy.data.objects["kai_head"]; m = hd.matrix_world; b0 = m @ Vector((0, .98, .36)); out = (m.to_3x3() @ Vector((0, 1, 0))).normalized()
+    t = tau + TI; w = wind(tau) if tau > 0 else .10 + .10 * math.sin(t * 3) + .25 * ease((t - .8) / .3)
+    vs, fs = [], []
+    for g_, (ph, ln, sd) in enumerate(((0, .64, .035), (1.7, .52, -.035))):
+        p = b0 + Vector((0, sd * .4, 0)); n = 14; b = len(vs)
+        for i in range(n + 1):
+            u = i / n; h = min(1, .15 + 1.5 * w)
+            fl = math.sin(t * (9 + 13 * h) - u * 7 + ph) * u * (.10 + .55 * h); fy = math.cos(t * (7 + 10 * h) - u * 5 + ph) * u * (.15 + .3 * h)
+            dr = (out * (.55 * (1 - u)) + Vector((-1.5 * h, 0, -.95 * (1 - .85 * h)))).normalized() + Vector((0, fy, fl)); dr.normalize()
+            wd = up * .023 * (1 - .3 * u) if h > .3 else (up * .3 + Vector((.6, -.6, 0))).normalized() * .023 * (1 - .3 * u)
+            if i == n:
+                vs += [p + wd * .1, p - wd * .1]
+            else:
+                vs += [p + wd, p - wd]
+            p = p + dr * ln / n
+        fs += [(b + 2 * i, b + 2 * i + 1, b + 2 * i + 3, b + 2 * i + 2) for i in range(n)]
+    if "o" not in RIB:
+        o = mesh("ribbon", vs, fs, bpy.data.materials["he_band"]); o.pass_index = 5; RIB["o"] = o
+        q = o.modifiers.new("t", "SOLIDIFY"); q.thickness = .010; q.offset = 0
+        for p_ in o.data.polygons:
+            p_.use_smooth = True
+    RIB["o"].data.vertices.foreach_set("co", [c for v in vs for c in v]); RIB["o"].data.update()
 
 
 def crowd_at(tau):
@@ -369,6 +473,8 @@ def crowd_at(tau):
 
 
 # ------------------------------------------------------------ build
+import hero3 as H3
+FACE = {"n": next(n for n in bpy.data.materials["he_face"].node_tree.nodes if n.type == "TEX_IMAGE")}
 S.pose_people()
 town(); long_cracks(); damage(); light_cam()
 sc.render.use_persistent_data = True; sc.eevee.taa_render_samples = 8
@@ -394,6 +500,10 @@ BILL = []
 for i in range(40):
     o = bpy.data.objects.new("bill", rr.choice(base_d).data.copy()); o.data.materials.clear(); o.data.materials.append(tan); COL.objects.link(o); o.pass_index = 0
     BILL.append((o, Vector((-17 + 30 * i / 40 + rr.uniform(-.5, .5), rr.uniform(8.2, 13), rr.uniform(-.2, .9))), rr.uniform(2.4, 4.6), rr.uniform(-1, 1)))
+JET = []
+for i in range(30):
+    o = bpy.data.objects.new("jet", rr.choice(base_d).data); COL.objects.link(o); o.pass_index = 2
+    JET.append((o, rr.uniform(.5, 1), rr.uniform(-.35, 1.7), abs(rr.gauss(0, .45)), rr.uniform(.45, 1.15), rr.uniform(-1, 1), rr.uniform(0, .10)))
 REST = {o.name: (o.location.copy(), o.rotation_euler.copy(), [rr.uniform(-1, 1) for _ in range(4)]) for o in rocks + dust}
 STREAK = [(Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e))), rr.uniform(0, 5), rr.uniform(.8, 2.8), rr.uniform(.012, .035))
           for a, e in ((rr.uniform(0, 6.28), abs(rr.gauss(0, .38))) for _ in range(170))]
@@ -417,7 +527,8 @@ def debris(tau):
     for o in rocks:
         p, e, rv = REST[o.name]; o.hide_render = not on
         if p.z <= .3:
-            o.location = p + up * (-.16 * (1 - g)); o.rotation_euler = (e[0], e[1] * g, e[2]); continue
+            o.location = p + up * (-.16 * (1 - g)); o.rotation_euler = (e[0], e[1] * g, e[2])
+            o.hide_render |= -1.75 < p.x - C0.x < -.45 and p.y < .45; continue      # his path back stays clear
         u = st / .85; z = p.z * u * (1 + .55 * (1 - u)) - (max(0, u - 1) ** 2) * 2.5
         o.location = (C0.x + (p.x - C0.x) * u, C0.y + (p.y - C0.y) * u, max(.05, z)); o.rotation_euler = tuple(e[i] + rv[i] * 6 * min(st, 1.5) for i in range(3))
         c = prj(o.location)
@@ -432,6 +543,10 @@ def debris(tau):
         o.location = (C0.x + math.cos(a) * r * 1.15, math.sin(a) * r, .1); k = s_ * (.4 + 1.9 * (1 - math.exp(-tp * 2.2))) * max(0, 1 - max(0, tp - 1.5) / 1.6)
         o.scale = (k, k, k * 1.15); o.rotation_euler = (0, 0, a + q * tp * 1.5); c = prj(o.location)
         o.hide_render = tau < .06 or k < .1 or o.location.y < .6 or c[2] < 2
+    for o, v, y, z, s_, q, dl in JET:
+        u = max(0, tau - .03 - dl); g_ = 1 - math.exp(-u * 5.5); k = s_ * (.25 + 1.25 * g_) * max(0, 1 - max(0, u - .35) / .75)
+        o.location = (-1.0 - slide(tau) - 5.2 * v * g_, y * (.35 + 1.5 * g_), .10 + z * (.3 + 1.6 * g_)); o.scale = (k * 1.35, k, k); o.rotation_euler = (0, q * u * 2, q * 3)
+        c = prj(o.location); o.hide_render = tau < 0 or u <= 0 or k < .22 or c[2] < 3.0 or SHOT in ("champ", "end")
     for o, p, s_, q in BILL:
         ta = math.hypot(p.x - C0.x, p.y) / VS + .22; u = max(0, tp - ta); k = s_ * (1 - math.exp(-u * 1.5))
         o.location = p + Vector(((p.x - C0.x) * .05 * u, 1.6 * u, .35 * u)); o.scale = (k,) * 3; o.rotation_euler = (0, 0, q * 3 + q * .4 * u); o.hide_render = u <= .02 or tau < 0
@@ -454,7 +569,7 @@ def camera(shot, tau):
     if shot == "run":
         p = ease((tau + TI) / TI); aim(Vector((.60, -6.5, 1.35)).lerp(Vector((-.05, -5.0, 1.18)), p), Vector((.95, 0, 1.17)).lerp(Vector((.50, 0, 1.18)), p), -1 - p, 34.5)
     elif shot == "hit":
-        aim((-.35 + .05 * tau, -4.0 + .4 * tau, 1.12), (.28, 0, 1.15), -4 - tau, 34.5)
+        aim((-.35 - .5 * slide(tau), -4.35 + .5 * tau, 1.10), (.22 - .8 * slide(tau), 0, 1.12), -4 - tau, 34.5)
     elif shot == "blast":
         u = ease((tau - .1) / 2.2); b = math.exp(-abs(tau - .62) * 6)
         aim((1.0 + .5 * u, -8.0 - 1.3 * u, 1.15 + .25 * u), (.2, 3, 3.3 + .4 * u), 2 - 3 * u + .8 * b, 25)
@@ -462,19 +577,51 @@ def camera(shot, tau):
         h = P.bone_w(champ, "head"); u = (tau - 1.7) / .87
         aim(h + Vector((-1.15 + .20 * u, -1.12 + .18 * u, -.12)), h + Vector((.03, 0, .12)), 6 - 3 * u, 38)
     else:
-        u = ease((tau - 2.7) / 1.4); aim((-.45 + .30 * u, -4.5 + .5 * u, .74 + .12 * u), (.12, 0, 1.28), 3 - 2 * u, 31)
+        u = ease((tau - 2.6) / 1.8); aim((-.75 + .25 * u, -4.7 + .75 * u, .80 + .12 * u), (-.28, 0, 1.22 - .14 * u), 3 - 2 * u, 31)
 
 
 hero_at(.01); champ_at(.01); camera("hit", 0); bpy.context.view_layer.update()
 folds(champ, CL(champ), CH_FOLDS, fm); folds(hero, CL(hero), HE_FOLDS, fm)
 N_ = list(range(len(FR)))
+def tuck(rig):
+    """skin that lies under the shirt is not drawn at all, so it can never poke through"""
+    from mathutils.bvhtree import BVHTree
+    top = [o for o in rig.children if o.type == "MESH" and any(q in o.name.lower() for q in ("shirt", "tee", "top"))]
+    body = max((o for o in rig.children if o.type == "MESH" and o not in top), key=lambda o: len(o.data.vertices))
+    print("TUCK", [o.name for o in rig.children if o.type == "MESH"], body.name, [o.name for o in top], flush=True)
+    if not top:
+        return
+    import bmesh
+    sh = top[0]; bm = bmesh.new(); bm.from_mesh(sh.data); bv = BVHTree.FromBMesh(bm)
+    rim = [sh.matrix_world @ v.co for v in bm.verts if v.is_boundary]; from mathutils.kdtree import KDTree
+    kd = KDTree(len(rim)); [kd.insert(p, i) for i, p in enumerate(rim)]; kd.balance()
+    g = body.vertex_groups.new(name="under"); inv = sh.matrix_world.inverted(); ids = []
+    for v in body.data.vertices:
+        w = body.matrix_world @ v.co; h = bv.find_nearest(inv @ w, .05)
+        if h[0] is not None and (not rim or kd.find(w)[2] > .035):
+            ids.append(v.index)
+    g.add(ids, 1, "REPLACE"); m = body.modifiers.new("under", "MASK"); m.vertex_group = "under"; m.invert_vertex_group = True
+    while body.modifiers[0] != m:
+        body.modifiers.move(len(body.modifiers) - 1 if body.modifiers[-1] == m else list(body.modifiers).index(m), 0)
+    print("HIDDEN", len(ids), len(body.data.vertices), len(rim), flush=True); bm.free()
+
+
+tuck(hero)
+if os.environ.get("DRY"):                       # poses only: how far does every joint travel between neighbouring drawings
+    pv = None
+    for n in range(int(os.environ["DRY"].split(":")[0]), int(os.environ["DRY"].split(":")[1])):
+        SHOT, tau = FR[n]; hero_at(tau); champ_at(tau); bpy.context.view_layer.update()
+        q = {("H" if k is hero else "C") + b: P.bone_w(k, b, True).copy() for k in (hero, champ) for b in ("head", "lowerarm02.L", "lowerarm02.R", "upperarm02.L", "lowerleg02.L", "lowerleg02.R", "spine05", "upperleg02.L")}
+        gap = (P.bone_w(champ, "lowerarm02.R", True) - P.bone_w(hero, "lowerarm02.L", True)).length
+        print("POSE", n, SHOT, "%.4f" % tau, "%.3f" % gap, *("%s=%.4f,%.4f,%.4f" % ((k,) + tuple(v)) for k, v in q.items()), flush=True)
+    sys.exit()
 todo = N_ if WHICH == "all" else N_[int(WHICH.split("/")[0])::int(WHICH.split("/")[1])] if "/" in WHICH else [int(v) for v in WHICH.split(",")]
 print("PIECES", T.n, len(T.v), flush=True)
 for n in todo:
     pre = os.path.join(OD, "d%03d" % n)
     if os.path.exists(pre + "_buf.npz"):
         continue
-    t0 = time.time(); shot, tau = FR[n]
+    t0 = time.time(); shot, tau = FR[n]; SHOT = shot
     hero_at(tau); champ_at(tau); crowd_at(tau); camera(shot, tau); bpy.context.view_layer.update(); debris(tau); bpy.context.view_layer.update()
     folds(champ, CL(champ), CH_FOLDS, fm); folds(hero, CL(hero), HE_FOLDS, fm)
     front = r_ = VS * max(0, tau); L = []
@@ -486,7 +633,13 @@ for n in todo:
         if p[2] > .5 and q[2] > .5:
             L.append([p[0], p[1], q[0], q[1], wd / p[2], 1 if dv.y > -.05 else 0])
     ring = [[prj(C0 + Vector((math.cos(a) * q, math.sin(a) * q, .12))) for a in [2 * math.pi * i / 72 for i in range(73)]] for q in (front, front * .8) if .5 < q < 22]
-    json.dump({"n": n, "t": tau + TI, "tau": tau, "shot": shot, "hit": prj(HIT)[:2], "fist": prj(P.bone_w(champ, "finger3-1.R"))[:2], "chead": prj(P.bone_w(champ, "head", True))[:2],
+    air = []; cc = contact(tau)
+    for i, (dl, vx, rs) in enumerate(((0, -.2, 1.0), (.035, -1.5, .8), (.07, 1.1, .62), (.11, -2.9, .62))):
+        u = tau - dl
+        if 0 <= u < .62:
+            g_ = 1 - math.exp(-u * 7); rad = (.12 + 2.3 * g_) * rs; x = cc.x + vx * g_
+            air.append([[prj(Vector((x + .10 * math.sin(2 * a + i), math.sin(a) * rad, cc.z + math.cos(a) * rad))) + [1 if math.sin(a) < 0 else 0] for a in [2 * math.pi * q / 60 for q in range(61)]], u])
+    json.dump({"n": n, "air": air, "fps": FPS, "c": prj(cc)[:2], "hx": prj(P.bone_w(hero, "head"))[0], "t": tau + TI, "tau": tau, "shot": shot, "hit": prj(cc)[:2], "fist": prj(P.bone_w(champ, "finger3-1.R"))[:2], "chead": prj(P.bone_w(champ, "head", True))[:2],
                "streaks": L, "ring": ring, "size": abs(prj(HIT + up * .5)[1] - prj(HIT)[1])}, open(pre + "_meta.json", "w"))
     print("GAP", n, round((P.bone_w(champ, "lowerarm02.R", True) - P.bone_w(hero, "lowerarm02.L", True)).length, 3))
     t1 = time.time(); K.render(pre, 2)

@@ -1,5 +1,5 @@
 """Paint ink, impact and motion strokes on every drawing of blast, then add camera shake.
-usage: python3 blast_post.py draw <indir> <outdir> [k/n | a,b]   |   python3 blast_post.py film <outdir> <framedir>"""
+usage: python3 blast_post.py draw <indir> <outdir> [k/n | a,b]   |   python3 blast_post.py film <outdir> <framedir> <metadir>"""
 import sys, os, json, math, random, glob
 import numpy as np
 from PIL import Image, ImageDraw
@@ -58,7 +58,7 @@ def draw(pre, out):
     global G, SK
     if G is None:
         G, SK = grain(), noise(260, 3)
-    m = json.load(open(pre + "_meta.json")); n = int(os.path.basename(pre)[1:]); rnd = random.Random(n // 3 * 7 + 1)
+    m = json.load(open(pre + "_meta.json")); n = int(os.path.basename(pre)[1:]); rnd = random.Random(n // 4 * 7 + 1)
     tau, shot = m["tau"], m["shot"]; dn = int(tau * 15 + 1e-4)
     c = (m["hit"][0] * W, m["hit"][1] * H)
     img = np.asarray(Image.open(pre + "_rgb.png").convert("RGB").resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
@@ -86,16 +86,13 @@ def draw(pre, out):
                 L.d.polygon([(x, y), (x + ln, y - h), (x + ln, y + h)], fill=(255, 248, 230, int(210 * k)))
             img, _ = L.over(img, 1 - .9 * people)
         if tau >= -.001:
-            fade = max(0, 1 - max(0, tau - .75) / .35)
+            fade = math.exp(-tau * 7)
             glow = np.exp(-(np.hypot(xx - c[0], yy - c[1]) / W / .16) ** 2)[..., None] * fade
             img = 1 - (1 - np.clip(img, 0, 1)) * (1 - glow * hx("#fff0c0") * .75 * (1 - people * .8))
-            k = (.55, 1.32, 1.18, 1.06)[dn] if dn < 4 else 1.0 + .02 * math.sin(dn * 2)
-            k *= fade ** .7
-            if k > .08:
-                L = Lay()
-                star(L, c, .095 * k, .215 * k, 17, (255, 190, 70, 255), INK, 6, rnd)
-                star(L, c, .068 * k, .150 * k, 15, (255, 226, 138, 255), (240, 130, 50, 255), 5, rnd)
-                img, cover = L.over(img, 1 - front)
+            core = math.exp(-tau * 17)                                  # white-hot point, gone in a blink
+            if core > .02:
+                d_ = np.hypot(xx - c[0], (yy - c[1]) * 1.15) / W
+                img = 1 - (1 - np.clip(img, 0, 1)) * (1 - np.clip((np.exp(-(d_ / .035) ** 2) * 1.3 + np.exp(-(d_ / .15) ** 2) * .55) * core, 0, 1)[..., None] * hx("#fff6dc"))
     lw = .62 if shot == "blast" else .8 if shot == "end" else 1.0       # finer ink when the figures are small
     ik = K.ink(buf, thick=lw * 15 * buf["i"].shape[1] / 3840 * 1.1, inner=lw * 6.0 * buf["i"].shape[1] / 3840 * 1.1, bg=(.5 + .5 * lw) * 4.0 * buf["i"].shape[1] / 3840 * 1.1, crease=.25)
     ik = np.asarray(Image.fromarray((ik * 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)).astype(np.float32)[..., None] / 255
@@ -115,18 +112,32 @@ def draw(pre, out):
                 p = lambda an, r: (c[0] * 2 + math.cos(an) * r * W * 2, c[1] * 2 + math.sin(an) * r * W * 2)
                 L.d.polygon([p(a, r0), p(a - w, 1.3), p(a + w, 1.3)], fill=(255, 250, 236, int(200 * max(.0, 1 - tau / 1.1))))
             img, _ = L.over(img, 1 - .85 * people)
-            if 1 <= dn <= 11:
-                L = Lay(); k = .8 + .06 * dn
-                for j in range(13):
-                    a = -math.pi / 2 + rnd.uniform(-1.5, 1.5) + (math.pi if j % 3 == 0 else 0)
-                    if math.cos(a) > -.3:
-                        r0 = rnd.uniform(.035, .045) * k; wedge(L, c, a, r0, r0 + rnd.uniform(.02, .055), .085, (255, 255, 250, 255), INK)
-                img, _ = L.over(img)
-            if dn <= 7:               # shock ring racing outward
-                r = (.05 + .13 * dn) * W * 2; L = Lay()
-                for wd, col in ((26 - 2 * dn, INK), (14 - dn, (255, 253, 244, 255))):
-                    L.d.ellipse([c[0] * 2 - r, c[1] * 2 - r * .62, c[0] * 2 + r, c[1] * 2 + r * .62], outline=col, width=max(3, wd) * 2)
-                img, _ = L.over(img, (1 - .9 * front) * max(.25, 1 - dn / 9))
+    if tau >= -.001 and m["air"]:         # rings of squeezed air around the punch, half behind and half in front of the men
+        for front_half in (0, 1):
+            L = Lay()
+            for pts, u in m["air"]:
+                if not front_half and min(q_[2] for q_ in pts) > .5:            # the squeezed air itself is a little milky
+                    L.d.polygon([(q_[0] * W * 2, q_[1] * H * 2) for q_ in pts], fill=(255, 252, 240, int(70 * math.exp(-u * 9))))
+                al = max(0, 1 - u / .62) ** 1.3; Wd = (5 + 34 * math.exp(-u * 7)) * 2
+                for i in range(60):
+                    (x0, y0, z0, f0), (x1, y1, z1, f1) = pts[i], pts[i + 1]
+                    if (f0 or f1) != front_half or min(z0, z1) < .5 or max(abs(x0), abs(x1)) > 3:
+                        continue
+                    wd = max(1, int(Wd * (.35 + .65 * abs(math.sin(i / 60 * 2 * math.pi + u * 5))) * (.7 + .5 * front_half)))
+                    a, b = (x0 * W * 2, y0 * H * 2), (x1 * W * 2, y1 * H * 2)
+                    L.d.line([a, b], fill=(255, 254, 248, int(225 * al)), width=wd); L.d.ellipse([a[0] - wd / 2, a[1] - wd / 2, a[0] + wd / 2, a[1] + wd / 2], fill=(255, 254, 248, int(225 * al)))
+            img, _ = L.over(img, None if front_half else 1 - .95 * people)
+    if shot == "hit" and 0 <= tau < .75:                                 # chips thrown off the contact
+        L = Lay(); rs = random.Random(77)
+        for _ in range(95):
+            a = rs.uniform(0, 2 * math.pi); v = rs.uniform(.25, 1.5); life = rs.uniform(.18, .7); dr = rs.uniform(4, 8); q = rs.uniform(1.5, 5)
+            if tau > life:
+                continue
+            pos = lambda u: (c[0] * 2 + math.cos(a) * v * (1 - math.exp(-dr * u)) / dr * W * 5.2, c[1] * 2 + (math.sin(a) * v * .8 * (1 - math.exp(-dr * u)) / dr + .28 * u * u) * W * 5.2)
+            A_, B_ = pos(max(0, tau - .035)), pos(tau); dx, dy = B_[0] - A_[0], B_[1] - A_[1]; l = math.hypot(dx, dy) + 1e-3; q *= 2 * (1 - .6 * tau / life); nx, ny = -dy / l * q, dx / l * q
+            M_ = (A_[0] + dx * .7, A_[1] + dy * .7)
+            L.d.polygon([A_, (M_[0] + nx, M_[1] + ny), B_, (M_[0] - nx, M_[1] - ny)], fill=(255, 250, 232, 255), **({"outline": INK, "width": 4} if q > 5 and l > 60 else {}))
+        img, _ = L.over(img)
     if shot in ("blast", "champ") or (shot == "hit" and tau > .15):      # the pressure wave, drawn
         for back in (1, 0):
             L = Lay()
@@ -163,11 +174,29 @@ def draw(pre, out):
     bl = np.stack([gf(np.clip(img[..., q] - .78, 0, 1), 16) for q in range(3)], 2)
     img = np.clip(img + bl * .55, 0, 1)
     img *= 1 - .22 * np.clip((np.hypot((xx - W / 2) / W, (yy - H / 2) / H) - .42) * 3, 0, 1)[..., None]
-    if shot == "hit" and n in (36, 37):    # impact drawing: two-colour negative
-        lum = img.mean(2, keepdims=True); hot = np.clip((lum - .42) * 9, 0, 1)
-        img = hx("#1c1026") * hot + hx("#ffd23c") * (1 - hot)
-        img = np.where(people > .5, hx("#fffdf2") * np.clip((lum - .25) * 6, 0, 1) + hx("#d8232c") * (1 - np.clip((lum - .25) * 6, 0, 1)), img)
-        img = img * (1 - ik) + hx("#1c1026") * ik
+    fr = round(tau * m["fps"])
+    if shot in ("hit", "blast") and 5 <= fr and tau < .55:              # the air itself bends where the front passes
+        d_ = np.hypot(xx - c[0], yy - c[1]) + 1e-3; Rr = (.05 + 1.5 * tau) * W * (1 if shot == "hit" else .6); wd = .035 * W * (1 + 2 * tau)
+        q = np.exp(-((d_ - Rr) / wd) ** 2) * 26 * math.exp(-tau * 3.5)
+        from scipy.ndimage import map_coordinates as mc
+        Y, X = yy - (yy - c[1]) / d_ * q, xx - (xx - c[0]) / d_ * q
+        img = np.stack([mc(img[..., k_], [Y, X], order=1, mode="nearest") for k_ in range(3)], 2) + (np.exp(-((d_ - Rr) / (wd * .5)) ** 2) * .10 * math.exp(-tau * 4))[..., None]
+    if shot == "hit" and fr < 5:              # impact drawings: silhouettes and ink splinters, then the same reversed
+        pm = soft(wt0 == 5, .7); rk = soft(wt0 == 2, .7)
+        L = Lay(); rs = random.Random(5 + fr // 3)
+        for k_ in range(120):
+            a = rs.gauss(0, .42) + (math.pi if k_ % 2 else 0) if k_ % 5 else rs.uniform(0, 2 * math.pi)
+            r0 = rs.uniform(.0, .07); r1 = r0 + rs.uniform(.08, .55) * (1.2 if k_ % 5 else .55); wedge(L, c, a, r0, r1, rs.uniform(.012, .06), (0, 0, 0, 255))
+        _, sp = L.over(img); sp = sp * (1 - pm)
+        lum = img.mean(2, keepdims=True); bgl = np.clip((.36 - lum) * 14, 0, 1) * .16
+        left = (xx < c[0] - .004 * W)[..., None]                                      # the hero stays light, the attacker is a black shape
+        paper, dark = hx("#f3e6cb"), hx("#1b1838")
+        base = paper * (1 - bgl) + dark * bgl
+        base = base * (1 - np.maximum(sp, rk * .92)) + dark * np.maximum(sp, rk * .92)
+        fig = np.where(left, hx("#fffdf6"), dark); base = base * (1 - pm) + fig * pm
+        ln = np.where((pm > .5) & ~left, 0, ik) * pm; base = base * (1 - ln) + dark * ln
+        edge = np.where(~left, ik * pm, 0); base = base * (1 - edge * .8) + paper * edge * .8
+        img = base if fr < 3 else (1 - base) * .92 + hx("#3a1420") * .10
     Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8)).save(out)
 
 
@@ -175,16 +204,17 @@ def film(src, dst):
     """camera shake, punch-in and flash on every frame"""
     os.makedirs(dst, exist_ok=True); D = sorted(glob.glob(src + "/d*.png")); rng = random.Random(8)
     for fr in range(len(D)):
-        im = Image.open(D[fr]).convert("RGB"); s = 1.0; dx = dy = 0; fl = 0; sg = 1 if fr % 2 else -1; A = 0
-        if 36 <= fr < 58:
-            tau = (fr - 36) / 30; A = 46 * math.exp(-tau * 4); s = 1.03 + .07 * math.exp(-tau * 6); fl = {38: .85, 39: .35}.get(fr, 0)
-        elif 58 <= fr < 124:                      # the blow keeps rolling: second peak when the houses go
-            tau = .1 + (fr - 58) / 30; A = 15 + 40 * math.exp(-abs(tau - .72) * 4.5) - 12 * min(1, max(0, tau - 1.2)); s = 1.055
-        elif 124 <= fr < 150:
-            A = 9; s = 1.02
-        elif fr >= 150:
-            A = 7 * math.exp(-(fr - 150) / 12); s = 1.015
-        dx, dy = A * sg * rng.uniform(.5, 1), A * -sg * rng.uniform(.3, .8)
+        m = json.load(open(os.path.join(sys.argv[4], "d%03d_meta.json" % fr))); tau, shot = m["tau"], m["shot"]
+        im = Image.open(D[fr]).convert("RGB"); s = 1.0; fl = 0; A = 0; ph = fr / m["fps"] * 2 * math.pi
+        if shot == "hit":
+            A = 44 * math.exp(-tau * 4); s = 1.03 + .07 * math.exp(-tau * 6); fl = {5: .55, 6: .25, 7: .1}.get(round(tau * m["fps"]), 0)
+        elif shot == "blast":                      # second peak when the houses go
+            A = 13 + 34 * math.exp(-abs(tau - .72) * 4.5) - 11 * min(1, max(0, tau - 1.2)); s = 1.055
+        elif shot == "champ":
+            A = 7; s = 1.02
+        elif shot == "end":
+            A = 5 * math.exp(-(tau - 2.6) * 3) + 15 * math.exp(-max(0, tau - 3.42) * 7) * (tau > 3.42); s = 1.02
+        dx = A * (.7 * math.sin(ph * 13.3) + .5 * math.sin(ph * 21.7 + 1)); dy = A * .75 * (.7 * math.sin(ph * 15.1 + 2) + .5 * math.sin(ph * 24.9))
         if s != 1 or dx or dy:
             w, h = W / s, H / s; x = min(max(0, (W - w) / 2 + dx), W - w); y = min(max(0, (H - h) / 2 + dy), H - h)
             im = im.resize((W, H), Image.BICUBIC, box=(x, y, x + w, y + h))

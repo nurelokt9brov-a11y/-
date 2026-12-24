@@ -124,7 +124,8 @@ def sky_flat(w, color):
 
 def _buf_mat():
     """override material writing raw data as colour in one go:
-    R = part id, G = line weight * 1000 + depth, B = camera-space normal x, y packed into one float"""
+    the render target is half float (11 significant bits), so each channel carries only what fits exactly:
+    R = (1 + part id) * 2^weight class, G = depth, B = camera-space normal x, y as two 5-bit steps"""
     m = bpy.data.materials.new("buf")
     m.use_nodes = True
     nt = m.node_tree
@@ -145,14 +146,16 @@ def _buf_mat():
     L.new(cc.outputs[0], em.inputs[0]); L.new(em.outputs[0], o.inputs[0])
     oi, cd, at = N.new("ShaderNodeObjectInfo"), N.new("ShaderNodeCameraData"), N.new("ShaderNodeAttribute")
     at.attribute_name = "oid"                                             # merged meshes carry one id per part
-    L.new(math_("ADD", oi.outputs["Random"], at.outputs["Fac"]), cc.inputs[0])
-    L.new(math_("MULTIPLY_ADD", oi.outputs["Object Index"], 1000.0, cd.outputs["View Z Depth"]), cc.inputs[1])
+    pid = math_("FRACT", math_("ADD", oi.outputs["Random"], at.outputs["Fac"]))
+    cls = math_("ADD", math_("GREATER_THAN", oi.outputs["Object Index"], 1.5), math_("MULTIPLY_ADD", math_("GREATER_THAN", oi.outputs["Object Index"], 4.5), 2.0, 1.0))
+    L.new(math_("MULTIPLY", math_("ADD", math_("MULTIPLY", pid, 0.998), 1.0), cls), cc.inputs[0])       # x1 set, x2 debris, x4 people
+    L.new(cd.outputs["View Z Depth"], cc.inputs[1])
     g, vt, sp = N.new("ShaderNodeNewGeometry"), N.new("ShaderNodeVectorTransform"), N.new("ShaderNodeSeparateXYZ")
     vt.vector_type = "NORMAL"; vt.convert_from = "WORLD"; vt.convert_to = "CAMERA"
     L.new(g.outputs["Normal"], vt.inputs[0]); L.new(vt.outputs[0], sp.inputs[0])
-    qx = math_("FLOOR", math_("MULTIPLY_ADD", sp.outputs[0], 500.0, 501.0))
-    qy = math_("MULTIPLY_ADD", sp.outputs[1], 0.49, 0.5)
-    L.new(math_("ADD", qx, qy), cc.inputs[2])
+    qx = math_("FLOOR", math_("MULTIPLY_ADD", sp.outputs[0], 15.499, 16.0))
+    qy = math_("FLOOR", math_("MULTIPLY_ADD", sp.outputs[1], 15.499, 16.0))
+    L.new(math_("MULTIPLY_ADD", qx, 32.0, qy), cc.inputs[2])
     return m
 
 
@@ -188,7 +191,7 @@ def render(prefix, ink_scale=2):
     w = sc.world
     sc.world = bpy.data.worlds.get("bufw") or bpy.data.worlds.new("bufw")
     sc.world.use_nodes = True
-    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0, 900, 501.5, 1)
+    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (1, 900, 528, 1)
     sc.eevee.taa_render_samples = 1
     fs = sc.render.filter_size
     sc.render.filter_size = 0.0
@@ -203,10 +206,12 @@ def render(prefix, ink_scale=2):
     bpy.ops.render.render(write_still=True)
     r = _load(prefix + "_i.exr")
     os.remove(prefix + "_i.exr")
-    wt = np.floor(r[..., 1] / 1000)
-    nx, ny = (np.floor(r[..., 2]) - 501) / 500, (r[..., 2] % 1 - .5) / .49
+    lv = np.clip(np.floor(np.log2(np.maximum(r[..., 0], 1))), 0, 2)
+    wt, pid = np.array([0, 2, 5], np.float32)[lv.astype(int)], r[..., 0] / 2 ** lv - 1
+    q = np.round(r[..., 2])
+    nx, ny = (np.floor(q / 32) - 15.5) / 15.5, (q % 32 - 15.5) / 15.5
     nz = np.sqrt(np.clip(1 - nx ** 2 - ny ** 2, 0, 1))
-    out = {"i": np.stack([r[..., 0], wt / 10, (r[..., 1] - wt * 1000) / 200], 2), "n": np.stack([nx, ny, nz], 2) * .5 + .5}
+    out = {"i": np.stack([pid, wt / 10, r[..., 1] / 200], 2), "n": np.stack([nx, ny, nz], 2) * .5 + .5}
     vl.material_override = None
     for o in hid:
         o.hide_render = False
@@ -250,5 +255,5 @@ def ink(buf, thick=9.0, inner=3.6, bg=2.6, crease=0.22):
     far = np.clip(1.25 - Z / 60, 0.35, 1)          # lines thin out with distance
     a = line((e_id | e_z | e_n) & ~ch, bg) * far
     b = line((e_id | e_z | e_n) & ch, inner)
-    c = line(e_ch, thick)
+    c = np.where(ch, line(e_ch, thick * .55), line(e_ch, thick))   # the heavy line grows outward: fingers stay readable
     return np.maximum(np.maximum(a, b), c)
