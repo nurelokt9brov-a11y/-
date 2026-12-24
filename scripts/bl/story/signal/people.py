@@ -175,7 +175,7 @@ if st in ("part", "slick", "short", "messy"):
             a = D(20 + q * 40); L.append(lock([surf(math.cos(a) * .3, math.sin(a) * .3, .95, 1.10), surf(math.cos(a) * .5, math.sin(a) * .5, .90, 1.22), surf(math.cos(a + .3) * .75, math.sin(a + .3) * .75, .72, 1.20)], .018, .010))
     fuse(pre + "hair", L)
 elif st == "bald":
-    vs = cap(20, 2, -30, 1.012, 1.045, .006, top=16)
+    vs = cap(20, 2, -30, 1.012, 1.045, .006, top=9)
 elif st == "curly":
     L = [cap(34, -14, -40, 1.03, 1.14)]
     for q in range(150):

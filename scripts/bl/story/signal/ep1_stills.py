@@ -6,7 +6,9 @@ from ep_cast import *
 tuck(hero, ("shirt",), .035); tuck(hero, ("pant",)); mia = bpy.data.objects["MIA"]; hero.scale = (.82,) * 3 if SET != "street" else (1,) * 3
 for r_ in (champ,):
     hide(r_)
-CZ = [bpy.data.objects["CZ%d" % i] for i in range(6)]
+CZ = [o for o in bpy.data.objects if o.type == "ARMATURE" and o.name[:2] in ("CZ", "CT")]
+if SET == "room":
+    [hide(o) for o in CZ]
 cam_new(); LAB = []
 
 

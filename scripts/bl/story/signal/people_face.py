@@ -13,7 +13,7 @@ def mul(c, k):
 
 
 def face(folder, sp, eyes="open", look=(0, 0), mouth="flat", brows="calm"):
-    p = os.path.join(folder, "pf%s_%s_%.1f_%.1f_%s_%s.png" % (sp["i"], eyes, look[0], look[1], mouth, brows))
+    p = os.path.join(folder, "pg%s_%s_%.1f_%.1f_%s_%s.png" % (sp["i"], eyes, look[0], look[1], mouth, brows))
     if os.path.exists(p):
         return p
     S = 1536; SK = hx(sp["skin"]); HR = hx(sp.get("brow", sp["hair"])); fem = sp["g"] < .5; AX = .66; old = sp.get("old", 0); INK_ = (44, 24, 34)
@@ -65,7 +65,7 @@ def face(folder, sp, eyes="open", look=(0, 0), mouth="flat", brows="calm"):
             stroke(d, bez((mx - .10 * U, my + .055 * U), (mx, my + .070 * U), (mx + .10 * U, my + .055 * U)), .003 * U, .003 * U, ln, .012 * U)
         stroke(d, bez((mx - w * U, my + c[0] * U), (mx, my + c[1] * U), (mx + w * U, my + c[2] * U)), .008 * U, .008 * U, dk, .015 * U)
     else:
-        w, h = {"laugh": (.25, .115), "a": (.14, .085), "o": (.075, .075), "e": (.16, .05)}[mouth]
+        w, h = {"laugh": (.31, .19), "a": (.14, .085), "o": (.075, .075), "e": (.16, .05)}[mouth]
         pts = bez((mx - w * U, my - .045 * U), (mx, my + .005 * U), (mx + w * U, my - .045 * U)) + bez((mx + w * U, my - .045 * U), (mx, my + 2 * h * U), (mx - w * U, my - .045 * U)) if mouth != "o" else [(mx + w * U * math.cos(a), my + .02 * U + h * U * math.sin(a)) for a in [i / 40 * 6.2832 for i in range(41)]]
         m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).polygon(pts, fill=255); t = Image.new("RGB", (S, S), (104, 26, 40)); td = ImageDraw.Draw(t); td.ellipse([mx - w * U * .6, my + h * U * .50, mx + w * U * .6, my + h * U * 2], fill=(206, 92, 98))
         if mouth != "o":
