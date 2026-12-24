@@ -454,7 +454,7 @@ HK = [(0, "s", -.80, 0, .30, 4, 8, GU, GL), (.30, "s", -.82, 0, .25, 2, 8, GU, G
       (1.64, "s", -.16, -.02, .45, 4, 0, GU, GL), (1.78, "s", -.22, -.02, .55, 2, 6, ("o", .55, -.25, .05), ("o", .62, .08, .16)), (2.05, "o", -.74, -.02, .80, 12, 8, GU, ("o", .60, .05, .08)),
       (2.18, "s", -.66, -.02, .60, 8, 10, GU, GL), (2.32, "i", -.36, -.06, .45, 6, -12, ("o", -.1, .3, -.4), ("o", .72, .05, .52)), (2.40, "s", -.26, -.06, .70, 12, -28, ("o", -.30, .30, -.40), ("o", .55, .10, .40)),
       (2.50, "i", -.04, -.02, .55, 14, 30, ("t", "ribs"), GL), (2.58, "s", -.02, -.02, .60, 12, 32, ("o", .1, .2, -.3), ("o", 0, .3, -.3)), (2.66, "i", .06, -.02, .50, 13, -30, GU, ("t", "gut")),
-      (2.74, "s", .08, -.02, .75, 10, -32, ("o", -.15, .30, -.55), GL), (2.82, "i", .22, -.02, .02, -4, 34, ("t", "jaw"), GL), (3.10, "o", .20, -.02, .30, 4, 20, ("o", .45, .1, .1), GL),
+      (2.74, "s", .08, -.02, .75, 10, -32, ("o", -.15, .30, -.55), GL), (2.82, "i", .22, -.02, .02, -4, 34, ("t", "jaw"), GL), (3.1199, "o", .20, -.02, .30, 4, 20, ("o", .45, .1, .1), GL),
       (3.12, "l", -.30, 0, .55, 8, -10, GU, GL), (3.55, "s", -.36, 0, 1.10, 20, -44, ("o", -.62, .30, -.30), ("o", .72, 0, .05)), (3.76, "s", -.38, 0, 1.20, 22, -48, ("o", -.66, .30, -.28), ("o", .74, 0, .08)),
       (3.80, "s", -.36, 0, 1.15, 22, -48, ("o", -.66, .30, -.28), ("o", .74, 0, .08)), (3.92, "i", .52, 0, .75, 20, 40, ("t", "chest"), ("o", -.35, .30, -.35)), (4.10, "o", .74, 0, .85, 24, 46, ("o", .97, -.10, .02), ("o", -.45, .30, -.35)),
       (4.55, "s", .74, 0, .80, 22, 44, ("o", .95, -.10, .0), ("o", -.42, .30, -.38)), (5.10, "s", .70, 0, .18, 2, 6, ("o", .12, .16, -.84), ("o", .02, .18, -.86)), (9, "s", .70, 0, .18, 2, 6, ("o", .12, .16, -.84), ("o", .02, .18, -.86))]
@@ -691,7 +691,7 @@ def puffs(tau):
         if o.hide_render:
             continue
         a, p, sz, sp, _ = e; g_ = 1 - math.exp(-a * 5); big = sz > 1; k = s_ * sz * (.3 + g_) * max(0, 1 - max(0, a - (.7 if big else .15)) / (1.6 if big else .45))
-        o.location = p + Vector((math.cos(an) * v_ * sp * g_, math.sin(an) * v_ * sp * g_ * .8, (.05 + (1.9 * v_ if big else .15) * g_))); o.scale = (k,) * 3; o.rotation_euler = (0, 0, q * 3 + q * a)
+        o.location = p + Vector((math.cos(an) * v_ * sp * g_, math.sin(an) * v_ * sp * g_ * .8, (.05 + (1.0 * v_ if big else .15) * g_))); o.scale = (k,) * 3; o.rotation_euler = (0, 0, q * 3 + q * a)
         o.hide_render = k < .05 or prj(o.location)[2] < 1.4
 
 
@@ -764,7 +764,7 @@ def camera(shot, tau):
         elif shot == "f3":
             u = ease((v - 3.12) / .64); aim((1.05 - .22 * u, -2.25 + .25 * u, 1.0 - .1 * u), (-.30, 0, 1.12 - .10 * u), 4 + 3 * u, 32)
         else:
-            u = ease((v - 3.92) / .7); aim(Vector((-1.75, -3.55, .80)).lerp(Vector((-1.55, -3.15, .85)), u), Vector((1.0, 0, 1.15)).lerp(Vector((3.2, 1.6, 1.35)), u), -3 + 3 * u, 25)
+            u = ease((v - 3.92) / .7); e = ease((v - 4.62) / .85); aim(Vector((-1.75, -3.55, .80)).lerp(Vector((-1.55, -3.15, .85)), u).lerp(Vector((-.62, -1.75, 1.18)), e), Vector((1.0, 0, 1.15)).lerp(Vector((3.2, 1.6, 1.35)), u).lerp(Vector((2.35, 1.5, 1.22)), e), -3 + 3 * u, 25)
     else:
         u = ease((tau - 2.6) / 1.8); aim((-.75 + .25 * u, -4.7 + .75 * u, .80 + .12 * u), (-.28, 0, 1.22 - .14 * u), 3 - 2 * u, 31)
 
@@ -772,11 +772,11 @@ def camera(shot, tau):
 hero_at(.01); champ_at(.01); camera("hit", 0); bpy.context.view_layer.update()
 folds(champ, CL(champ), CH_FOLDS, fm); folds(hero, CL(hero), HE_FOLDS, fm)
 N_ = list(range(len(FR)))
-def tuck(rig):
+def tuck(rig, words=("shirt", "tee", "top"), rim_=.035):
     """skin that lies under the shirt is not drawn at all, so it can never poke through"""
     from mathutils.bvhtree import BVHTree
-    top = [o for o in rig.children if o.type == "MESH" and any(q in o.name.lower() for q in ("shirt", "tee", "top"))]
-    body = max((o for o in rig.children if o.type == "MESH" and o not in top), key=lambda o: len(o.data.vertices))
+    top = [o for o in rig.children if o.type == "MESH" and any(q in o.name.lower() for q in words)]
+    body = max((o for o in rig.children if o.type == "MESH" and o not in top and "." not in o.name), key=lambda o: len(o.data.vertices))
     print("TUCK", [o.name for o in rig.children if o.type == "MESH"], body.name, [o.name for o in top], flush=True)
     if not top:
         return
@@ -784,12 +784,12 @@ def tuck(rig):
     sh = top[0]; bm = bmesh.new(); bm.from_mesh(sh.data); bv = BVHTree.FromBMesh(bm)
     rim = [sh.matrix_world @ v.co for v in bm.verts if v.is_boundary]; from mathutils.kdtree import KDTree
     kd = KDTree(len(rim)); [kd.insert(p, i) for i, p in enumerate(rim)]; kd.balance()
-    g = body.vertex_groups.new(name="under"); inv = sh.matrix_world.inverted(); ids = []
+    vg = "under_" + words[0]; g = body.vertex_groups.new(name=vg); inv = sh.matrix_world.inverted(); ids = []
     for v in body.data.vertices:
         w = body.matrix_world @ v.co; h = bv.find_nearest(inv @ w, .05)
-        if h[0] is not None and (not rim or kd.find(w)[2] > .035):
+        if h[0] is not None and (not rim or kd.find(w)[2] > rim_):
             ids.append(v.index)
-    g.add(ids, 1, "REPLACE"); m = body.modifiers.new("under", "MASK"); m.vertex_group = "under"; m.invert_vertex_group = True
+    g.add(ids, 1, "REPLACE"); m = body.modifiers.new(vg, "MASK"); m.vertex_group = vg; m.invert_vertex_group = True
     while body.modifiers[0] != m:
         body.modifiers.move(len(body.modifiers) - 1 if body.modifiers[-1] == m else list(body.modifiers).index(m), 0)
     print("HIDDEN", len(ids), len(body.data.vertices), len(rim), flush=True); bm.free()
@@ -831,7 +831,24 @@ def sketch(n, path, w=480, h=270):
     dr.text((4, 4), "%d %s %.2f" % (n, FR[n][0], warp(FR[n][1] - F0)), fill=(0, 0, 0)); im.save(path)
 
 
-tuck(hero)
+tuck(hero); tuck(hero, ("pant",), .05)
+
+
+def hero_mask(path, w=960, h=540):
+    """which pixels belong to the hero: the impact drawings paint the two men in opposite tones"""
+    from PIL import Image, ImageDraw
+    dg = bpy.context.evaluated_depsgraph_get(); im = Image.new("L", (w, h)); dr = ImageDraw.Draw(im); M_ = np.array(cam.matrix_world.inverted()); fl_ = cam.data.lens / cam.data.sensor_width * w
+    for o in list(hero.children_recursive) + [RIB["o"]]:
+        if o.type != "MESH" or o.hide_render:
+            continue
+        e = o.evaluated_get(dg); me = e.to_mesh(); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); mw = np.array(o.matrix_world); co = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+        me.calc_loop_triangles(); t = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get("vertices", t); e.to_mesh_clear(); q = co @ M_[:3, :3].T + M_[:3, 3]; z = np.maximum(-q[:, 2], .05)
+        p = np.stack([w / 2 + q[:, 0] / z * fl_, h / 2 - q[:, 1] / z * fl_], 1)
+        for a in t.reshape(-1, 3):
+            dr.polygon([tuple(p[i]) for i in a], fill=255)
+    im.save(path)
+
+
 if os.environ.get("SKETCH"):
     learn_hits()
     for n in [int(v) for v in os.environ["SKETCH"].split(",")]:
@@ -867,20 +884,22 @@ for n in todo:
     ring = [[prj(C0 + Vector((math.cos(a) * q, math.sin(a) * q, .12))) for a in [2 * math.pi * i / 72 for i in range(73)]] for q in (front, front * .8) if .5 < q < 22]
     air = []; cc = contact(tau); ht, hp, sc_ = tau, 1.6, 1.0; nx = [9, 0]
     if tau >= F0:
-        i_, ht = last_hit(tau - F0); cc = HP[max(i_, 0)]; hp = HITS[max(i_, 0)][2]; sc_ = .38 * hp if hp < 1.2 else .9
+        i_, ht = last_hit(tau - F0); cc = HP[max(i_, 0)]; hp = HITS[max(i_, 0)][2]; sc_ = .38 * hp if hp < 1.2 else .62
         v_ = warp(tau - F0); w_ = [(h - v_, q) for q, (h, _, _) in enumerate(HITS) if h > v_ + 1e-6]
         if w_:
             rg_, sd_ = [(hero, "R"), (hero, "L"), (champ, "R"), (champ, "R"), (hero, "R"), (hero, "L"), (hero, "R"), (hero, "R")][w_[0][1]]; nx = [w_[0][0], 1 if rg_ is hero else -1] + prj(P.bone_w(rg_, "finger3-1." + sd_))[:2]
     for i, (dl, vx, rs) in enumerate(((0, -.2, 1.0), (.035, -1.5, .8), (.07, 1.1, .62), (.11, -2.9, .62))):
         if tau >= F0 and (hp < .7 or hp < 1.2 and i > 1):
             continue
-        u = (ht - dl) / (1 if sc_ >= .9 else .55)
+        u = (ht - dl) / (1 if hp > 1.2 else .55)
         if 0 <= u < .62:
             g_ = 1 - math.exp(-u * 7); rad = (.12 + 2.3 * g_) * rs * sc_; x = cc.x + vx * g_ * sc_
             air.append([[prj(Vector((x + .10 * math.sin(2 * a + i), math.sin(a) * rad, cc.z + math.cos(a) * rad))) + [1 if math.sin(a) < 0 else 0] for a in [2 * math.pi * q / 60 for q in range(61)]], u])
     json.dump({"n": n, "air": air, "age": ht, "power": hp, "next": nx, "fps": FPS, "c": prj(cc)[:2], "hx": prj(P.bone_w(hero, "head"))[0], "t": tau + TI, "tau": tau, "shot": shot, "hit": prj(cc)[:2], "fist": prj(P.bone_w(champ, "finger3-1.R"))[:2], "chead": prj(P.bone_w(champ, "head", True))[:2],
                "streaks": L, "ring": ring, "size": abs(prj(HIT + up * .5)[1] - prj(HIT)[1])}, open(pre + "_meta.json", "w"))
     print("GAP", n, round((P.bone_w(champ, "lowerarm02.R", True) - P.bone_w(hero, "lowerarm02.L", True)).length, 3))
+    if tau >= F0 and ht < .1:
+        hero_mask(pre + "_hero.png")
     t1 = time.time(); K.render(pre, 2)
     print("DRAWN", n, round(t1 - t0, 1), round(time.time() - t1, 1), flush=True)
 print("BLASTOK")

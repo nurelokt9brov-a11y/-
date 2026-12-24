@@ -196,7 +196,8 @@ def draw(pre, out):
             r0 = rs.uniform(.0, .07); r1 = r0 + rs.uniform(.08, .55) * (1.2 if k_ % 5 else .55); wedge(L, c, a, r0, r1, rs.uniform(.012, .06), (0, 0, 0, 255))
         _, sp = L.over(img); sp = sp * (1 - pm)
         lum = img.mean(2, keepdims=True); bgl = np.clip((.36 - lum) * 14, 0, 1) * .16
-        left = (xx < c[0] - .004 * W)[..., None]                                      # the hero stays light, the attacker is a black shape
+        hm = pre + "_hero.png"
+        left = (np.asarray(Image.open(hm).resize((W, H), Image.BILINEAR)) > 100)[..., None] if os.path.exists(hm) else (xx < c[0] - .004 * W)[..., None]                                      # the hero stays light, the attacker is a black shape
         paper, dark = hx("#f3e6cb"), hx("#1b1838")
         base = paper * (1 - bgl) + dark * bgl
         base = base * (1 - np.maximum(sp, rk * .92)) + dark * np.maximum(sp, rk * .92)
