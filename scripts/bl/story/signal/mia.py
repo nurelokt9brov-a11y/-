@@ -51,12 +51,12 @@ pts = [body.matrix_world @ v.co for v in body.data.vertices]; H = max(p.z for p 
 bpy.data.objects.remove(parts["eyes"], do_unlink=True)
 # ---- a new smooth head: soft cheeks, small chin, tiny nose; everything else is drawn on it
 from mia_face import mia_png
-chin = ec.z - .070; HX, HY, HZ = .080, .092, .106; HC = Vector((0, (yf + yb) / 2 - .002, chin + HZ * .985)); TEX = os.path.join(os.path.dirname(DST), "miatex"); os.makedirs(TEX, exist_ok=True)
+chin = ec.z - .070; HX, HY, HZ = .0715, .090, .110; HC = Vector((0, (yf + yb) / 2 - .002, chin + HZ * .985)); TEX = os.path.join(os.path.dirname(DST), "miatex"); os.makedirs(TEX, exist_ok=True)
 
 
 def surf(x, y, z, k=1.0):
     """unit direction -> point on the head (k scales it for hair)"""
-    w = 1 - .10 * max(0, -z - .30) ** 1.2 + .05 * math.exp(-((z + .42) / .30) ** 2) + .03 * max(0, z); f = max(0, -y)
+    w = 1 - .15 * max(0, min(1, (-z - .22) / .50)) ** 1.3 + .05 * max(0, z); f = max(0, -y)
     p = Vector((x * w * HX, y * (1 - .06 * f) * (1 - .10 * max(0, -z)) * HY, z * HZ)) * k
     if k < 1.01:
         zz = p.z / HZ / k; f0 = y < 0; br = 1 / (1 + math.exp((zz - .02) / .05)) / (1 + math.exp(-(zz + .385) / .018)); t = max(0, min(1, (.05 - zz) / .40))   # bridge, tip, lips, chin, eye hollows
@@ -120,7 +120,7 @@ for p in hd_.data.polygons:
     for li, vi in zip(p.loop_indices, p.vertices):
         q = vs[vi] - HC; uv.data[li].uv = (.5 + q.x / HX / 2, .5 + q.z / HZ / 2)
 for sg in (-1, 1):                                                       # ears
-    E_ = [HC + Vector((sg * (.076 + .008 * math.cos(a) * math.cos(e)), .006 + .016 * math.cos(a) * math.sin(e) + .016 * math.sin(a) * 0, -.030 + .024 * math.sin(a))) for a in [-math.pi / 2 + math.pi * j / 10 for j in range(11)] for e in [2 * math.pi * i / 16 for i in range(16)]]
+    E_ = [HC + Vector((sg * (.068 + .008 * math.cos(a) * math.cos(e)), .006 + .016 * math.cos(a) * math.sin(e) + .016 * math.sin(a) * 0, -.030 + .024 * math.sin(a))) for a in [-math.pi / 2 + math.pi * j / 10 for j in range(11)] for e in [2 * math.pi * i / 16 for i in range(16)]]
     add("mia_ear%d" % sg, E_, [(j * 16 + i, j * 16 + (i + 1) % 16, (j + 1) * 16 + (i + 1) % 16, (j + 1) * 16 + i) for j in range(10) for i in range(16)], bpy.data.materials["mia_skin3"])
 hairm = K.paint("mia_hair", "#6b4030", "#40283a", at=.30)
 vs, fs = [], []; nu, nv = 120, 30                                          # skull cap with a parting

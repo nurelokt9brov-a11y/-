@@ -20,19 +20,19 @@ def mia_png(folder, eyes="open", look=(0, 0), mouth="smile", brows="calm"):
     p = os.path.join(folder, "mia_%s_%.2f_%.2f_%s_%s.png" % (eyes, look[0], look[1], mouth, brows))
     if os.path.exists(p):
         return p
-    S = 2048; im = Image.new("RGB", (S, S), SK); AX = .76                       # AX = head width / height: circles stay round on the head
+    S = 2048; im = Image.new("RGB", (S, S), SK); AX = .65                       # AX = head width / height: circles stay round on the head
     X = lambda x: S / 2 + x * S / 2; Y = lambda z: S / 2 - z * S / 2; U = S / 2
     b = Image.new("L", (S, S), 0); bd = ImageDraw.Draw(b)
     for sg in (-1, 1):
         bd.ellipse([X(sg * .50) - .17 * U, Y(-.36) - .08 * U, X(sg * .50) + .17 * U, Y(-.36) + .08 * U], fill=60)
     im.paste((246, 150, 130), mask=b.filter(ImageFilter.GaussianBlur(40))); d = ImageDraw.Draw(im)
     for sg in (-1, 1):
-        cx, cy = X(sg * .41), Y(-.13); rx, ry = .180 * U, .102 * U; k = {"open": 1.0, "wide": 1.25, "half": .6, "closed": 0, "happy": 0}[eyes]
+        cx, cy = X(sg * .41), Y(-.13); rx, ry = .188 * U, .096 * U; k = {"open": 1.0, "wide": 1.25, "half": .6, "closed": 0, "happy": 0}[eyes]
         inn, out = (cx - sg * rx, cy + ry * .30), (cx + sg * rx, cy - ry * .10)
         if k:
             upl = bez(inn, (cx - sg * rx * .05, cy - ry * 2.15 * k), out); low = bez(out, (cx + sg * rx * .10, cy + ry * 1.75), inn)
             m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).polygon(upl + low, fill=255); e = Image.new("RGB", (S, S), (250, 244, 238)); ed = ImageDraw.Draw(e)
-            ix, iy = cx + look[0] * .055 * U, cy - .008 * U + look[1] * .03 * U; r = .122 * U; q = r * AX
+            ix, iy = cx + look[0] * .055 * U, cy - .008 * U + look[1] * .03 * U; r = .130 * U; q = r * AX
             ed.ellipse([ix - r, iy - q, ix + r, iy + q], fill=(62, 34, 28)); ed.ellipse([ix - r * .82, iy - q * .70, ix + r * .82, iy + q * .84], fill=(122, 74, 46)); ed.ellipse([ix - r * .45, iy - q * .45, ix + r * .45, iy + q * .45], fill=(28, 16, 20)); ed.ellipse([ix - r * .55, iy - q * .62, ix - r * .12, iy - q * .19], fill=(255, 255, 255))
             sh = Image.new("L", (S, S), 0); ImageDraw.Draw(sh).line(upl, fill=110, width=int(.05 * U)); e.paste((96, 66, 72), mask=sh); im.paste(e, mask=m); d = ImageDraw.Draw(im)
             stroke(d, upl, .010 * U, .024 * U, INK_, .030 * U); stroke(d, bez(out, (out[0] + sg * .02 * U, out[1] - .008 * U), (out[0] + sg * .042 * U, out[1] - .026 * U)), .022 * U, .005 * U, INK_)
