@@ -19,21 +19,23 @@ TIERS = ((50, "#d6d2e2"), (500, "#86e096"), (1000, "#79c0ff"), (10 ** 9, "#ffd56
 
 def crowd_nums(im, m, z):
     """a number over every visible head: bright, scaled by distance, moved so that it covers neither faces nor other numbers"""
-    d = ImageDraw.Draw(im); L, F_ = [], []; ppm = m["fx"] * W
+    d = ImageDraw.Draw(im); L, F_, BIG = [], [], []; ppm = m["fx"] * W
     for x, y, zz, *_ in m.get("faces", []):
         if zz > 0:
             r = .17 * ppm / zz; F_.append((x * W - r, y * H - r, x * W + r, y * H + r))
     for x, y, zz, t, fx_, fy, idx in m["nums"]:
+        if idx >= 10000:                                                     # the person the shot is about: a big number, always drawn
+            sB = min(max(.30 * ppm / zz, 60), 170) * m.get("pop", 1); F_.append((x * W - .1 * ppm / zz, y * H, x * W + .1 * ppm / zz, y * H + .27 * ppm / zz)); BIG.append((sB, (x * W, y * H - .04 * ppm / zz), t, zz, (x * W - sB * .32 * len(t), y * H - sB, x * W + sB * .32 * len(t), y * H))) if sB > 8 else None; continue
         if zz < .3 or not (-.02 < x < 1.02 and 0 < fy < 1.05):
             continue
         a, b = int(min(max(fx_ * W, 0), W - 1)), int(min(max(fy * H, 0), H - 1)); r = .10 * ppm / zz; q = int(max(1, r * .7)); seen = np.mean(np.abs(z[max(0, b - q):b + q + 1, max(0, a - q):a + q + 1] - zz) < .45)
         if seen > .35:
             L.append((zz, x * W, y * H, t, idx)); F_.append((a - r, b - r * 1.2, a + r, b + r * 1.2))
-    ov = lambda p, q: max(0, min(p[2], q[2]) - max(p[0], q[0])) * max(0, min(p[3], q[3]) - max(p[1], q[1])); B_ = []; lay, new = m.get("layout"), {}; old = json.load(open(lay)) if lay and os.path.exists(lay) else None
+    ov = lambda p, q: max(0, min(p[2], q[2]) - max(p[0], q[0])) * max(0, min(p[3], q[3]) - max(p[1], q[1])); B_ = list(BIG); lay, new = m.get("layout"), {}; old = json.load(open(lay)) if lay and os.path.exists(lay) else None
     size = lambda zz: min(max(.155 * ppm / zz, 13), 54); wid = lambda t, s: d.textlength(t, font=ImageFont.truetype(FB, int(s))) + s * .2
     if old is not None:                                                      # inside a shot every number keeps its place over its head
         for x, y, zz, t, _a, _b, idx in m["nums"]:
-            if str(idx) in old and zz > .3:
+            if str(idx) in old and zz > .3 and idx < 10000:
                 sc_, dx, dy = old[str(idx)]; s = max(size(zz) * sc_, 12); B_.append((s, (x * W + dx * wid(t, s) / 2, y * H - dy * s), t, zz, None))
         L = []
     for zz, x, y, t, idx in sorted(L):
@@ -84,12 +86,14 @@ def draw(pre, out):
         sky = hx("#9ccbd6") * (1 - t) + hx("#ffeccc") * t
     for th, col in ((.52, "#fff1d8"), (.60, "#ffd9b8"), (.66, "#fff8ea")):
         q = np.clip((SK - th) * 40, 0, 1)[..., None]; sky = sky * (1 - q) + hx(col) * q
-    g = np.where(z > 150, np.clip(img[..., 1] - np.maximum(img[..., 0], img[..., 2]), 0, 1), 0)[..., None]; img = (img - g * np.array([0, 1, 0])) + g * sky
+    g = np.where(z > 198, np.clip(img[..., 1] - np.maximum(img[..., 0], img[..., 2]), 0, 1), 0)[..., None]; img = (img - g * np.array([0, 1, 0])) + g * sky
     gr = m.get("grade")
-    if not gr:
-        f = (np.clip((z - 9) / 70, 0, 1) ** .8 * .62 * (z < 150))[..., None]; img = img * (1 - f) + hx("#ffdcb4") * f
+    if not gr or gr == "city":
+        f = (np.clip((z - 9) / 70, 0, 1) ** .8 * .62 * m.get("haze", 1) * (z < 198))[..., None]; img = img * (1 - f) + hx("#ffdcb4") * f
     if gr == "warm":
         img = img * np.array([1.0, .93, .84]); d = np.hypot((xx / W - .78) * 1.5, yy / H - .42)[..., None]; img = img * (.80 + .34 * np.exp(-(d / .55) ** 2))
+    if gr == "city":                                         # late sun: deeper shade, warm light
+        img = np.clip(img * np.array([1.05, .99, .93]), 0, 1); img = img + (img * img * (3 - 2 * img) - img) * .55
     beam = None
     if gr == "room":
         img, beam = room_light(img, m, buf, people); img = img * np.array([1.10, 1.01, .94]); img = np.clip(img, 0, 1); img = img + (img * img * (3 - 2 * img) - img) * .35
