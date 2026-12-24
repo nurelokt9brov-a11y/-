@@ -11,6 +11,7 @@ SUN = Vector((-2.05, .95, -.74)).normalized()
 SH = "#8d7fae"                                                          # what the shade does to a painted texture
 _c = {}
 CUR = []
+MIA_NUM = None
 
 
 def smooth(o):
@@ -284,6 +285,8 @@ def build_room(g):
     o = smooth(mesh("shade", vs, [(j * 40 + i, j * 40 + (i + 1) % 40, (j + 1) * 40 + (i + 1) % 40, (j + 1) * 40 + i) for j in range(3) for i in range(40)], M("#5f8f92", shade="#3c5a72"))); o.location = (.25, .1, cz + .02); q = o.modifiers.new("s", "SOLIDIFY"); q.thickness = .008; noshadow(o); noshadow(cushion("lampb", (.25, .1, cz), (.09, .09, .10), M("#f6ead0", shade="#cbb6b0"), n=10))
     # ---------------------------------------------------------------- his number: a solid figure hanging above the head
     c = bpy.data.curves.new("num", "FONT"); c.body = "0"; c.font = bpy.data.fonts.load("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"); c.size = .32; c.extrude = .022; c.bevel_depth = .006; c.bevel_resolution = 2; c.align_x = "CENTER"; c.align_y = "CENTER"; c.materials.append(K.paint("num_mat", "#ff6a58", "#e04a4c", hi="#ffb09a", hi_at=.9)); no = bpy.data.objects.new("num", c); COL.objects.link(no); noshadow(no); no.pass_index = 5
+    # what hangs above Mia: MIA_NUM = None shows nothing (the user decides)
+    c = c.copy(); c.name = "ask"; c.body = MIA_NUM or " "; c.size = .22; c.extrude = .016; c.materials.clear(); c.materials.append(K.paint("ask_mat", "#dfe6ee", "#9aa6bc")); na = bpy.data.objects.new("ask", c); COL.objects.link(na); noshadow(na); na.pass_index = 5
     for rg in (hero, mia):                                                    # work in the rest pose
         for pb in rg.pose.bones:
             pb.matrix_basis = Matrix()
@@ -357,13 +360,13 @@ def build_room(g):
         def mface(**k):
             next(n for n in bpy.data.materials["mia_face"].node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(mia_png(TMPD, **k), check_existing=True)
         mface(eyes=a_["meyes"], mouth=a_["mmouth"], brows="up", look=a_["mlook"])
-        top = max((o_.matrix_world @ Vector(v)).z for o_ in (part(hero, "kai_head"),) for v in o_.bound_box); np_ = Vector((hc.x, hc.y, top + .19)); np_.z += a_["num"]; no.location = np_; creases_ = creases; return dict(hc=hc, np=np_, creases=creases)
+        top = max((o_.matrix_world @ Vector(v)).z for o_ in (part(hero, "kai_head"),) for v in o_.bound_box); np_ = Vector((hc.x, hc.y, top + .19)); np_.z += a_["num"]; no.location = np_; na.location = P.bone_w(mia, "head") + up * (.36 - a_["num"]); return dict(hc=hc, np=np_, creases=creases)
 
     ST = act()
 
     def view(name, p, t, roll, lens, **k):
         ST.update(k.pop("st", {}))
-        aim(p, t, roll, lens); no.rotation_euler = (R(90), 0, math.atan2(sc.camera.location.y - ST["np"].y, sc.camera.location.x - ST["np"].x) + R(90)); no.hide_render = k.pop("nonum", False); ST["creases"](); bpy.context.view_layer.update(); m = sc.camera.matrix_world
+        aim(p, t, roll, lens); no.rotation_euler = (R(90), 0, math.atan2(sc.camera.location.y - ST["np"].y, sc.camera.location.x - ST["np"].x) + R(90)); na.rotation_euler = (R(90), 0, math.atan2(sc.camera.location.y - na.location.y, sc.camera.location.x - na.location.x) + R(90)); no.hide_render = k.pop("nonum", False); na.hide_render = no.hide_render or not MIA_NUM; ST["creases"](); bpy.context.view_layer.update(); m = sc.camera.matrix_world
         shot(name, grade="room", cam=[list(v) for v in m], fx=sc.camera.data.lens / 36, sun=list(SUN), win=[XW, *WY, *WZ], glow=[prj(ST["np"])] if not no.hide_render else [], bulbs=[prj(p_) for p_ in g_], **k)
     if g.get("ANIM"):
         return g["ANIM"](dict(act=act, view=view, ST=ST, wall=WALL, prj=prj, bulbs=g_))

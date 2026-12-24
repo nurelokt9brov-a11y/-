@@ -55,7 +55,7 @@ def run(g, api):
         for q, o in enumerate(wall):                                          # the wall fills up, one sheet after another
             t0 = CUTS[3] + .30 + q * .105; w = (t - t0) * FPS; o.hide_render = not (shot == 3 and w >= -1e-3); s = {0: 1.25, 1: .94}.get(round(w), 1.0); o.scale = (s,) * 3
         if shot == 0:
-            m = (hc0 + mh0) / 2; c = (m + V((-.42 + .10 * d, -1.52 + .16 * d, .10)), m + V((.02, 0, .03)), 2, 40)
+            m = (hc0 + mh0) / 2; c = (m + V((-.42 + .10 * d, -1.74 + .14 * d, .12)), m + V((.02, 0, .13)), 2, 38)
         elif shot == 1:
             c = (mh0 + V((-.30 + .04 * d, -1.02 + .12 * d, .01)), mh0 + V((-.115, .02, .055)), 2, 44)
         elif shot == 2:
