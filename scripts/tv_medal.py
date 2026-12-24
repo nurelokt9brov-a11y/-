@@ -15,6 +15,7 @@ sys.argv = [sys.argv[0], MH, OUT, "10"]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tv_ink as I  # noqa: E402
 import tv_medal_props as P  # noqa: E402
+import tv_grip as G  # noqa: E402
 
 F, T, bpy, Vector, box = I.F, I.T, I.bpy, I.Vector, I.box
 from mathutils import Matrix  # noqa: E402
@@ -55,13 +56,11 @@ _hang = T.hang
 def hang(arm, side, t=0.0):
     """Relaxed hanging hand: fingers half closed and the thumb resting against them, never splayed."""
     _hang(arm, side, t)
+    G.fingers(arm, side, {i: (-8, -12, -6) for i in T.FINGERS})
     _, f, c, p = T.frame(arm, side)
     ax = f.cross(p)
-    for i in T.FINGERS:
-        for j, a in enumerate((8, 16, 14), 1):
-            T.rot_about(arm, "finger%d-%d.%s" % (i, j, side), ax, math.radians(a))
     pb, w = arm.pose.bones, arm.matrix_world
-    for n, k in (("finger1-1.", 0.45), ("finger1-2.", 0.35), ("finger1-3.", 0.3)):
+    for n, k in (("finger1-1.", 0.3), ("finger1-2.", 0.25), ("finger1-3.", 0.2)):
         b = pb[n + side]
         d = ((w @ b.tail) - (w @ b.head)).normalized()
         goal = (f + p * 0.35).normalized()
@@ -257,19 +256,10 @@ def tokyo_street(wx=-5.2, near_y=-40):
     F.cyl("ant", (tx, ty, H0 + 25), 1.6, 60, wht, verts=10)
 
 
-def hold_phone(arm, side, f, held, p, up, face, pole=(-0.5, 0.4, -1), tilt=45):
-    """Phone upright in the fist: p = its centre, `up` = its long axis, `face` = where the screen looks (character frame)."""
-    u = T.loc(arm, up).normalized()
-    z = T.loc(arm, face)
-    z = (z - u * z.dot(u)).normalized()
-    s = 1 if side == "L" else -1
-    fd = u.cross(z) * s
-    # the phone lies across the palm at an angle, so the fingers point up and the wrist stays straight
-    c, sn = math.cos(math.radians(tilt)), math.sin(math.radians(tilt))
-    T.hold_cylinder(arm, side, p - u * 0.25, u * c - fd * sn, 0.17, z, fd * c + u * sn, T.loc(arm, pole))
-    x = u.cross(z).normalized()
-    M = Matrix((x, u, z)).transposed().to_4x4()
-    M.translation = p + z * 0.0
+def phone_in(arm, side, f, held, sol, dW=(0, 0, 0)):
+    """Phone resting on the palm, screen free, fingertips round its edge."""
+    G.put(arm, side, sol, dW)
+    M = G.phone_grip(arm, side)
     held.rec[f] = held._wrist().inverted() @ M
 
 
@@ -364,9 +354,9 @@ def shot1(f0, f1):
             F.turn(a, "head", "Z", 5)
             I.talk(a, f, 0.8)
             T.hang(a, "L", f / 9.0)
-            p = T.at(a, -1.35, -3.5, h * (0.80 + 0.075 * up + 0.006 * math.sin(k * 5)))
-            d = T.loc(a, (0.1, -0.1, 1)).normalized()
-            T.hold_cylinder(a, "R", p, d, 0.12, T.loc(a, (1, 0.25, 0)), T.loc(a, (0.25, -1, 0.1)), T.loc(a, (-0.6, 0.4, -1)))
+            sol = G.natural(a, "R", "medal", (-2.1, -3.0, h * 0.80), (0.35, -0.6, 0.5), (1, 0.4, 0))
+            G.put(a, "R", sol, (0, 0, h * (-0.075 * (1 - up) + 0.006 * math.sin(k * 5))))
+            p, _ = G.fist(a, "R")
             a["p"] = p
         F.key_pose(arm, f, pose)
         hang_medal(arm, "R", f, Vector(arm["p"]), md, 0.42 * math.exp(-k * 1.3) * math.sin(k * 7.0), 1.45)
@@ -410,7 +400,7 @@ def shot3(f0, f1):
     x0, y0 = wx + 16, 22
     arm, h = I.place_person("yuki", (x0, y0), math.radians(-8), SMILE)
     bx = P.donation_box()
-    bx.location, bx.rotation_euler = (x0 + 6.6, y0 + 4, 0), (0, 0, math.radians(-14))
+    bx.location, bx.rotation_euler, bx.scale = (x0 + 7.6, y0 + 4, 0), (0, 0, math.radians(-14)), (1.25,) * 3
     tokyo_street(wx)
     ph = phone(1)
     held = HeldM(ph, arm, "R")
@@ -426,18 +416,19 @@ def shot3(f0, f1):
             F.turn(a, "head", "X", 5 * math.sin(k * 4.2))
             F.turn(a, "head", "Z", 7 * math.sin(k * 1.9))
             g = math.sin(k * 3.6)
-            T.hand_to(a, "L", T.at(a, 2.4 + 0.5 * g, -2.4, h * (0.62 + 0.025 * math.sin(k * 5))), (0.3 + 0.2 * g, -1, 0.3),
-                      (-0.3, -0.3, 1), (0.6, 0.35, -1), 0.4)
-            hold_phone(a, "R", f, held, T.at(a, -1.9 + 0.12 * math.sin(k * 6), -2.9, h * (0.80 + 0.012 * math.sin(k * 5))),
-                       (0.12 * math.sin(k * 6), -0.1, 1), (0.1, -1, 0.05))
+            offer = G.natural(a, "L", "offer", (2.6, -2.6, h * 0.62), (0.5, -1, 0.15), (-0.3, -0.35, 1))
+            G.put(a, "L", offer, (0.35 * g, -0.1 * g, h * 0.018 * math.sin(k * 5)))
+            G.relaxed(a, "L", 0.45)
+            show = G.natural(a, "R", "show", (-1.9, -2.9, h * 0.73), *G.phone_f("R", (0.08, -0.1, 1), (0.12, -1, 0.05)))
+            phone_in(a, "R", f, held, show, (0.12 * math.sin(k * 6), 0, h * 0.012 * math.sin(k * 5)))
         F.key_pose(arm, f, pose)
     held.finish(f0, f1)
     petals((x0, y0 - 2, h * 0.8), (24, 26, 18), 70, f0, f1, 6)
     cam, cd, aim = F.camera(lens=34)
-    F.key(cam, f0, location=(x0 - 3.5, y0 - 19, h * 0.82))
-    F.key(cam, f1, location=(x0 - 1.0, y0 - 14.5, h * 0.84))
-    F.key(aim, f0, location=(x0 + 1.6, y0, h * 0.70))
-    F.key(aim, f1, location=(x0 + 0.9, y0, h * 0.75))
+    F.key(cam, f0, location=(x0 - 3.0, y0 - 21, h * 0.82))
+    F.key(cam, f1, location=(x0 - 1.0, y0 - 17.5, h * 0.84))
+    F.key(aim, f0, location=(x0 + 1.0, y0, h * 0.70))
+    F.key(aim, f1, location=(x0 + 0.2, y0, h * 0.74))
     I.dof(cd, aim, 1.1)
     I.lights((x0, y0, h * 0.72), 0.42)
 
@@ -468,12 +459,12 @@ def shot4(f0, f1):
     arm, h = I.place_person("ken", (x0, y0), 0, SMILE)
     trash_can(x0 - 4.5, y0 - 2.4)
     bx = P.donation_box()
-    bx.location = (x0 + 5.6, y0 - 0.8, 0)
+    bx.location, bx.rotation_euler, bx.scale = (x0 + 6.1, y0 - 0.1, 0), (0, 0, math.radians(-62)), (1.25,) * 3
     tokyo_street(wx)
     held = HeldM(phone(0), arm, "R")
     sc = bpy.context.scene
     a1, a2 = f0 + 34, f0 + 54   # stops / over the box
-    for f, y in ((f0, -38), (a1, -38), (a2, 58), (f1, 62)):
+    for f, y in ((f0, -52), (a1, -52), (a2, 78), (f1, 78)):
         F.key(arm, f, rotation_euler=(0, 0, math.radians(y)))
 
     T.light_view(True)
@@ -485,14 +476,15 @@ def shot4(f0, f1):
 
         def pose(a, f=f, k=k, u=u, tq=tq):
             I.alive(a, f, 1.0, 3.0)
-            F.turn(a, "head", "Z", 10 * tq * math.sin(k * 15) - 22 * u - 8 * (1 - u))
+            F.turn(a, "head", "Z", 10 * tq * math.sin(k * 15) - 30 * u - 8 * (1 - u))
             F.turn(a, "head", "X", 14 * (1 - tq) * (1 - u) + 6 * u)
             I.talk(a, f, 0.6 * max(tq, u))
             T.hang(a, "L", f / 9.0)
-            over_bin = Vector((x0 - 2.9, y0 - 2.6, 10.4 + 0.15 * math.sin(k * 5) + 1.0 * tq))
-            over_box = Vector((x0 + 2.9, y0 - 2.9, 11.0 + 0.2 * math.sin(k * 5)))
-            p = over_bin.lerp(over_box, u) + Vector((0, -0.8, 0.6)) * math.sin(math.pi * u)
-            hold_phone(a, "R", f, held, p, (0.1, -0.35, 0.9), (0.2, -1, -0.2))
+            b1 = G.natural(a, "R", "bin", (-1.2, -3.3, h * 0.57), *G.phone_f("R", (0.25, -0.75, 0.55), (0.2, 0.25, 0.95)))
+            b2 = G.natural(a, "R", "slot", (-1.1, -2.4, 9.9), *G.phone_f("R", (0.35, -1, 0.0), (0.1, 0.1, 1)))
+            push = ease((f - a2) / 22.0)
+            dw = Vector((0, 0.5 * math.sin(math.pi * u) - 1.2 * push, 0.12 * math.sin(k * 5) + 0.9 * tq + 1.6 * math.sin(math.pi * u)))
+            phone_in(a, "R", f, held, G.mix(b1, b2, u), dw)
         F.key_pose(arm, f, pose)
     held.finish(f0, f1)
     petals((x0, y0 - 2, h * 0.8), (24, 26, 18), 70, f0, f1, 9)
@@ -513,14 +505,15 @@ def shot5(f0, f1):
     xs = wx + 15
     for i in range(9):
         b = P.donation_box()
+        b.scale = (1.25,) * 3
         b.location, b.rotation_euler = (xs - 0.6 * (i % 2), 16 + i * 13, 0), (0, 0, math.radians(18))
         s0 = f0 + 2 + i * 4  # they pop up one after another
         if i:
             for f, k in ((s0 - 1, 0.001), (s0, 0.001), (s0 + 5, 1.12), (s0 + 8, 1.0)):
-                F.key(b, f, scale=(k, k, k))
+                F.key(b, f, scale=(1.25 * k,) * 3)
         else:
             R = Matrix.Rotation(math.radians(18), 3, "Z")
-            slot = Vector(b.location) + R @ Vector((0, -2.2, 7.2))
+            slot = Vector(b.location) + R @ (Vector((0, -2.2, 7.95)) * 1.25)
     n_ = R @ Vector((0, -1, 0))
     side = R @ Vector((1, 0, 0))
     for j in range(8):  # phones fly in, screen up, long axis across the slot's depth
@@ -536,10 +529,10 @@ def shot5(f0, f1):
         I.keyvis(o, [(f0 - 30, False), (t1 - 18, True), (t1 + 1, False)])
     petals((xs, 10, 8), (24, 30, 14), 70, f0, f1, 12)
     cam, cd, aim = F.camera(lens=30)
-    F.key(cam, f0, location=(xs + 4.6, 0.5, 10.5))
-    F.key(cam, f1, location=(xs + 7.2, -1.5, 13.5))
-    F.key(aim, f0, location=(xs + 0.6, 16, 7.0))
-    F.key(aim, f1, location=(xs + 1.6, 18, 7.4))
+    F.key(cam, f0, location=(xs + 5.0, -2.5, 12.5))
+    F.key(cam, f1, location=(xs + 7.6, -4.5, 15.5))
+    F.key(aim, f0, location=(xs + 0.6, 16, 8.6))
+    F.key(aim, f1, location=(xs + 1.6, 18, 8.8))
     I.dof(cd, aim, 2.0)
     I.lights((xs, 14, 7), 0.35)
 
@@ -576,8 +569,10 @@ def shot6(f0, f1):
                 F.turn(a, "head", "X", -14 - 8 * up)
                 F.turn(a, "spine03", "X", 8 - 14 * up)
                 for sd, sx in (("R", -1), ("L", 1)):
-                    T.hand_to(a, sd, T.at(a, sx * (0.9 + 0.5 * up), -2.6 - 0.7 * up, h * (0.52 + 0.42 * up)), (0, -1, 0.3 + 0.9 * up),
-                              (-sx * 0.5, -0.3, 0.9), (sx * 0.7, 0.4, -1), 0.45 - 0.3 * up)
+                    lo = G.natural(a, sd, "low", (sx * 1.1, -2.9, h * 0.56), (-sx * 0.1, -1, 0.25), (-sx * 0.6, 0.2, 0.8))
+                    hi = G.natural(a, sd, "high", (sx * 1.3, -3.0, h * 0.88), (0, -0.6, 0.9), (-sx * 0.35, -0.7, 0.4))
+                    G.put(a, sd, G.mix(lo, hi, up))
+                    G.relaxed(a, sd, 0.9 - 0.6 * up)
             F.key_pose(arm, f, pose)
         for n in range(4):
             throws.append((arm, h, f0 + s + n * 34 + 11, n))
@@ -1043,9 +1038,10 @@ def shot11(f0, f1):
                 F.turn(a, "head", "X", -6 + 4 * math.sin(k * 5 + i))
                 w = math.sin(k * 8 + i * 2)
                 for sd, sx in (("R", -1), ("L", 1)):
-                    if i == 0 or sd == ("L" if i == 1 else "R"):  # winner both arms up, the others wave the outer... inner arm
-                        T.hand_to(a, sd, T.at(a, sx * (2.7 + 0.25 * w), -0.9, zz + h * (1.13 + 0.015 * w)), (sx * (0.25 + 0.2 * w), -0.15, 1),
-                                  (0, -1, 0.1), (sx, 0.1, -0.2), 0.95 if i == 0 else 0.15)
+                    if i == 0 or sd == ("R" if i == 1 else "L"):  # winner both arms up, the others wave the outer... inner arm
+                        sol = G.natural(a, sd, "wave", (sx * 2.9, -0.9, h * 1.07), (sx * 0.15, -0.1, 1), (0, -1, 0.1))
+                        G.put(a, sd, sol, (sx * 0.3 * w, 0, h * 0.012 * w))
+                        G.relaxed(a, sd, 0.25)
                     else:
                         T.hang(a, sd, f / 9.0)
             F.key_pose(arm, f, pose)
@@ -1128,16 +1124,16 @@ def shot12(f0, f1):
     # dresser: drawers open toward +x (Kai's side)
     wood = I.paint_mat("dress", (0.92, 0.9, 0.84), 0.45)
     top = F.mat("dtop", (0.5, 0.27, 0.1), 0.4)
-    dx, dy, zt = -6.4, 0.0, 9.2
+    dx, dy, zt = -5.6, 0.0, 10.6
     for sg in (-1, 1):
         box("ds", (dx, dy + sg * 4.4, zt / 2), (5.0, 0.35, zt), wood, 0.05)
     box("db", (dx - 2.4, dy, zt / 2), (0.3, 8.8, zt), wood)
     box("dt", (dx, dy, zt + 0.15), (5.4, 9.6, 0.4), top, 0.1)
-    for i, z in enumerate((1.6, 4.3)):
-        box("dfr", (dx + 2.5, dy, z + 0.2), (0.35, 8.4, 2.5), wood, 0.08)
+    for i, z in enumerate((1.7, 4.9)):
+        box("dfr", (dx + 2.5, dy, z + 0.2), (0.35, 8.4, 3.0), wood, 0.08)
         F.cyl("kn", (dx + 2.85, dy, z + 0.3), 0.3, 0.35, F.mat("knob", (1, .65, .2), 0.25, 1), (0, math.pi / 2, 0), verts=24)
     dw = P.empty("drawer")
-    zb = 6.5
+    zb = 7.9
     box("f", (2.5, 0, 0.75), (0.35, 8.4, 2.3), wood, 0.08, dw)
     F.cyl("kn", (2.85, 0, 0.8), 0.3, 0.35, F.mat("knob", (1, .65, .2), 0.25, 1), (0, math.pi / 2, 0), dw, 24)
     box("bt", (0.2, 0, -0.3), (4.6, 8.0, 0.15), top, 0, dw)
@@ -1148,7 +1144,7 @@ def shot12(f0, f1):
         o = phone(i, (rnd.uniform(-0.6, 1.9), -3.2 + i * 0.8, 0.0 + 0.12 * (i % 2)), (0, 0, rnd.random() * 6))
         o.parent = dw
     op = f0 + 14
-    for f, x in ((f0, dx + 0.4), (f0 + 3, dx + 0.6), (op, dx + 3.3)):
+    for f, x in ((f0, dx + 1.2), (f0 + 2, dx + 1.25), (op, dx + 2.8)):
         F.key(dw, f, location=(x, dy, zb))
     F.cyl("lampb", (dx, 3.0, zt + 0.5), 0.9, 0.4, F.mat("knob", (1, .65, .2), 0.25, 1), verts=32)
     F.cyl("lampp", (dx, 3.0, zt + 2.0), 0.13, 3.0, F.mat("knob", (1, .65, .2), 0.25, 1), verts=12)
@@ -1174,32 +1170,41 @@ def shot12(f0, f1):
 
         def pose(a, f=f, k=k, u=u, down=down, lk=lk):
             I.alive(a, f, 0.8, 5.0)
-            F.turn(a, "spine03", "X", 16 * down)
+            F.turn(a, "spine03", "X", 24 * down)
             F.turn(a, "neck01", "X", 12 * down)
             F.turn(a, "head", "X", 14 * down + 8 * u * (1 - lk) + 3 * math.sin(k * 5) * lk)
             F.turn(a, "head", "Z", -10 * u * (1 - lk) + 22 * lk)
             I.talk(a, f, 0.7 * u)
-            knob = Vector((min(dx + 3.3, dx + 0.4 + 2.9 * ease((f - f0) / 14.0)) + 3.3, dy - 1.5, zb + 1.6))
-            T.hand_to(a, "L", knob if f < up - 10 else T.at(a, 2.2, -1.6, h * 0.60), (0, -1, -0.35), (0, 0.2, -1), (0.6, 0.5, -0.6), 1.25) \
-                if f < up - 10 else T.hang(a, "L", f / 9.0)
-            grab = Vector((dx + 4.6, dy + 1.6, zb + 0.45))
-            start = grab + Vector((1.4, 0, 2.6))
-            low = start.lerp(grab, ease((f - f0 - 8) / 14.0))
-            hi = T.at(a, -1.5, -2.9, h * (0.79 + 0.008 * math.sin(k * 5)))
-            hold_phone(a, "R", f, held, low.lerp(hi, u), (0, -1 * down - 0.1, 0.25 * down + 1.0 * u), (0.05, -0.9 * lk + 0.75 * (1 - lk) * u + 0.01, 1.0 * down + 0.45 * (1 - lk) * u))
+            if f < up - 8:  # left hand hooks over the drawer front and pulls it out
+                edge = Vector((dx + 1.2 + 1.6 * ease((f - f0 - 2) / 12.0) + 2.5, dy - 1.9, zb + 2.0))
+                pull = G.natural(a, "L", "pull", G.local(a, edge + Vector((1.05, 0, 0.95))), (0, -0.95, -0.3), (0, -0.3, -0.95), slack=0.5)
+                P_ = dict(pull, W=G.local(a, edge + Vector((1.05, 0, 0.95))) + pull["d"]) if "d" in pull else pull
+                if "d" not in pull:
+                    pull["d"] = pull["W"] - G.local(a, edge + Vector((1.05, 0, 0.95)))
+                G.put(a, "L", P_)
+                G.relaxed(a, "L", 0.8)
+            else:
+                T.hang(a, "L", f / 9.0)
+            grab = Vector((dx + 4.3, dy + 1.0, zb + 1.5))
+            low = G.natural(a, "R", "grab", G.local(a, grab), (0.1, -0.85, -0.55), (0.15, -0.55, -0.85), slack=0.7)
+            look = G.natural(a, "R", "look", (-1.5, -3.1, h * 0.68), *G.phone_f("R", (0.2, -0.45, 0.9), (0.35, 0.45, 0.6)))
+            show = G.natural(a, "R", "show", (-1.8, -3.0, h * 0.73), *G.phone_f("R", (0.08, -0.1, 1), (0.25, -1, 0.05)))
+            sol = G.mix(G.mix(low, look, u), show, lk)
+            lift = 1 - ease((f - f0 - 8) / 14.0)
+            phone_in(a, "R", f, held, sol, (0, 0.8 * lift, 2.2 * lift + 0.008 * h * math.sin(k * 5) * u))
         F.key_pose(arm, f, pose)
     held.finish(f0, f1)
     I.keyvis(ph, [(f0 - 1, False), (g0 + 4, True)])
     I.dust((0, -3, 13), (16, 14, 12), 40, f0, f1, 8)
     I.city_world()
     cam, cd, aim = F.camera(lens=32)
-    c1 = Vector((1.6, -11.8, h * 0.85))
+    c1 = Vector((1.4, -13.0, h * 0.84))
     F.key(cam, f0, location=(1.6, -17.5, 16.5))
     F.key(cam, g1, location=(1.4, -16.0, 15.5))
     F.key(cam, f1, location=c1)
     F.key(aim, f0, location=(-0.6, 0, 10.0))
     F.key(aim, g1, location=(-0.4, 0, 10.4))
-    F.key(aim, f1, location=(0.9, 0, h * 0.82))
+    F.key(aim, f1, location=(0.4, 0, h * 0.80))
     I.dof(cd, aim, 1.2)
     I.lights((0.5, 0, h * 0.7), 0.4)
 

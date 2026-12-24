@@ -60,7 +60,7 @@ def frame(arm, side):
     f = (sum(k, Vector()) / 4 - W).normalized()
     c = k[3] - k[0]
     c = (c - f * c.dot(f)).normalized()
-    p = f.cross(c) if side == "L" else c.cross(f)
+    p = c.cross(f) if side == "L" else f.cross(c)  # checked on the mesh: thumb and curl lie on +p
     return W, f, c, p
 
 
