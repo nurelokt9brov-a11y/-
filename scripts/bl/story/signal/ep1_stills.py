@@ -30,6 +30,8 @@ if SET == "hall":
     build_hall(globals())
 elif SET == "room":
     from room_set import build_room
+    if os.environ.get("ROOM_ANIM"):
+        import room_anim; ANIM = lambda api: room_anim.run(globals(), api)
     build_room(globals())
 else:
     from street_set import build_street

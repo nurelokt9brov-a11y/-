@@ -59,4 +59,4 @@ def mia_png(folder, eyes="open", look=(0, 0), mouth="smile", brows="calm"):
         if mouth in ("a", "laugh", "e"):
             td.rectangle([mx - w * U, my - .03 * U, mx + w * U, my + .022 * U], fill=(255, 252, 246))
         im.paste(t, mask=m); d = ImageDraw.Draw(im); d.line(pts + pts[:1], fill=(110, 36, 48), width=int(.012 * U), joint="curve")
-    im.resize((1024, 1024), Image.LANCZOS).save(p); return p
+    im.resize((1024, 1024), Image.LANCZOS).save(p + ".%d.png" % os.getpid()); os.replace(p + ".%d.png" % os.getpid(), p); return p
