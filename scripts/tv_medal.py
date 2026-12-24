@@ -1166,7 +1166,7 @@ def shot12(f0, f1):
         k = (f - f0) / 30.0
         u = ease((f - g1) / (up - g1))
         down = 1 - u
-        lk = ease((f - up - 14) / 8.0)  # from the phone to us
+        lk = ease((f - up - 6) / 20.0)  # from the phone to us
 
         def pose(a, f=f, k=k, u=u, down=down, lk=lk):
             I.alive(a, f, 0.8, 5.0)
@@ -1175,16 +1175,16 @@ def shot12(f0, f1):
             F.turn(a, "head", "X", 14 * down + 8 * u * (1 - lk) + 3 * math.sin(k * 5) * lk)
             F.turn(a, "head", "Z", -10 * u * (1 - lk) + 22 * lk)
             I.talk(a, f, 0.7 * u)
-            if f < up - 8:  # left hand hooks over the drawer front and pulls it out
-                edge = Vector((dx + 1.2 + 1.6 * ease((f - f0 - 2) / 12.0) + 2.5, dy - 1.9, zb + 2.0))
-                pull = G.natural(a, "L", "pull", G.local(a, edge + Vector((1.05, 0, 0.95))), (0, -0.95, -0.3), (0, -0.3, -0.95), slack=0.5)
-                P_ = dict(pull, W=G.local(a, edge + Vector((1.05, 0, 0.95))) + pull["d"]) if "d" in pull else pull
-                if "d" not in pull:
-                    pull["d"] = pull["W"] - G.local(a, edge + Vector((1.05, 0, 0.95)))
-                G.put(a, "L", P_)
-                G.relaxed(a, "L", 0.8)
-            else:
-                T.hang(a, "L", f / 9.0)
+            # left hand hooks over the drawer front, pulls it out, then sinks to the side
+            edge = Vector((dx + 1.2 + 1.6 * ease((f - f0 - 2) / 12.0) + 2.5, dy - 1.9, zb + 2.0)) + Vector((1.05, 0, 0.95))
+            pull = G.natural(a, "L", "pull", G.local(a, edge), (0, -0.95, -0.3), (0, -0.3, -0.95), slack=0.5)
+            pull.setdefault("d", pull["W"] - G.local(a, edge))
+            rest = G.natural(a, "L", "rest", (2.4, -0.45, h * 0.47), (-0.05, -0.25, -1), (-1, 0.3, 0), slack=0.5)
+            dn = ease((f - up + 16) / 24.0)
+            here = G.local(a, edge) if f < up - 12 else pull["last"]   # stays where it was in the body frame
+            pull["last"] = here
+            G.put(a, "L", G.mix(dict(pull, W=here + pull["d"]), rest, dn))
+            G.relaxed(a, "L", 0.8)
             grab = Vector((dx + 4.3, dy + 1.0, zb + 1.5))
             low = G.natural(a, "R", "grab", G.local(a, grab), (0.1, -0.85, -0.55), (0.15, -0.55, -0.85), slack=0.7)
             look = G.natural(a, "R", "look", (-1.5, -3.1, h * 0.68), *G.phone_f("R", (0.2, -0.45, 0.9), (0.35, 0.45, 0.6)))
