@@ -277,12 +277,12 @@ def build_hall(g):
     globals()["mia"] = g["mia"]; shot, noshadow, sc = g["shot"], g["noshadow"], g["sc"]; RS.noshadow = noshadow; globals()["noshadow"] = noshadow; ON = g["ONLY"] or ["hall_wide", "hall_crowd", "hall_scan", "hall_zero", "hall_laugh", "hall_mia"]; laugh = any(q in ON for q in ("hall_laugh", "hall_mia")); s_ = sun((.30, .72, -.62), 3.6); s_.data.angle = .02; architecture(); machine(); clerk = bpy.data.objects["CT0"]
     for i in range(1, 8):
         hide(bpy.data.objects["CT%d" % i], False)
-    MROW, MK = 1, 1; SEAT = audience(laugh, 3 if laugh or "hall_wide" not in ON else 0, {(MROW, MK)}) if not (set(ON) <= {"hall_scan", "hall_zero"}) else []; [hide(bpy.data.objects["CT%d" % i]) for i in range(1, 8)]
+    MROW, MK = 1, 1; SEAT = audience(laugh, 3 if laugh or "hall_wide" not in ON else 0, {(MROW, MK)}) if not (set(ON) <= {"hall_scan", "hall_zero", "hall_pose"}) else []; [hide(bpy.data.objects["CT%d" % i]) for i in range(1, 8)]
     # ---- the boy, his arm in the cradle; the clerk bends over the machine
-    f, s = P.fwd(0), P.side_r(0); d = {"upperleg01__L": (-3, 0, -5), "upperleg01__R": (3, 0, 6), "spine05": (4, 0, 0), "spine03": (3, 0, 0)}
+    f, s = P.fwd(0), P.side_r(0); d = {"upperleg01__L": (-13, 14, 3), "lowerleg01__L": (20, 0, 0), "foot__L": (-7, 0, 0), "upperleg01__R": (1, 0, -5), "lowerleg01__R": (1, 0, 0), "spine05": (3, 0, -5), "spine03": (8, 6, 4), "spine01": (6, 5, 3), "clavicle__L": (0, 0, 0), "head": (5, -10, 8)}
     for n in (2, 3, 4, 5):
         d["finger%d-1__L" % n] = (1 + n, 0, 0); d["finger%d-2__L" % n] = (3 + 2 * n, 0, 0); d["finger%d-1__R" % n] = (24 + 4 * n, 0, 0); d["finger%d-2__R" % n] = (30, 0, 0)
-    pose(hero, (0, 3.02, 0), 4, d, None, floor=SZ); sh = P.bone_w(hero, "upperarm01.L"); w = Vector((PED.x - .115, PED.y - .06, SZ + PZ + .815)); shr = P.bone_w(hero, "upperarm01.R"); F.hand_ik(hero, {"L": (w, sh - s * .7 - up * .5 - f * .1), "R": (shr - up * .50 + s * .12 + f * .06, shr + s * .4 - up * .4 - f * .6)}); bpy.context.view_layer.update(); S.aim_hand(hero, "L", (f - up * .12).normalized(), (s + up * .5).normalized()); S.aim_hand(hero, "R", (-up + f * .2).normalized(), (f - s * .3).normalized())
+    pose(hero, (0, 3.02, 0), 4, d, None, floor=SZ); sh = P.bone_w(hero, "upperarm01.L"); w = Vector((PED.x - .115, PED.y - .06, SZ + PZ + .815)); shr = P.bone_w(hero, "upperarm01.R"); F.hand_ik(hero, {"L": (w, sh - s * .7 - up * .5 - f * .1), "R": (P.bone_w(hero, "upperleg01.R") + f * .135 + up * .07 - s * .035, shr + s * .55 - up * .45 - f * .25)}); bpy.context.view_layer.update(); S.aim_hand(hero, "L", (f - up * .12).normalized(), (s + up * .5).normalized()); S.aim_hand(hero, "R", (-up * .75 - s * .6 + f * .1).normalized(), (up * .4 - s * .5 + f * .3).normalized())
     d = {"spine05": (13, 0, 0), "spine03": (10, 0, 0), "upperleg01__L": (-2, 0, -5), "upperleg01__R": (4, 0, 5)}
     for n in (2, 3, 4, 5):
         for q in "LR":
@@ -295,17 +295,15 @@ def build_hall(g):
     csp = eval(clerk["spec"])
     def cface(**k):
         next(n for n in bpy.data.materials["ct0_face"].node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(pface(TMPD, csp, **k), check_existing=True)
-    top = max((part(hero, "kai_head").matrix_world @ Vector(v)).z for v in part(hero, "kai_head").bound_box); hc = P.bone_w(hero, "head"); zero = numeral("0", .40, (hc.x, hc.y, top + .22), "red"); zero.hide_render = True
+    top = max((part(hero, "kai_head").matrix_world @ Vector(v)).z for v in part(hero, "kai_head").bound_box); hc = P.bone_w(hero, "head"); zero = numeral("0", .40, (hc.x, hc.y, top + .19), "red"); zero.hide_render = True
     # ---- Mia: up on her seat, the only one who claps
     r = 7.6 + MROW * .98; t = 1.02 / r; mp = Vector((r * math.sin(t), 4 - r * math.cos(t), .15 * MROW)); d = {"spine03": (4, 0, 0), **{"finger%d-%d__%s" % (n, j, q): (3, 0, 0) for n in (2, 3, 4, 5) for j in (1, 2, 3) for q in "LR"}}; my = 180 + math.degrees(t) - 6; pose(mia, (mp.x, mp.y, 0), my, d, None, headw=1.17, floor=mp.z + .47); mf, ms = P.fwd(my), P.side_r(my); ch = (P.bone_w(mia, "upperarm01.L") + P.bone_w(mia, "upperarm01.R")) / 2
     F.hand_ik(mia, {q: (ch + mf * .21 - up * .13 + ms * k * .034, P.bone_w(mia, "upperarm01." + q) + ms * k * .5 - up * .45) for q, k in (("R", 1), ("L", -1))}); bpy.context.view_layer.update(); [S.aim_hand(mia, q, (mf * .55 + up * .8 - ms * k * .02).normalized(), (-mf * .85 + up * .4).normalized()) for q, k in (("R", 1), ("L", -1))]
     from mia_face import mia_png
     next(n for n in bpy.data.materials["mia_face"].node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(mia_png(TMPD, mouth="laugh", brows="up", look=(0, .3)), check_existing=True)
-    if laugh:
-        rn = random.Random(3)
-        for k, (o, h, near) in enumerate(SEAT):
-            if near:
-                numeral("{:,}".format(NUMS[(k * 7) % len(NUMS)]), .15, o.location + up * (h + .17))
+    for k, (o, h, near) in enumerate(SEAT):                                  # everybody has a number, only Mia has none yet
+        n_ = numeral("{:,}".format(NUMS[(k * 7 + k // 20 * 3) % len(NUMS)]), .13, o.location + up * (h + .13)); n_.pass_index = 5 if near else 0
+    q = P.bone_w(clerk, "head", True); numeral("300", .20, (q.x, q.y, q.z + .20))
     CF = [None]
 
     def view(name, p, t, roll, lens, light=(.30, .72, -.62), brd="0", opening=0, lcd="", num=False, hf=None, cf=None, **k):
@@ -318,7 +316,8 @@ def build_hall(g):
     V = Vector; bm_ = lambda *L_: [[prj(V(a)), prj(V(b)), r0, r1] for a, b, r0, r1 in L_]
     view("hall_wide", (-1.9, -14.6, 3.75), (.35, 3.0, 3.55), -1.5, 27, brd=" ", hf=dict(eyes="open", brows="sad", smile=0), look="stage", ink=.42)
     view("hall_crowd", (1.05, 5.0, 2.95), (-.55, -8, 2.05), 1.5, 24, light=(-.28, -.80, -.52), look="crowd", spot=[.5, .55, .75], lift=.8)
+    view("hall_pose", (-1.25, .45, 2.05), (.42, 2.95, 1.98), 0, 34, lcd="0", num=False, hf=dict(eyes="open", brows="sad", smile=-.6, look=(.5, -.4)), look="stage")
     view("hall_scan", (-.34, 1.92, SZ + 1.26), (PED.x - .06, PED.y - .02, SZ + PZ + .84), -4, 46, opening=48, look="close")
-    view("hall_zero", (-1.6, -1.75, 2.05), (.12, 4.2, 3.22), -1.5, 28, lcd="0", num=True, hf=dict(eyes="wide", brows="sad", smile=-.8, look=(.5, .5)), cf=dict(eyes="wide", mouth="o", brows="up", look=(-.4, -.4)), look="stage")
+    view("hall_zero", (-1.6, -1.6, 2.15), (.12, 4.2, 3.12), -1.5, 28, lcd="0", num=True, hf=dict(eyes="wide", brows="sad", smile=-.8, look=(.5, .5)), cf=dict(eyes="wide", mouth="o", brows="up", look=(-.4, -.4)), look="stage")
     view("hall_laugh", (.9, -1.2, 1.95), (-2.3, -5.9, 1.42), 2, 36, light=(-.35, -.78, -.52), look="crowd", spot=[.5, .55, .75], lift=.8)
     q = P.bone_w(mia, "head") + up * .02; view("hall_mia", q + V((-.48, 2.1, .08)), q + V((.03, 0, -.13)), -1.5, 40, light=(-.35, -.78, -.52), look="mia", spot=[.5, .5, .62], lift=.75, mia=[prj(q)])
