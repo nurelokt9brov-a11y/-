@@ -317,9 +317,9 @@ def build_room(g):
         rotw(mia, "spine04", -18, P.side_r(my) * -1); bpy.context.view_layer.update()
     eye = P.bone_w(mia, "head") + up * .10; v = tip.lerp(hc, .5) - eye; ay = math.degrees(math.atan2(v.x, -v.y)); print("LOOKAT", round(ay, 1), "pitch", round(math.degrees(math.atan2(v.z, v.xy.length)), 1))
     rotw(mia, "head", ay - my - 8, up); rotw(mia, "head", 9, P.fwd(ay)); bpy.context.view_layer.update()
-    out_ = (tip - hc); out_ = (out_ - nrm * nrm.dot(out_)).normalized(); sl, sh = P.bone_w(mia, "upperarm01.L"), P.bone_w(mia, "upperarm01.R"); wr = tip + out_ * .060 + (sl - tip).normalized() * .070 - up * .030; hs = P.bone_w(hero, "upperarm01.L")
-    F.hand_ik(mia, {"L": (wr, sl - s * .35 - up * .55), "R": (hs + up * .070 + (sh - hs).normalized() * .055, sh + s * .45 - up * .4)}); bpy.context.view_layer.update()
-    S.aim_hand(mia, "R", ((hs - sh) * Vector((1, 1, 0))).normalized() - up * .30, (-s + up * .15).normalized()); bpy.context.view_layer.update()
+    out_ = (tip - hc); out_ = (out_ - nrm * nrm.dot(out_)).normalized(); sl, sh = P.bone_w(mia, "upperarm01.L"), P.bone_w(mia, "upperarm01.R"); wr = tip + out_ * .060 + (sl - tip).normalized() * .070 - up * .030; hp_, kn_ = P.bone_w(mia, "upperleg01.R"), P.bone_w(mia, "lowerleg01.R"); th = hp_.lerp(kn_, .42) + f * .085 + s * .035      # the other hand rests on her own thigh
+    F.hand_ik(mia, {"L": (wr, sl - s * .35 - up * .55), "R": (th, sh + s * .30 - f * .35 - up * .45)}); bpy.context.view_layer.update()
+    S.aim_hand(mia, "R", (-up + f * .25 - s * .15).normalized(), (-s + f * .1).normalized()); bpy.context.view_layer.update()
     a = tip + out_ * .003; h_ = (P.bone_w(mia, "finger2-1.L") + P.bone_w(mia, "finger1-3.L", True)) / 2; ax = (h_ - a).normalized(); L_ = (h_ - a).length + .045; print("REACH", "look", round(ay), round(L_, 3), "tip", tuple(round(v, 3) for v in tip), "wrist", tuple(round(v, 3) for v in P.bone_w(mia, "wrist.L")))
     q = ax.to_track_quat("Z", "Y").to_euler()
     for nm, u0, u1, r0, r1, c in (("nib", 0, .014, .0025, .006, ink_), ("mk1", .014, .040, .0085, .0095, M("#d8304e", shade="#8c2848")), ("mk2", .040, L_, .0095, .0095, M("#f3e8d4", shade="#a493a8"))):
