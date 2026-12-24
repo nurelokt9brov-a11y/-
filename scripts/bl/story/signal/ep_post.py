@@ -73,8 +73,10 @@ def room_light(img, m, buf, people):
             elif dx < 0: ok[:, :-dx] = 0
             if dy > 0: ok[-dy:] = 0
             elif dy < 0: ok[:-dy] = 0
+            ok = ok * (L < rad * 2.4)                                        # somebody far in front of the wall says nothing about its shade: no pale ring round people
             occ += o * ok * k; wt += ok * k
-    ao = np.clip(1 - gf(occ / wt, 1.5) * 2.6, .35, 1); Pw = Pv @ C[:3, :3].T + C[:3, 3]; xw, y0, y1, z0, z1 = m["win"]; ctr = np.array([xw, (y0 + y1) / 2, (z0 + z1) / 2]); d = np.sqrt(((Pw - ctr) ** 2).sum(2)); fall = np.clip(1.36 - .15 * d, .74, 1.22)
+    q = np.clip(wt / 6, 0, 1); occ = occ / wt * q; q2 = gf(q, 14) + 1e-3; occ = occ + (1 - q) * gf(occ, 14) / q2          # where too few samples are left: the shade of the surroundings
+    ao = np.clip(1 - gf(occ, 1.5) * 2.6, .35, 1); Pw = Pv @ C[:3, :3].T + C[:3, 3]; xw, y0, y1, z0, z1 = m["win"]; ctr = np.array([xw, (y0 + y1) / 2, (z0 + z1) / 2]); d = np.sqrt(((Pw - ctr) ** 2).sum(2)); fall = np.clip(1.36 - .15 * d, .74, 1.22)
     S = np.array(m["sun"]); o = C[:3, 3]; dirs = Pw - o; beam = np.zeros((h2, w2), np.float32); N = 40; jit = np.random.default_rng(1).random((h2, w2)).astype(np.float32)
     for i in range(N):                                                       # is this bit of air in the sunlight that comes through the opening?
         t = ((i + jit) / N)[..., None]; q = o + dirs * t; u = (xw - q[..., 0]) / S[0]; py, pz = q[..., 1] + S[1] * u, q[..., 2] + S[2] * u; beam += ((q[..., 0] < xw) & (py > y0) & (py < y1) & (pz > z0) & (pz < z1) & (np.abs(py - (y0 + y1) / 2) > .04))
@@ -88,7 +90,15 @@ def draw(pre, out):
     t = np.clip(yy / (H * .62), 0, 1)[..., None]; sky = hx("#4fa3c4") * (1 - t) + hx("#ffe2ae") * t
     if m.get("grade") == "room":
         sky = hx("#9ccbd6") * (1 - t) + hx("#ffeccc") * t
-    for th, col in ((.52, "#fff1d8"), (.60, "#ffd9b8"), (.66, "#fff8ea")):
+    night = m.get("grade") == "night"
+    if night:                                                # stars, the moon and its light in the air
+        sky = hx("#141a4a") * (1 - t) + hx("#5a5aa6") * t; mo = m.get("moon", [.3, .2, -1]); rng = np.random.default_rng(int(m.get("starseed", 3))); ox = int((mo[0] % 4) * W); st_ = np.zeros((H, W), np.float32)
+        for _ in range(420):
+            x_, y_, b_ = int(rng.integers(0, W) + ox) % W, int(rng.integers(0, int(H * .75))), rng.random() ** 3; r_ = 1 + int(b_ * 2.2); st_[max(0, y_ - r_ + 1):y_ + r_, max(0, x_ - r_ + 1):x_ + r_] = .35 + .65 * b_
+        sky = sky + st_[..., None] * .8 * (1 - t); d = np.hypot(xx - mo[0] * W, yy - mo[1] * H) / W
+        if mo[2] > 0:
+            q = np.clip((.036 - d) * W * .7, 0, 1)[..., None]; cr = np.clip((np.hypot(xx - mo[0] * W + .010 * W, yy - mo[1] * H + .006 * W) / W - .009) * W, 0, 1)[..., None] * .08 + .92; sky = sky + np.exp(-(d / .12) ** 2)[..., None] * hx("#5a6ab8") * .75; sky = sky * (1 - q) + hx("#fff6d8") * cr * q
+    for th, col in ((.56, "#3b4288"), (.64, "#4c529c")) if night else ((.52, "#fff1d8"), (.60, "#ffd9b8"), (.66, "#fff8ea")):
         q = np.clip((SK - th) * 40, 0, 1)[..., None]; sky = sky * (1 - q) + hx(col) * q
     g = np.where(z > 198, np.clip(img[..., 1] - np.maximum(img[..., 0], img[..., 2]), 0, 1), 0)[..., None]; img = (img - g * np.array([0, 1, 0])) + g * sky
     gr = m.get("grade")
@@ -98,6 +108,12 @@ def draw(pre, out):
         img = img * np.array([1.0, .93, .84]); d = np.hypot((xx / W - .78) * 1.5, yy / H - .42)[..., None]; img = img * (.80 + .34 * np.exp(-(d / .55) ** 2))
     if gr == "city":                                         # late sun: deeper shade, warm light
         img = np.clip(img * np.array([1.05, .99, .93]), 0, 1); img = img + (img * img * (3 - 2 * img) - img) * .55
+    if gr == "night":                                        # moonlight: cold and deep, people a little brighter, a warm lamp
+        f = (np.clip((z - 10) / 80, 0, 1) ** .8 * .55 * (z < 198))[..., None]; solid = (z < 198)[..., None]; lum = img.mean(2, keepdims=True); c_ = (lum + (img - lum) * .72); c_ = c_ * c_ * (3 - 2 * c_) * .6 + c_ * .4; c_ = c_ * (hx("#7f92e0") * (1 - .42 * people) + np.array([1.0, .92, .88]) * .42 * people) * 1.02
+        lm = m.get("lamp")
+        if lm and lm[2] > 0:
+            r_ = 5.0 * m["fx"] * W / lm[2]; g2 = (np.exp(-((xx - lm[0] * W) ** 2 + (yy - lm[1] * H) ** 2) / (2 * r_ ** 2)) * np.exp(-((z - lm[2]) / 7) ** 2))[..., None]; c_ = c_ + img * hx("#ffb864") * g2 * .75; r2 = r_ * .16; c_ = c_ + (np.exp(-((xx - lm[0] * W) ** 2 + (yy - lm[1] * H) ** 2) / (2 * r2 ** 2)) * .55)[..., None] * hx("#ffc070") * (z > lm[2] - 1.5)[..., None]
+        c_ = c_ * (1 - f) + hx("#4a55a4") * f; lit = np.clip((img[..., 0] - img[..., 2] - .30) * 6, 0, 1) * (z > 60) * (z < 198); c_ = c_ * (1 - lit[..., None]) + hx("#ffd98a") * lit[..., None]; img = np.where(solid, c_, img)
     beam = None
     if gr == "room":
         img, beam = room_light(img, m, buf, people); img = img * np.array([1.10, 1.01, .94]); img = np.clip(img, 0, 1); img = img + (img * img * (3 - 2 * img) - img) * .35
@@ -117,6 +133,10 @@ def draw(pre, out):
         for x, y, zz, rad, col, a_ in m.get("glow", []):                     # coloured light in the air round the lamps and the number
             if zz > 0:
                 r_ = rad * m["fx"] * W / zz; img = 1 - (1 - np.clip(img, 0, 1)) * (1 - (np.exp(-((xx - x * W) ** 2 + (yy - y * H) ** 2) / (2 * r_ ** 2)) * a_)[..., None] * hx(col))
+    if m.get("wave"):                                        # ring of pressed air and the flash of a blow
+        x_, y_, t_ = m["wave"]
+        if 0 <= t_ < .6:
+            d = np.hypot(xx - x_ * W, (yy - y_ * H) * 1.05) / W; r_ = .05 + 1.5 * t_; q = np.exp(-((d - r_) / (.012 + .05 * t_)) ** 2) * (1 - t_ / .6) * .55 + np.exp(-(d / .10) ** 2) * max(0, 1 - t_ / .18); img = np.clip(img + q[..., None] * hx("#fff4d8"), 0, 1)
     bl = np.stack([gf(np.clip(img[..., q] - .78, 0, 1), 16) for q in range(3)], 2); img = np.clip(img + bl * .55, 0, 1)
     img *= 1 - .24 * np.clip((np.hypot((xx - W / 2) / W, (yy - H / 2) / H) - .42) * 3, 0, 1)[..., None]
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))

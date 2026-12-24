@@ -20,6 +20,10 @@ SPECS = [
     dict(g=0, age=.48, weight=.55, height=.48, top="#b8486a", cl=("female_casualsuit01", "shoes02"), skin="#865638", hair="#20151c", st="curly"),
     dict(g=1, age=.60, weight=.80, height=.52, cl=("male_worksuit01", "toigo_ankle_boots_male"), skin="#e8b08a", hair="#4a2c26", st="bald", stache=1),
     dict(g=1, age=.52, weight=.50, height=.58, cl=("male_casualsuit05", "shoes03"), skin="#d39a72", hair="#2c1c22", st="slick", beard="stubble"),
+    dict(g=1, age=.45, weight=.66, muscle=1.0, height=.80, top="#a8323c", cl=("male_casualsuit02", "toigo_ankle_boots_male"), skin="#dfa27c", hair="#2a1a20", st="short", beard="full", bw=.060),            # 8 Rex, 300
+    dict(g=1, age=.40, weight=.50, muscle=.85, height=.62, cl=("male_casualsuit05", "shoes03"), top="#e0922e", skin="#e9b48c", hair="#c8642c", st="messy", beard="stubble", bw=.050),          # 9 first fight, 500
+    dict(g=0, age=.42, weight=.42, muscle=.80, height=.56, cl=("female_sportsuit01", "shoes02"), skin="#d9a27c", hair="#3a2a5a", st="bun", iris="#7a5aa8"),                                     # 10 second fight, 2,000
+    dict(g=1, age=.55, weight=.92, muscle=1.0, height=.95, cl=("male_worksuit01", "toigo_ankle_boots_male"), skin="#b87a56", hair="#201820", st="bald", beard="full", bw=.066),                 # 11 third fight, 6,000
 ]
 sp = SPECS[IDX]; sp["i"] = IDX; fem = sp["g"] < .5; TEX = os.path.join(OD, "tex"); os.makedirs(TEX, exist_ok=True)
 
@@ -36,7 +40,7 @@ def flatter(path, top=False):
     Image.fromarray((a * 255).astype("uint8")).filter(ImageFilter.SMOOTH).save(p); return p
 
 
-body = human.make_person(gender=sp["g"], age=sp["age"], muscle=.5, weight=sp["weight"], height=sp["height"], hair=None, clothes=sp["cl"], subdiv=0)
+body = human.make_person(gender=sp["g"], age=sp["age"], muscle=sp.get('muscle', .5), weight=sp["weight"], height=sp["height"], hair=None, clothes=sp["cl"], subdiv=0)
 new = list(bpy.data.objects); TS.bake_targets(body); only_body(body); rig = next(o for o in new if o.type == "ARMATURE"); rig.name = "CT%d" % IDX; pre = "ct%d_" % IDX; eyes = None; SKS = K.shade_of(sp["skin"], .80, (.96, .82, .86)); SK2 = K.paint(pre + "skin", sp["skin"], SKS, at=.22)
 for o in new:
     if o.type != "MESH":
