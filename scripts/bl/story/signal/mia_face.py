@@ -1,7 +1,7 @@
 """Mia's drawn face, projected onto the front of her smooth head. mia_png(eyes, look, mouth, brows) -> png path"""
 import os, math
 from PIL import Image, ImageDraw, ImageFilter
-SK, INK_, LIP = (255, 214, 184), (58, 30, 34), (196, 84, 88)
+SK, INK_, LIP = (244, 194, 158), (58, 30, 34), (196, 84, 88)
 
 
 def bez(p0, p1, p2, n=40):
@@ -20,39 +20,36 @@ def mia_png(folder, eyes="open", look=(0, 0), mouth="smile", brows="calm"):
     p = os.path.join(folder, "mia_%s_%.2f_%.2f_%s_%s.png" % (eyes, look[0], look[1], mouth, brows))
     if os.path.exists(p):
         return p
-    S = 2048; im = Image.new("RGB", (S, S), SK)
+    S = 2048; im = Image.new("RGB", (S, S), SK); AX = .76                       # AX = head width / height: circles stay round on the head
     X = lambda x: S / 2 + x * S / 2; Y = lambda z: S / 2 - z * S / 2; U = S / 2
     b = Image.new("L", (S, S), 0); bd = ImageDraw.Draw(b)
     for sg in (-1, 1):
-        bd.ellipse([X(sg * .52) - .15 * U, Y(-.42) - .085 * U, X(sg * .52) + .15 * U, Y(-.42) + .085 * U], fill=120)
-    im.paste((255, 150, 140), mask=b.filter(ImageFilter.GaussianBlur(26))); d = ImageDraw.Draw(im)
+        bd.ellipse([X(sg * .50) - .17 * U, Y(-.36) - .08 * U, X(sg * .50) + .17 * U, Y(-.36) + .08 * U], fill=60)
+    im.paste((246, 150, 130), mask=b.filter(ImageFilter.GaussianBlur(40))); d = ImageDraw.Draw(im)
     for sg in (-1, 1):
-        cx, cy = X(sg * .37), Y(-.12); rx, ry = .155 * U, .205 * U; k = {"open": 1.0, "wide": 1.12, "half": .72, "closed": 0, "happy": 0}[eyes]
+        cx, cy = X(sg * .41), Y(-.13); rx, ry = .180 * U, .102 * U; k = {"open": 1.0, "wide": 1.25, "half": .6, "closed": 0, "happy": 0}[eyes]
+        inn, out = (cx - sg * rx, cy + ry * .30), (cx + sg * rx, cy - ry * .10)
         if k:
-            m = Image.new("L", (S, S), 0); md = ImageDraw.Draw(m); md.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=255)
-            top = cy + ry - 2 * ry * k; md.rectangle([0, 0, S, top], fill=0)
-            e = Image.new("RGB", (S, S), (255, 253, 250)); ed = ImageDraw.Draw(e); ed.rectangle([0, 0, S, top + .055 * U], fill=(226, 212, 226))
-            ix, iy = cx + look[0] * .055 * U, cy + look[1] * .06 * U + .01 * U; r1, r2 = .118 * U, .158 * U
-            ed.ellipse([ix - r1, iy - r2, ix + r1, iy + r2], fill=(74, 36, 30))
-            for j in range(30):                                            # the iris glows toward its lower edge
-                t = j / 29; q = 1 - .10 * t; yy = iy + r2 * (.10 + .55 * t); h = r2 * .30 * (1 - t * .6); col = tuple(int(a + (c - a) * t) for a, c in zip((100, 52, 34), (190, 112, 62)))
-                ed.ellipse([ix - r1 * .78 * (1 - t * .35), yy - h, ix + r1 * .78 * (1 - t * .35), yy + h * .7], fill=col)
-            ed.ellipse([ix - r1 * .46, iy - r2 * .52, ix + r1 * .46, iy + r2 * .36], fill=(30, 14, 20))
-            ed.ellipse([ix - r1 * .62, iy - r2 * .72, ix - r1 * .02, iy - r2 * .14], fill=(255, 255, 255)); ed.ellipse([ix + r1 * .26, iy + r2 * .30, ix + r1 * .56, iy + r2 * .56], fill=(255, 240, 225))
-            im.paste(e, mask=m); d = ImageDraw.Draw(im); L_ = top
-            lid = bez((cx - sg * rx * 1.02, L_ + ry * .52 * k), (cx - sg * rx * .1, L_ - ry * .42 * k), (cx + sg * rx * 1.16, L_ + ry * .44 * k)); stroke(d, lid, .012 * U, .030 * U, INK_, .042 * U)
-            for a, b_ in ((.88, .30), (1.08, .20)):                       # two lashes at the outer corner
-                stroke(d, bez((cx + sg * rx * (a + .02), L_ + ry * (.24 if a < 1 else .44) * k), (cx + sg * rx * (a + .22), L_ + ry * .16), (cx + sg * rx * (a + .36), L_ - ry * (b_ - .22))), .026 * U, .006 * U, INK_)
-            stroke(d, bez((cx - sg * rx * .25, cy + ry * 1.02), (cx + sg * rx * .4, cy + ry * 1.10), (cx + sg * rx * .92, cy + ry * .62)), .004 * U, .008 * U, (150, 84, 76), .011 * U)
-            stroke(d, bez((cx - sg * rx * .7, L_ - ry * .06), (cx, L_ - ry * .40), (cx + sg * rx * .85, L_ + ry * .02)), .004 * U, .004 * U, (214, 146, 122), .010 * U)
+            upl = bez(inn, (cx - sg * rx * .05, cy - ry * 2.15 * k), out); low = bez(out, (cx + sg * rx * .10, cy + ry * 1.75), inn)
+            m = Image.new("L", (S, S), 0); ImageDraw.Draw(m).polygon(upl + low, fill=255); e = Image.new("RGB", (S, S), (250, 244, 238)); ed = ImageDraw.Draw(e)
+            ix, iy = cx + look[0] * .055 * U, cy - .008 * U + look[1] * .03 * U; r = .122 * U; q = r * AX
+            ed.ellipse([ix - r, iy - q, ix + r, iy + q], fill=(62, 34, 28)); ed.ellipse([ix - r * .82, iy - q * .70, ix + r * .82, iy + q * .84], fill=(122, 74, 46)); ed.ellipse([ix - r * .45, iy - q * .45, ix + r * .45, iy + q * .45], fill=(28, 16, 20)); ed.ellipse([ix - r * .55, iy - q * .62, ix - r * .12, iy - q * .19], fill=(255, 255, 255))
+            sh = Image.new("L", (S, S), 0); ImageDraw.Draw(sh).line(upl, fill=110, width=int(.05 * U)); e.paste((96, 66, 72), mask=sh); im.paste(e, mask=m); d = ImageDraw.Draw(im)
+            stroke(d, upl, .010 * U, .024 * U, INK_, .030 * U); stroke(d, bez(out, (out[0] + sg * .02 * U, out[1] - .008 * U), (out[0] + sg * .042 * U, out[1] - .026 * U)), .022 * U, .005 * U, INK_)
+            stroke(d, low[4:26], .004 * U, .004 * U, (150, 92, 78), .010 * U); stroke(d, [(x, y - .038 * U) for x, y in upl[7:35]], .003 * U, .003 * U, (196, 134, 112), .009 * U)
         else:
-            s_ = -1 if eyes == "happy" else 1; lid = bez((cx - rx, cy + .04 * U), (cx, cy + .04 * U + s_ * .20 * U), (cx + rx, cy + .04 * U)); stroke(d, lid, .014 * U, .014 * U, INK_, .040 * U)
-        by = Y(.235); dy = {"calm": (0, 0), "up": (-.05, -.05), "sad": (-.07, .02), "down": (.07, -.01)}[brows]
-        stroke(d, bez((cx - sg * rx * .85, by + dy[0] * U + .02 * U), (cx + sg * rx * .1, by - .075 * U + dy[1] * U), (cx + sg * rx * 1.15, by + dy[1] * U + .03 * U)), .020 * U, .008 * U, (112, 60, 42), .030 * U)
-    nx, ny = X(0), Y(-.40); stroke(d, bez((nx - .032 * U, ny), (nx, ny + .020 * U), (nx + .032 * U, ny)), .006 * U, .006 * U, (214, 134, 112), .014 * U)
-    mx, my = X(0), Y(-.60)
+            s_ = -1 if eyes == "happy" else 1; stroke(d, bez((cx - rx, cy + .02 * U), (cx, cy + .02 * U + s_ * .11 * U), (cx + rx, cy + .02 * U)), .010 * U, .010 * U, INK_, .026 * U)
+        by = Y(.105); i_, o_ = {"calm": (0, 0), "up": (-.04, -.04), "sad": (-.05, .02), "down": (.05, -.015)}[brows]
+        stroke(d, bez((cx - sg * rx * .95, by + i_ * U + .012 * U), (cx + sg * rx * .2, by - .050 * U + min(i_, o_) * U), (cx + sg * rx * 1.25, by + o_ * U + .022 * U)), .024 * U, .007 * U, (92, 54, 42), .030 * U)
+    nx, ny = X(0), Y(-.385)
+    stroke(d, bez((nx - .050 * U, ny + .002 * U), (nx, ny + .024 * U), (nx + .050 * U, ny + .002 * U)), .008 * U, .008 * U, (176, 104, 84), .012 * U)
+    stroke(d, bez((nx + .085 * U, ny - .050 * U), (nx + .112 * U, ny - .018 * U), (nx + .080 * U, ny + .002 * U)), .004 * U, .006 * U, (190, 118, 96), .011 * U)
+    mx, my = X(0), Y(-.585)
     if mouth == "smile":
-        stroke(d, bez((mx - .125 * U, my - .012 * U), (mx, my + .085 * U), (mx + .125 * U, my - .012 * U)), .008 * U, .008 * U, (140, 52, 60), .020 * U)
+        d.polygon(bez((mx - .17 * U, my), (mx, my + .125 * U), (mx + .17 * U, my)) + bez((mx + .17 * U, my), (mx, my + .035 * U), (mx - .17 * U, my)), fill=(228, 146, 130)); d.polygon(bez((mx - .17 * U, my), (mx - .04 * U, my - .050 * U), (mx, my - .018 * U)) + bez((mx, my - .018 * U), (mx + .04 * U, my - .050 * U), (mx + .17 * U, my)) + bez((mx + .17 * U, my), (mx, my + .040 * U), (mx - .17 * U, my)), fill=(212, 122, 112))
+        stroke(d, bez((mx - .24 * U, my - .040 * U), (mx, my + .078 * U), (mx + .24 * U, my - .040 * U)), .008 * U, .008 * U, (122, 52, 54), .015 * U)
+        for sg in (-1, 1):
+            stroke(d, bez((mx + sg * .245 * U, my - .062 * U), (mx + sg * .272 * U, my - .040 * U), (mx + sg * .262 * U, my - .012 * U)), .004 * U, .004 * U, (196, 126, 104), .010 * U)
     elif mouth == "flat":
         stroke(d, bez((mx - .07 * U, my + .01 * U), (mx, my + .005 * U), (mx + .07 * U, my + .01 * U)), .008 * U, .008 * U, (140, 52, 60), .018 * U)
     else:                                                                  # talking: a (big), e (mid), o (round)
