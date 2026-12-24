@@ -155,7 +155,7 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
     for s in (-1, 1):
         x, y = cx + s * 140, cy + 8
         rx, ry = 50, 62
-        opn = {"calm": 0.95, "open": 0.85, "wide": 1.15, "closed": 0.0, "narrow": 0.22}[eyes] * (1 - blink)
+        opn = {"calm": 0.95, "open": 0.85, "wide": 1.15, "closed": 0.0, "narrow": 0.22, "soft": 1.0}[eyes] * (1 - blink)
         lid = y + ry - 2 * ry * opn
         if opn > 0.03:
             mask = Image.new("L", im.size, 0)
@@ -165,6 +165,9 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
             im.paste(ink, mask=mask)
             hx, hy = x + lx - rx * 0.35, max(y + ly - ry * 0.35, lid + 12)
             d.ellipse([hx - 7, hy - 7, hx + 7, hy + 7], fill=(250, 250, 252))
+        if eyes == "soft" and opn > 0.03:                     # friendly: the lid follows the round eye
+            d.line([(x + lx + rx * 1.28 * math.sin(q), y + ly + 6 - ry * 1.22 * math.cos(q)) for q in [i / 12 * 2.3 - 1.15 for i in range(13)]], fill=ink, width=10, joint="curve"); d.line([(x + 44 * q / 6, y - 112 + 14 * (q / 6) ** 2) for q in range(-6, 7)], fill=ink, width=12, joint="curve")
+            continue
         d.line([(x - rx * 1.45, lid + 6), (x - rx * 0.3, lid - 3), (x + rx * 0.6, lid - 2), (x + rx * 1.4, lid + 5)],
                fill=ink, width=11, joint="curve")
         d.line([(x - rx * 1.1, lid - 22), (x, lid - 27), (x + rx * 1.1, lid - 21)], fill=(120, 110, 130), width=5,
@@ -182,6 +185,8 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
     if mouth > 0.08:
         w, h = 26 + mouth * 8, 10 + mouth * 32
         d.ellipse([cx - w, my - h, cx + w, my + h], fill=(80, 22, 30), outline=ink, width=10)
+    elif eyes == "soft":
+        d.line([(cx + 58 * q / 8, my + smile * (14 - 24 * (q / 8) ** 2)) for q in range(-8, 9)], fill=ink, width=11, joint="curve")
     else:
         d.line([(cx - 22, my - smile * 6), (cx, my + smile * 12), (cx + 22, my - smile * 6)], fill=ink, width=9, joint="curve")
     path = path or os.path.join(TMP, f"face_{eyes}_{brows}_{mouth:.2f}_{smile:.2f}_{look[0]:.2f}_{look[1]:.2f}_{blink:.2f}.png")

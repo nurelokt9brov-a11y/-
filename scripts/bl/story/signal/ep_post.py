@@ -1,5 +1,5 @@
 """python3 ep_post.py <indir> <outdir> [name,...] : ink, sky, grade, number labels"""
-import sys, os, json, glob
+import sys, os, json, glob, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import blast_post as B
@@ -14,10 +14,34 @@ def label(im, x, y, txt, col, s):
     d.polygon([(x - s * .3, y - 2), (x + s * .3, y - 2), (x, y + s * .42)], fill=(28, 16, 38, 255)); d.rounded_rectangle(b, s * .3, fill=(28, 16, 38, 255), outline=col, width=max(3, int(s * .09))); d.text((x, y - h / 2), txt, font=f, fill=col, anchor="mm")
 
 
+def room_light(img, m, buf, people):
+    """what the flat paint lacks: soft contact shade, falloff from the window, a real beam of dusty light"""
+    h2, w2 = H // 2, W // 2; rs = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((w2, h2), Image.BOX)); Z = np.asarray(Image.fromarray((buf["i"][..., 2] * 200).astype(np.float32)).resize((w2, h2), Image.NEAREST)); n = np.stack([rs(buf["n"][..., k].astype(np.float32)) for k in range(3)], 2) * 2 - 1
+    C = np.array(m["cam"]); y, x = np.mgrid[0:h2, 0:w2].astype(np.float32); f = m["fx"] * w2; vx, vy = (x - w2 / 2) / f, -(y - h2 / 2) / f; Pv = np.stack([vx * Z, vy * Z, -Z], 2); occ, wt = np.zeros((h2, w2), np.float32), np.zeros((h2, w2), np.float32) + .01
+    for rad, k in ((.05, 1.0), (.13, 1.0), (.32, .8)):                       # three sizes of contact shade
+        px = np.clip(rad * f / max(np.median(Z), .3), 2, 90)
+        for a in range(10):
+            t = a * .6283 + rad * 9; dx, dy = int(round(px * math.cos(t))), int(round(px * math.sin(t))); q = np.roll(np.roll(Pv, -dy, 0), -dx, 1); D = q - Pv; L = np.sqrt((D ** 2).sum(2)) + 1e-4; c = (D * n).sum(2) / L; o = np.clip(c - .20, 0, 1) * np.clip(1.6 - L / (rad * 2.2), 0, 1)
+            ok = np.ones((h2, w2), np.float32)
+            if dx > 0: ok[:, -dx:] = 0
+            elif dx < 0: ok[:, :-dx] = 0
+            if dy > 0: ok[-dy:] = 0
+            elif dy < 0: ok[:-dy] = 0
+            occ += o * ok * k; wt += ok * k
+    ao = np.clip(1 - gf(occ / wt, 1.5) * 2.6, .35, 1); Pw = Pv @ C[:3, :3].T + C[:3, 3]; xw, y0, y1, z0, z1 = m["win"]; ctr = np.array([xw, (y0 + y1) / 2, (z0 + z1) / 2]); d = np.sqrt(((Pw - ctr) ** 2).sum(2)); fall = np.clip(1.36 - .15 * d, .74, 1.22)
+    S = np.array(m["sun"]); o = C[:3, 3]; dirs = Pw - o; beam = np.zeros((h2, w2), np.float32); N = 40; jit = np.random.default_rng(1).random((h2, w2)).astype(np.float32)
+    for i in range(N):                                                       # is this bit of air in the sunlight that comes through the opening?
+        t = ((i + jit) / N)[..., None]; q = o + dirs * t; u = (xw - q[..., 0]) / S[0]; py, pz = q[..., 1] + S[1] * u, q[..., 2] + S[2] * u; beam += ((q[..., 0] < xw) & (py > y0) & (py < y1) & (pz > z0) & (pz < z1) & (np.abs(py - (y0 + y1) / 2) > .04))
+    beam = gf(beam * np.minimum(Z, 6) / N, 1.3); up = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((W, H), Image.BICUBIC))[..., None]; ao, fall, beam = up(ao), up(gf(fall, 1)), up(beam); out = (np.asarray(Image.fromarray(Z).resize((W, H), Image.NEAREST)) > 7.5)[..., None]
+    ao = ao * (1 - .35 * people) + .35 * people; img = np.where(out, img, img * (hx("#4c3560") * (1 - ao) + ao) * (fall * (1 - .4 * people) + .4 * people)); return img, np.clip(beam * .10, 0, .22)
+
+
 def draw(pre, out):
     m = json.load(open(pre + "_meta.json")); img = np.asarray(Image.open(pre + "_rgb.png").convert("RGB").resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
     buf = dict(np.load(pre + "_buf.npz")); z = fit(buf["i"][..., 2] * 200); wt = np.round(buf["i"][..., 1] * 10); people = gf(fit((wt == 5).astype(np.float32)), 1.2)[..., None]
     t = np.clip(yy / (H * .62), 0, 1)[..., None]; sky = hx("#4fa3c4") * (1 - t) + hx("#ffe2ae") * t
+    if m.get("grade") == "room":
+        sky = hx("#9ccbd6") * (1 - t) + hx("#ffeccc") * t
     for th, col in ((.52, "#fff1d8"), (.60, "#ffd9b8"), (.66, "#fff8ea")):
         q = np.clip((SK - th) * 40, 0, 1)[..., None]; sky = sky * (1 - q) + hx(col) * q
     g = np.where(z > 150, np.clip(img[..., 1] - np.maximum(img[..., 0], img[..., 2]), 0, 1), 0)[..., None]; img = (img - g * np.array([0, 1, 0])) + g * sky
@@ -26,11 +50,22 @@ def draw(pre, out):
         f = (np.clip((z - 9) / 70, 0, 1) ** .8 * .62 * (z < 150))[..., None]; img = img * (1 - f) + hx("#ffdcb4") * f
     if gr == "warm":
         img = img * np.array([1.0, .93, .84]); d = np.hypot((xx / W - .78) * 1.5, yy / H - .42)[..., None]; img = img * (.80 + .34 * np.exp(-(d / .55) ** 2))
+    beam = None
+    if gr == "room":
+        img, beam = room_light(img, m, buf, people); img = img * np.array([1.10, 1.01, .94]); img = np.clip(img, 0, 1); img = img + (img * img * (3 - 2 * img) - img) * .35
     if gr == "hall":                                         # spotlight on the stage, the rest sinks into violet
         cx, cy, r = m.get("spot", [.5, .5, .5]); d = np.hypot((xx / W - cx) * 1.6, yy / H - cy)[..., None]; k = np.clip(1.15 - d / r * .55, .0, 1); k = np.maximum(k, people * m.get("lift", 0)); img = img * (hx("#6a5aa8") * .75 * (1 - k) + np.array([1.04, 1.0, .95]) * k)
     img *= 1 + G[..., None] * (.014 * (1 - people) + .004 * people); s = buf["i"].shape[1] / 3840 * 1.1; lw = m.get("ink", 1.0)
     ik = K.ink(buf, thick=lw * 15 * s, inner=lw * 6 * s, bg=(.5 + .5 * lw) * 4 * s, crease=.25); ik = np.asarray(Image.fromarray((ik * 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)).astype(np.float32)[..., None] / 255
-    img = np.clip(img * (1 - ik) + hx("#1c1026") * ik, 0, 1); bl = np.stack([gf(np.clip(img[..., q] - .78, 0, 1), 16) for q in range(3)], 2); img = np.clip(img + bl * .55, 0, 1)
+    wide = np.clip(gf((people[..., 0] > .02).astype(np.float32), 5) * 3, 0, 1)[..., None]; line_c = hx("#1c1026") if gr != "room" else hx("#1c1026") * wide + hx("#46284e") * (1 - wide); img = np.clip(img * (1 - ik) + line_c * ik, 0, 1)
+    if beam is not None:
+        img = 1 - (1 - img) * (1 - beam * hx("#ffdca0"))
+        for x, y, zz in m.get("bulbs", []):
+            if zz > 0:
+                img = np.clip(img + (np.exp(-((xx - x * W) ** 2 + (yy - y * H) ** 2) / (2 * (W * .011) ** 2)) * .20)[..., None] * hx("#ffc070"), 0, 1)
+        for x, y, zz in m.get("glow", []):
+            r_ = W * .05 * 2.2 / zz; img = np.clip(img + (np.exp(-((xx - x * W) ** 2 + (yy - y * H) ** 2) / (2 * r_ ** 2)) * .26)[..., None] * hx("#ff6a4a") * (1 - .6 * people), 0, 1)
+    bl = np.stack([gf(np.clip(img[..., q] - .78, 0, 1), 16) for q in range(3)], 2); img = np.clip(img + bl * .55, 0, 1)
     img *= 1 - .24 * np.clip((np.hypot((xx - W / 2) / W, (yy - H / 2) / H) - .42) * 3, 0, 1)[..., None]
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
     for x, y, zz, txt, col, s_ in m["labels"]:

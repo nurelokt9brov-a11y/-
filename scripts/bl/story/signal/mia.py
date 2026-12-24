@@ -106,15 +106,15 @@ for j in range(nv + 1):
     for i in range(nu):
         a = 2 * math.pi * i / nu; vs.append(surf(math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)))
 fs = [(j * nu + i, j * nu + (i + 1) % nu, (j + 1) * nu + (i + 1) % nu, (j + 1) * nu + i) for j in range(nv) for i in range(nu)]
-SKIN_ = "#f4c29e"; body.data.materials.clear(); skm = K.paint("mia_skin2", SKIN_, "#cb8670", at=.24); body.data.materials.append(skm)
-fm_ = K.paint("mia_face", "#ffffff", "#d4b0b4", img=mia_png(TEX), at=.16)
+SKIN_ = "#f4c29e"; body.data.materials.clear(); skm = K.paint("mia_skin2", SKIN_, "#d8997f", at=.24); body.data.materials.append(skm)
+fm_ = K.paint("mia_face", "#ffffff", "#e3cac8", img=mia_png(TEX), at=.16)
 
 
 def add(name, vs, fs, mat):
     me = bpy.data.meshes.new(name); me.from_pydata([tuple(v) for v in vs], [], fs); me.materials.append(mat); o = bpy.data.objects.new(name, me); body.users_collection[0].objects.link(o); smooth(o); bpy.context.view_layer.update(); to_bone(o, rig, "head"); return o
 
 
-hd_ = add("mia_head", vs, fs, fm_); uv = hd_.data.uv_layers.new(); hd_.data.materials.append(K.paint("mia_skin3", SKIN_, "#cb8670", at=.16))
+hd_ = add("mia_head", vs, fs, fm_); uv = hd_.data.uv_layers.new(); hd_.data.materials.append(K.paint("mia_skin3", SKIN_, "#d8997f", at=.16))
 for p in hd_.data.polygons:
     back = sum(vs[i].y for i in p.vertices) / 4 > HC.y - .02; p.material_index = int(back)
     for li, vi in zip(p.loop_indices, p.vertices):
