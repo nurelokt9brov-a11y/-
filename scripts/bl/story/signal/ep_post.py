@@ -14,6 +14,38 @@ def label(im, x, y, txt, col, s):
     d.polygon([(x - s * .3, y - 2), (x + s * .3, y - 2), (x, y + s * .42)], fill=(28, 16, 38, 255)); d.rounded_rectangle(b, s * .3, fill=(28, 16, 38, 255), outline=col, width=max(3, int(s * .09))); d.text((x, y - h / 2), txt, font=f, fill=col, anchor="mm")
 
 
+TIERS = ((50, "#d6d2e2"), (500, "#86e096"), (1000, "#79c0ff"), (10 ** 9, "#ffd564"))
+
+
+def crowd_nums(im, m, z):
+    """a number over every visible head: bright, scaled by distance, moved so that it covers neither faces nor other numbers"""
+    d = ImageDraw.Draw(im); L, F_ = [], []; ppm = m["fx"] * W
+    for x, y, zz, *_ in m.get("faces", []):
+        if zz > 0:
+            r = .17 * ppm / zz; F_.append((x * W - r, y * H - r, x * W + r, y * H + r))
+    for x, y, zz, t, fx_, fy in m["nums"]:
+        if zz < .3 or not (-.02 < x < 1.02 and 0 < fy < 1.05):
+            continue
+        a, b = int(min(max(fx_ * W, 0), W - 1)), int(min(max(fy * H, 0), H - 1)); r = .10 * ppm / zz; q = int(max(1, r * .7)); seen = np.mean(np.abs(z[max(0, b - q):b + q + 1, max(0, a - q):a + q + 1] - zz) < .45)
+        if seen > .35:
+            L.append((zz, x * W, y * H, t)); F_.append((a - r, b - r * 1.2, a + r, b + r * 1.2))
+    ov = lambda p, q: max(0, min(p[2], q[2]) - max(p[0], q[0])) * max(0, min(p[3], q[3]) - max(p[1], q[1])); B_ = []
+    for zz, x, y, t in sorted(L):
+        best = None; s0 = min(max(.155 * ppm / zz, 13), 54)
+        for sc_ in (1, .85, .72):
+            s = max(s0 * sc_, 12); w = d.textlength(t, font=ImageFont.truetype(FB, int(s))) + s * .2
+            for dy in (0, .35, .7, 1.1):
+                for dx in (0, -.35, .35, -.7, .7):
+                    c = (x + dx * w / 2, y - dy * s); bx = (c[0] - w / 2, c[1] - s * .86, c[0] + w / 2, c[1]); A = w * s; k = 6 * sum(ov(bx, q) for *_, q in B_) / A + 2.2 * sum(ov(bx, q) for q in F_) / A + .25 * dy + .35 * abs(dx) + 1.0 * (1 - sc_)
+                    if best is None or k < best[0]:
+                        best = (k, s, c, t, bx, zz)
+        if sum(ov(best[4], q) for *_, q in B_) < .40 * best[1] * (best[4][2] - best[4][0]):
+            B_.append((best[1], best[2], best[3], best[5], best[4]))
+    for s, c, t, zz, _ in sorted(B_, key=lambda q: -q[3]):
+        v = int(t.replace(",", "")); col = next(k for n, k in TIERS if v < n); d.text((c[0], c[1]), t, font=ImageFont.truetype(FB, int(s)), fill=col, anchor="ms", stroke_width=max(2, int(s * .13)), stroke_fill="#1c1026")
+    print("NUMS", len(B_), "of", len(L), "visible")
+
+
 def room_light(img, m, buf, people):
     """what the flat paint lacks: soft contact shade, falloff from the window, a real beam of dusty light"""
     h2, w2 = H // 2, W // 2; rs = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).resize((w2, h2), Image.BOX)); Z = np.asarray(Image.fromarray((buf["i"][..., 2] * 200).astype(np.float32)).resize((w2, h2), Image.NEAREST)); n = np.stack([rs(buf["n"][..., k].astype(np.float32)) for k in range(3)], 2) * 2 - 1
@@ -68,6 +100,8 @@ def draw(pre, out):
     bl = np.stack([gf(np.clip(img[..., q] - .78, 0, 1), 16) for q in range(3)], 2); img = np.clip(img + bl * .55, 0, 1)
     img *= 1 - .24 * np.clip((np.hypot((xx - W / 2) / W, (yy - H / 2) / H) - .42) * 3, 0, 1)[..., None]
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
+    if m.get("nums"):
+        crowd_nums(im, m, z)
     for x, y, zz, txt, col, s_ in m["labels"]:
         if zz > 0:
             label(im, x * W, y * H, txt, col, s_)

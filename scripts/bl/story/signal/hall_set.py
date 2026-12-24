@@ -241,7 +241,7 @@ def audience(laugh, near=3, skip=()):
     for i in range(1, 8):
         rig = bpy.data.objects["CT%d" % i]; sp = eval(rig["spec"]); L_ = []
         for k in range(3 if laugh else 2):
-            kd = kinds[(i + k * 2) % len(kinds)]; kd = "belly" if kd == "clap" else kd; sit(rig, kd, i + k); e, mo, br = ex[(i + k) % 3]; f0 = bpy.data.materials["ct%d_face" % i]; f1 = f0.copy(); next(n for n in f1.node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(pface(TMPD, sp, eyes=e, mouth=mo, brows=br, look=((-.4, 0), (.3, 0), (0, 0))[k % 3]), check_existing=True); full = bake_uv(rig, "s%d%d" % (i, k), {f0.name: f1}); t = bpy.data.objects.new("t", full); COL.objects.link(t); m = t.modifiers.new("d", "DECIMATE"); m.ratio = .16; bpy.context.view_layer.update(); lo = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); L_.append((full, lo, max(v.co.z for v in full.vertices)))
+            kd = kinds[(i + k * 2) % len(kinds)]; kd = "belly" if kd == "clap" else kd; sit(rig, kd, i + k); e, mo, br = ex[(i + k) % 3]; f0 = bpy.data.materials["ct%d_face" % i]; f1 = f0.copy(); next(n for n in f1.node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(pface(TMPD, sp, eyes=e, mouth=mo, brows=br, look=((-.4, 0), (.3, 0), (0, 0))[k % 3]), check_existing=True); full = bake_uv(rig, "s%d%d" % (i, k), {f0.name: f1}); t = bpy.data.objects.new("t", full); COL.objects.link(t); m = t.modifiers.new("d", "DECIMATE"); m.ratio = .16; bpy.context.view_layer.update(); lo = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); L_.append((full, lo, tuple(max(full.vertices, key=lambda v: v.co.z).co)))
         TP.append(L_); hide(rig)
     print("TEMPL", [len(t[0][0].vertices) for t in TP], [len(t[0][1].vertices) for t in TP], flush=True)
     red, wd = bpy.data.materials["h_red"], bpy.data.materials["h_wood2"]; a = cushion("sb", (0, 0, 0), (.50, .13, .62), red, n=14); a.rotation_euler = (R(8), 0, 0); b = cushion("ss", (0, 0, 0), (.50, .46, .14), red, n=14); w1 = box("sa", (0, 0, 0), (.05, .42, .06), wd, bev=.015); w2 = box("sf", (0, 0, 0), (.05, .36, .60), wd); a.hide_render = b.hide_render = w1.hide_render = w2.hide_render = True; SEAT = []
@@ -249,7 +249,7 @@ def audience(laugh, near=3, skip=()):
     def seat(p, rz, person, near_):
         c, s_ = math.cos(R(rz)), math.sin(R(rz)); w = lambda x, y, z: Vector((p.x + c * x - s_ * y, p.y + s_ * x + c * y, p.z + z)); q = inst(a, "sb", w(0, .27, .78), rz); q.rotation_euler = (R(-8), 0, R(rz)); inst(b, "ss", w(0, .02, .42), rz); inst(w1, "sa", w(.29, 0, .64), rz); inst(w2, "sf", w(.29, 0, .31), rz)
         if person:
-            t = TP[rn.randrange(7)] if not laugh else TP[(seat.k * 3 + seat.k // 7) % 7]; seat.k += 1; v = t[rn.randrange(len(t))]; o = inst(v[0] if near_ else v[1], "aud", p + Vector((0, 0, 0)), rz + rn.uniform(-9, 9), 1); s = rn.uniform(.95, 1.04); o.scale = (s,) * 3; o.pass_index = 5 if near_ else 0; SEAT.append((o, v[2] * s, near_)); return o
+            t = TP[rn.randrange(7)] if not laugh else TP[(seat.k * 3 + seat.k // 7) % 7]; seat.k += 1; v = t[rn.randrange(len(t))]; o = inst(v[0] if near_ else v[1], "aud", p + Vector((0, 0, 0)), rz + rn.uniform(-9, 9), 1); s = rn.uniform(.95, 1.04); o.scale = (s,) * 3; o.pass_index = 5 if near_ else 0; SEAT.append((o, v[2])); return o
     seat.k = 0; C = Vector((0, 4, 0)); ROWS = 13
     for i in range(ROWS):
         r = 7.6 + i * .98; z = .15 * i; n = int(R(37) * r / .62); 
@@ -301,9 +301,8 @@ def build_hall(g):
     F.hand_ik(mia, {q: (ch + mf * .21 - up * .13 + ms * k * .034, P.bone_w(mia, "upperarm01." + q) + ms * k * .5 - up * .45) for q, k in (("R", 1), ("L", -1))}); bpy.context.view_layer.update(); [S.aim_hand(mia, q, (mf * .55 + up * .8 - ms * k * .02).normalized(), (-mf * .85 + up * .4).normalized()) for q, k in (("R", 1), ("L", -1))]
     from mia_face import mia_png
     next(n for n in bpy.data.materials["mia_face"].node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(mia_png(TMPD, mouth="laugh", brows="up", look=(0, .3)), check_existing=True)
-    for k, (o, h, near) in enumerate(SEAT):                                  # everybody has a number, only Mia has none yet
-        n_ = numeral("{:,}".format(NUMS[(k * 7 + k // 20 * 3) % len(NUMS)]), .13, o.location + up * (h + .13)); n_.pass_index = 5 if near else 0
-    q = P.bone_w(clerk, "head", True); numeral("300", .20, (q.x, q.y, q.z + .20))
+    bpy.context.view_layer.update(); WHO = [(o.matrix_world @ Vector(h), "{:,}".format(NUMS[(k * 7 + k // 20 * 3) % len(NUMS)])) for k, (o, h) in enumerate(SEAT)]     # everybody has a number, only Mia has none yet
+    q = max((part_.matrix_world @ Vector(c) for part_ in clerk.children_recursive if part_.type == "MESH" and "hair" in part_.name for c in part_.bound_box), key=lambda c: c.z); hq = P.bone_w(clerk, "head"); WHO.append((Vector((hq.x, hq.y, q.z)), "300"))
     CF = [None]
 
     def view(name, p, t, roll, lens, light=(.30, .72, -.62), brd="0", opening=0, lcd="", num=False, hf=None, cf=None, **k):
@@ -312,11 +311,11 @@ def build_hall(g):
         s_.rotation_euler = Vector(light).to_track_quat("-Z", "Y").to_euler(); screen_img("board", board_png(brd)); face(hero, **(hf or dict(eyes="open", brows="sad", smile=0, look=(0, 0)))); cface(**(cf or {})); CF[0] = cuff(hero, "L", opening); screen_img("cuff_lcd", num_png(lcd, "#ff5a4a", 512, 380, "#1c1a34") if lcd else num_png("-", "#6a6890", 512, 380, "#1c1a34")); zero.hide_render = not num; aim(p, t, roll, lens); C_ = sc.camera.location
         for o in NUM:
             o.rotation_euler = (R(90), 0, math.atan2(C_.y - o.location.y, C_.x - o.location.x) + R(90))
-        bpy.context.view_layer.update(); shot(name, grade="hall", cam=[list(v) for v in sc.camera.matrix_world], fx=sc.camera.data.lens / 36, bulbs=[prj(q) for q in LAMPS], glow=[prj(zero.location)] if num else [], **k); [bpy.data.objects.remove(o, do_unlink=True) for o in [CF[0]] + list(CF[0].children_recursive)]
+        bpy.context.view_layer.update(); shot(name, grade="hall", cam=[list(v) for v in sc.camera.matrix_world], fx=sc.camera.data.lens / 36, bulbs=[prj(q) for q in LAMPS], glow=[prj(zero.location)] if num else [], nums=[[*prj(p + up * .05), t, *prj(p - up * .13)[:2]] for p, t in WHO], faces=[prj(p) for p in (P.bone_w(hero, "head") + up * .1, P.bone_w(mia, "head") + up * .08)], **k); [bpy.data.objects.remove(o, do_unlink=True) for o in [CF[0]] + list(CF[0].children_recursive)]
     V = Vector; bm_ = lambda *L_: [[prj(V(a)), prj(V(b)), r0, r1] for a, b, r0, r1 in L_]
     view("hall_wide", (-1.9, -14.6, 3.75), (.35, 3.0, 3.55), -1.5, 27, brd=" ", hf=dict(eyes="open", brows="sad", smile=0), look="stage", ink=.42)
     view("hall_crowd", (1.05, 5.0, 2.95), (-.55, -8, 2.05), 1.5, 24, light=(-.28, -.80, -.52), look="crowd", spot=[.5, .55, .75], lift=.8)
-    view("hall_pose", (-1.25, .45, 2.05), (.42, 2.95, 1.98), 0, 34, lcd="0", num=False, hf=dict(eyes="open", brows="sad", smile=-.6, look=(.5, -.4)), look="stage")
+    view("hall_pose", (-1.35, -.05, 2.05), (.42, 2.95, 2.10), 0, 33, lcd="0", num=True, hf=dict(eyes="open", brows="sad", smile=-.6, look=(.5, -.4)), look="stage")
     view("hall_scan", (-.34, 1.92, SZ + 1.26), (PED.x - .06, PED.y - .02, SZ + PZ + .84), -4, 46, opening=48, look="close")
     view("hall_zero", (-1.6, -1.6, 2.15), (.12, 4.2, 3.12), -1.5, 28, lcd="0", num=True, hf=dict(eyes="wide", brows="sad", smile=-.8, look=(.5, .5)), cf=dict(eyes="wide", mouth="o", brows="up", look=(-.4, -.4)), look="stage")
     view("hall_laugh", (.9, -1.2, 1.95), (-2.3, -5.9, 1.42), 2, 36, light=(-.35, -.78, -.52), look="crowd", spot=[.5, .55, .75], lift=.8)
