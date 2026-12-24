@@ -1,6 +1,6 @@
 """Assemble the TopVerse "medal from old phones" Short from the master renders.
 
-Burns 1-3 word captions and lays the two voice parts.
+Burns 1-4 word captions and lays the two voice parts.
 
 Usage: python3 -I scripts/tv_medal_assemble.py <film_dir> <en> <out.mp4>
 """
@@ -8,6 +8,8 @@ import glob
 import os
 import subprocess
 import sys
+
+from concurrent.futures import ProcessPoolExecutor
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -35,12 +37,14 @@ W = words(os.path.join(VO, "voice_%s_1.words.txt" % LANG), 0) + words(os.path.jo
 chunks, i = [], 0
 while i < len(W):
     j = i + 1
-    while j < len(W) and j - i < 3 and not W[j][2] and W[j][1] - W[j - 1][1] < 0.75 \
+    while j < len(W) and j - i < 4 and not W[j][2] and W[j][1] - W[j - 1][1] < 1.1 \
             and FONT.getlength(" ".join(w[0] for w in W[i:j + 1])) < 910:  # stay clear of the frame edges
         j += 1
     end = W[j][1] if j < len(W) else W[-1][1] + 0.8
     chunks.append((W[i][1], end, " ".join(w[0] for w in W[i:j])))
     i = j
+
+print(" | ".join(c[2] for c in chunks))
 
 # master frame list for this language
 seq, cap_y = [], []
@@ -52,7 +56,10 @@ for k in range(1, 13):
 
 tmp = os.path.join(FILM, "final_" + LANG)
 os.makedirs(tmp, exist_ok=True)
-for n, src in enumerate(seq):
+
+
+def burn(n):
+    src = seq[n]
     im = Image.open(src).convert("RGB")
     t = n / FPS
     txt = next((c[2] for c in chunks if c[0] <= t < c[1]), None)
@@ -61,6 +68,10 @@ for n, src in enumerate(seq):
         d.text((im.width // 2, int(im.height * cap_y[n])), txt, font=FONT, fill="white", anchor="mm",
                stroke_width=6, stroke_fill=(20, 20, 20))
     im.save(os.path.join(tmp, "c%04d.png" % n), compress_level=1)
+
+
+with ProcessPoolExecutor() as ex:
+    list(ex.map(burn, range(len(seq)), chunksize=16))
 ms = int(OFF2 * 1000)
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-i", os.path.join(tmp, "c%04d.png"),
                 "-i", os.path.join(VO, "voice_%s_1.mp3" % LANG), "-i", os.path.join(VO, "voice_%s_2.mp3" % LANG),
