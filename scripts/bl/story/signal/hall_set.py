@@ -35,10 +35,10 @@ def bake_uv(rig, name, swap=None, ratio=None):
     return out
 
 
-def sit(rig, kind, i=0):
+def sit(rig, kind, i=0, ph=0):
     """seated person; kinds: watch, lean (elbows on the knees), belly, clap, point, slap"""
     d = {"upperleg01__L": (-82, 0, -1), "upperleg01__R": (-82, 0, 1), "lowerleg01__L": (84, 0, 0), "lowerleg01__R": (80, 0, 0), "foot__L": (0, 0, 0), "foot__R": (4, 0, 0)}; b = {"watch": 3, "lean": 17, "belly": 9, "clap": 4, "point": 0, "slap": 13}[kind]; hd = {"watch": 0, "lean": -14, "belly": -30, "clap": -4, "point": -8, "slap": -30}[kind]
-    d["spine03"] = (b, 0, (-4, 5, 0)[i % 3]); d["spine05"] = (b * .4, 0, 0); d["head"] = (hd, 0, (6, -8, 3)[i % 3])
+    b += 7 * ph; hd -= 9 * ph; d["spine03"] = (b, 0, (-4, 5, 0)[i % 3] + 2 * ph); d["spine05"] = (b * .4, 0, 0); d["head"] = (hd, 0, (6, -8, 3)[i % 3])
     for n in (2, 3, 4, 5):
         for s in "LR":
             d["finger%d-1__%s" % (n, s)] = (10 + 5 * n, 0, 0); d["finger%d-2__%s" % (n, s)] = (16 + 5 * n, 0, 0)
@@ -56,9 +56,9 @@ def sit(rig, kind, i=0):
         elif kind == "belly" and sd == "R":
             T_[sd] = (ch + f * .20 - up * .30, pole)
         elif kind == "point" and sd == "R":
-            T_[sd] = (sh + f * .50 + up * .10 - s * .04, pole)
+            T_[sd] = (sh + f * .50 + up * (.06 + .09 * ph) - s * .04, pole)
         elif kind == "slap" and sd == "L":
-            T_[sd] = (hp.lerp(kn, .9) + up * .24, pole)
+            T_[sd] = (hp.lerp(kn, .9) + up * (.30 - .19 * ph), pole)
     F.hand_ik(rig, T_); bpy.context.view_layer.update()
     for sd, q in (("R", 1), ("L", -1)):
         if kind == "clap":
@@ -204,7 +204,7 @@ def machine():
     ball = lambda r_, n=9: [(r_ * math.sin(math.pi * k / n), r_ - r_ * math.cos(math.pi * k / n)) for k in range(n + 1)]
     for k in range(3):                                                       # three signal lamps in brass sockets
         x, y = PED.x + .07 + .055 * k, PED.y + .15; lathe("tbs", [(.024, 0), (.024, .015), (.019, .02), (.019, .035)], (x, y, z + .74), gold, 20); smooth(lathe("tb", ball(.021), (x, y, z + .768), K.paint("h_lamp%d" % k, ("#ff6a4a", "#ffb84a", "#7fd08a")[k], ("#b8344a", "#c8703a", "#3f8a70")[k], hi="#fff4d8", hi_at=.8), 20))
-    tube("lev", [(PED.x + .17, PED.y - .02, z + .74), (PED.x + .19, PED.y - .02, z + .90)], .009, gold); smooth(lathe("levk", ball(.026), (PED.x + .19, PED.y - .02, z + .885), M("#c83a44", shade="#7a2040"), 22))
+    LV = bpy.data.objects.new("lever", None); COL.objects.link(LV); LV.location = (PED.x + .17, PED.y - .02, z + .74); o = tube("lev", [(0, 0, 0), (.02, 0, .16)], .009, gold); o.parent = LV; o = smooth(lathe("levk", ball(.026), (.02, 0, .145), M("#c83a44", shade="#7a2040"), 22)); o.parent = LV
 
 
 PED = Vector((.33, 2.68, 0)); PZ = .08; LAMPS = []
@@ -241,16 +241,19 @@ def audience(laugh, near=3, skip=()):
     for i in range(1, 8):
         rig = bpy.data.objects["CT%d" % i]; sp = eval(rig["spec"]); L_ = []
         for k in range(3 if laugh else 2):
-            kd = kinds[(i + k * 2) % len(kinds)]; kd = "belly" if kd == "clap" else kd; sit(rig, kd, i + k); e, mo, br = ex[(i + k) % 3]; f0 = bpy.data.materials["ct%d_face" % i]; f1 = f0.copy(); next(n for n in f1.node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(pface(TMPD, sp, eyes=e, mouth=mo, brows=br, look=((-.4, 0), (.3, 0), (0, 0))[k % 3]), check_existing=True); full = bake_uv(rig, "s%d%d" % (i, k), {f0.name: f1}); t = bpy.data.objects.new("t", full); COL.objects.link(t); m = t.modifiers.new("d", "DECIMATE"); m.ratio = .16; bpy.context.view_layer.update(); lo = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); L_.append((full, lo, tuple(max(full.vertices, key=lambda v: v.co.z).co)))
+            kd = kinds[(i + k * 2) % len(kinds)]; kd = "belly" if kd == "clap" else kd; e, mo, br = ex[(i + k) % 3]; f0 = bpy.data.materials["ct%d_face" % i]; f1 = f0.copy(); next(n for n in f1.node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(pface(TMPD, sp, eyes=e, mouth=mo, brows=br, look=((-.4, 0), (.3, 0), (0, 0))[k % 3]), check_existing=True); V_ = []
+            for ph in ((0, 1) if laugh else (0,)):
+                sit(rig, kd, i + k, ph); full = bake_uv(rig, "s%d%d%d" % (i, k, ph), {f0.name: f1}); t = bpy.data.objects.new("t", full); COL.objects.link(t); m = t.modifiers.new("d", "DECIMATE"); m.ratio = .16; bpy.context.view_layer.update(); lo = bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); V_.append((full, lo, tuple(max(full.vertices, key=lambda v: v.co.z).co)))
+            L_.append(V_)
         TP.append(L_); hide(rig)
-    print("TEMPL", [len(t[0][0].vertices) for t in TP], [len(t[0][1].vertices) for t in TP], flush=True)
+    print("TEMPL", [len(t[0][0][0].vertices) for t in TP], [len(t[0][0][1].vertices) for t in TP], flush=True)
     red, wd = bpy.data.materials["h_red"], bpy.data.materials["h_wood2"]; a = cushion("sb", (0, 0, 0), (.50, .13, .62), red, n=14); a.rotation_euler = (R(8), 0, 0); b = cushion("ss", (0, 0, 0), (.50, .46, .14), red, n=14); w1 = box("sa", (0, 0, 0), (.05, .42, .06), wd, bev=.015); w2 = box("sf", (0, 0, 0), (.05, .36, .60), wd); a.hide_render = b.hide_render = w1.hide_render = w2.hide_render = True; SEAT = []
 
     def seat(p, rz, person, near_):
         c, s_ = math.cos(R(rz)), math.sin(R(rz)); w = lambda x, y, z: Vector((p.x + c * x - s_ * y, p.y + s_ * x + c * y, p.z + z)); q = inst(a, "sb", w(0, .27, .78), rz); q.rotation_euler = (R(-8), 0, R(rz)); inst(b, "ss", w(0, .02, .42), rz); inst(w1, "sa", w(.29, 0, .64), rz); inst(w2, "sf", w(.29, 0, .31), rz)
         if person:
-            t = TP[rn.randrange(7)] if not laugh else TP[(seat.k * 3 + seat.k // 7) % 7]; seat.k += 1; v = t[rn.randrange(len(t))]; o = inst(v[0] if near_ else v[1], "aud", p + Vector((0, 0, 0)), rz + rn.uniform(-9, 9), 1); s = rn.uniform(.95, 1.04); o.scale = (s,) * 3; o.pass_index = 5 if near_ else 0; SEAT.append((o, v[2])); return o
-    seat.k = 0; C = Vector((0, 4, 0)); ROWS = 13
+            t = TP[rn.randrange(7)] if not laugh else TP[(seat.k * 3 + seat.k // 7) % 7]; seat.k += 1; v = t[rn.randrange(len(t))]; o = inst(v[0][0 if near_ else 1], "aud", p + Vector((0, 0, 0)), rz + rn.uniform(-9, 9), 1); s = rn.uniform(.95, 1.04); o.scale = (s,) * 3; o.pass_index = 5 if near_ else 0; o["row"] = seat.row; SEAT.append((o, [(q[0 if near_ else 1], Vector(q[2])) for q in v], rn.random(), o.location.copy(), o.rotation_euler.z)); return o
+    seat.k = 0; seat.row = (-1, 0); C = Vector((0, 4, 0)); ROWS = 13
     for i in range(ROWS):
         r = 7.6 + i * .98; z = .15 * i; n = int(R(37) * r / .62); 
         if i:
@@ -261,8 +264,9 @@ def audience(laugh, near=3, skip=()):
                 t = sg * ((1.02 + k * .62) / r); p = C + Vector((r * math.sin(t), -r * math.cos(t), z))
                 if abs(p.x) > 10.4:
                     continue
-                seat(p, 180 + math.degrees(t), rn.random() < .97 and (i, sg * (k + 1)) not in skip, i < near)
+                seat.row = (i, sg * (k + 1)); seat(p, 180 + math.degrees(t), rn.random() < .97 and (i, sg * (k + 1)) not in skip, i < near)
         inst(box("carp", (0, 0, 0), (1.5, 1.0, .16), M("#c83c48", shade="#7a2448"), bev=.02) if i == 0 else bpy.data.objects["carp"], "carpet", (0, 4 - r, z - .07))
+    seat.row = (-1, 0)
     for sg in (-1, 1):
         for y in range(18):
             for q in range(2):
@@ -278,45 +282,91 @@ def build_hall(g):
     for i in range(1, 8):
         hide(bpy.data.objects["CT%d" % i], False)
     MROW, MK = 1, 1; SEAT = audience(laugh, 3 if laugh or "hall_wide" not in ON else 0, {(MROW, MK)}) if not (set(ON) <= {"hall_scan", "hall_zero", "hall_pose"}) else []; [hide(bpy.data.objects["CT%d" % i]) for i in range(1, 8)]
-    # ---- the boy, his arm in the cradle; the clerk bends over the machine
-    f, s = P.fwd(0), P.side_r(0); d = {"upperleg01__L": (-13, 14, 3), "lowerleg01__L": (20, 0, 0), "foot__L": (-7, 0, 0), "upperleg01__R": (1, 0, -5), "lowerleg01__R": (1, 0, 0), "spine05": (3, 0, -5), "spine03": (8, 6, 4), "spine01": (6, 5, 3), "clavicle__L": (0, 0, 0), "head": (5, -10, 8)}
-    for n in (2, 3, 4, 5):
-        d["finger%d-1__L" % n] = (1 + n, 0, 0); d["finger%d-2__L" % n] = (3 + 2 * n, 0, 0); d["finger%d-1__R" % n] = (24 + 4 * n, 0, 0); d["finger%d-2__R" % n] = (30, 0, 0)
-    pose(hero, (0, 3.02, 0), 4, d, None, floor=SZ); sh = P.bone_w(hero, "upperarm01.L"); w = Vector((PED.x - .115, PED.y - .06, SZ + PZ + .815)); shr = P.bone_w(hero, "upperarm01.R"); F.hand_ik(hero, {"L": (w, sh - s * .7 - up * .5 - f * .1), "R": (P.bone_w(hero, "upperleg01.R") + f * .135 + up * .07 - s * .035, shr + s * .55 - up * .45 - f * .25)}); bpy.context.view_layer.update(); S.aim_hand(hero, "L", (f - up * .12).normalized(), (s + up * .5).normalized()); S.aim_hand(hero, "R", (-up * .75 - s * .6 + f * .1).normalized(), (up * .4 - s * .5 + f * .3).normalized())
-    d = {"spine05": (13, 0, 0), "spine03": (10, 0, 0), "upperleg01__L": (-2, 0, -5), "upperleg01__R": (4, 0, 5)}
-    for n in (2, 3, 4, 5):
-        for q in "LR":
-            d["finger%d-1__%s" % (n, q)] = (22 + 5 * n, 0, 0); d["finger%d-2__%s" % (n, q)] = (28 + 4 * n, 0, 0)
-    cy = -72; pose(clerk, (.96, 2.92, 0), cy, d, None, headw=1.10, floor=SZ, tilt=0); cf, cs = P.fwd(cy), P.side_r(cy); a, b = P.bone_w(clerk, "upperarm01.R"), P.bone_w(clerk, "upperarm01.L"); F.hand_ik(clerk, {"R": (Vector((PED.x + .225, PED.y - .05, SZ + PZ + .835)), a + cs * .5 - up * .5 - cf * .2), "L": (Vector((PED.x + .20, PED.y - .19, SZ + PZ + .755)), b - cs * .5 - up * .5 - cf * .2)}); bpy.context.view_layer.update(); S.aim_hand(clerk, "R", (cf - up * .25).normalized(), (up - cs * .4).normalized()); S.aim_hand(clerk, "L", (cf - up * .1).normalized(), (up + cs * .6).normalized())
-    print("REACH hero", [round(v, 3) for v in P.bone_w(hero, "wrist.L") - w], "arm", [round(v, 3) for v in P.bone_w(hero, "wrist.L")], "clerk R", [round(v, 3) for v in P.bone_w(clerk, "finger3-1.R")], "knob", (PED.x + .19, PED.y - .02, SZ + PZ + .91), "L", [round(v, 3) for v in P.bone_w(clerk, "finger3-1.L")], flush=True)
-    a, b = P.bone_w(hero, "lowerarm01.L"), P.bone_w(hero, "lowerarm02.L", True); ax = (b - a).normalized(); sx = ax.cross(up).normalized(); uy = sx.cross(ax)
-    for u in (.55, 1.12):                                                    # the padded cradle
-        c = a.lerp(b, u) + uy * .006; tube("crad", [c + sx * .043 * math.cos(t_) + uy * .043 * math.sin(t_) for t_ in [math.pi + math.pi * k / 20 for k in range(21)]], .009, bpy.data.materials["h_gold"]); q = c - uy * .05; tube("cradl", [(q.x, q.y, q.z), (q.x, q.y, SZ + PZ + .73)], .011, bpy.data.materials["h_gold"])
-    csp = eval(clerk["spec"])
-    def cface(**k):
-        next(n for n in bpy.data.materials["ct0_face"].node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(pface(TMPD, csp, **k), check_existing=True)
-    top = max((part(hero, "kai_head").matrix_world @ Vector(v)).z for v in part(hero, "kai_head").bound_box); hc = P.bone_w(hero, "head"); zero = numeral("0", .40, (hc.x, hc.y, top + .19), "red"); zero.hide_render = True
-    # ---- Mia: up on her seat, the only one who claps
-    r = 7.6 + MROW * .98; t = 1.02 / r; mp = Vector((r * math.sin(t), 4 - r * math.cos(t), .15 * MROW)); d = {"spine03": (4, 0, 0), **{"finger%d-%d__%s" % (n, j, q): (3, 0, 0) for n in (2, 3, 4, 5) for j in (1, 2, 3) for q in "LR"}}; my = 180 + math.degrees(t) - 6; pose(mia, (mp.x, mp.y, 0), my, d, None, headw=1.17, floor=mp.z + .47); mf, ms = P.fwd(my), P.side_r(my); ch = (P.bone_w(mia, "upperarm01.L") + P.bone_w(mia, "upperarm01.R")) / 2
-    F.hand_ik(mia, {q: (ch + mf * .21 - up * .13 + ms * k * .034, P.bone_w(mia, "upperarm01." + q) + ms * k * .5 - up * .45) for q, k in (("R", 1), ("L", -1))}); bpy.context.view_layer.update(); [S.aim_hand(mia, q, (mf * .55 + up * .8 - ms * k * .02).normalized(), (-mf * .85 + up * .4).normalized()) for q, k in (("R", 1), ("L", -1))]
-    from mia_face import mia_png
-    next(n for n in bpy.data.materials["mia_face"].node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(mia_png(TMPD, mouth="laugh", brows="up", look=(0, .3)), check_existing=True)
-    bpy.context.view_layer.update(); WHO = [(o.matrix_world @ Vector(h), "{:,}".format(NUMS[(k * 7 + k // 20 * 3) % len(NUMS)])) for k, (o, h) in enumerate(SEAT)]     # everybody has a number, only Mia has none yet
-    q = max((part_.matrix_world @ Vector(c) for part_ in clerk.children_recursive if part_.type == "MESH" and "hair" in part_.name for c in part_.bound_box), key=lambda c: c.z); hq = P.bone_w(clerk, "head"); WHO.append((Vector((hq.x, hq.y, q.z)), "300"))
-    CF = [None]
+    csp = eval(clerk["spec"]); from mia_face import mia_png; LV = bpy.data.objects["lever"]; STATE = {}
+    tex = lambda m, p: setattr(next(n for n in bpy.data.materials[m].node_tree.nodes if n.type == "TEX_IMAGE"), "image", bpy.data.images.load(p, check_existing=True)); swp = lambda q, a, b: min(1, max(0, (q - a) / (b - a)))
 
-    def view(name, p, t, roll, lens, light=(.30, .72, -.62), brd="0", opening=0, lcd="", num=False, hf=None, cf=None, **k):
-        if name not in ON:
+    def boy(walk=None, breath=0, hy=0, hp=0, hr=0, flinch=0, fing=0, **_):
+        """walk = distance walked in metres (None: standing at the pulpit, arm in the cradle)"""
+        f, s = P.fwd(4), P.side_r(4)
+        if walk is not None:
+            ph = walk / .62 * math.pi; S_, C_ = math.sin(ph), math.cos(ph); k = lambda q: max(0, math.sin(q)); d = {"upperleg01__L": (-3 - 25 * S_, 0, 3), "upperleg01__R": (-3 + 25 * S_, 0, -3), "lowerleg01__L": (6 + 46 * k(ph + 1.15 + math.pi * .0) * (C_ > -.2), 0, 0), "lowerleg01__R": (6 + 46 * k(ph + 1.15 + math.pi) * (C_ < .2), 0, 0), "foot__L": (4 - 10 * C_, 0, 0), "foot__R": (4 + 10 * C_, 0, 0), "spine05": (5, 5 * S_, 0), "spine03": (6, -7 * S_, 0), "head": (6 + hp, 3 * S_ + hy, hr)}
+            for n in (2, 3, 4, 5):
+                for q in "LR":
+                    d["finger%d-1__%s" % (n, q)] = (22 + 4 * n, 0, 0); d["finger%d-2__%s" % (n, q)] = (28, 0, 0)
+            pose(hero, (-2.75 + walk, 3.02, 0), 84, d, None, floor=SZ); f, s = P.fwd(84), P.side_r(84); T_ = {}
+            for sd, q in (("R", 1), ("L", -1)):
+                a = P.bone_w(hero, "upperarm01." + sd); sw = -S_ * q; T_[sd] = (a - up * (.47 - .05 * abs(sw)) + f * (.05 + .20 * sw) + s * q * .07, a + s * q * .4 - up * .4 - f * .7)
+            F.hand_ik(hero, T_); bpy.context.view_layer.update(); [S.aim_hand(hero, sd, (-up + f * (.25 - .35 * S_ * q)).normalized(), (f - s * q * .3).normalized()) for sd, q in (("R", 1), ("L", -1))]; return
+        d = {"upperleg01__L": (-13, 14, 3), "lowerleg01__L": (20, 0, 0), "foot__L": (-7, 0, 0), "upperleg01__R": (1, 0, -5), "lowerleg01__R": (1, 0, 0), "spine05": (3 + breath * .4 - flinch * 3, 0, -5), "spine03": (8 + breath - flinch * 6, 6, 4), "spine01": (6, 5, 3), "head": (5 + hp - flinch * 8, -10 + hy, 8 + hr)}
+        for n in (2, 3, 4, 5):
+            d["finger%d-1__L" % n] = (1 + n + fing * 22, 0, 0); d["finger%d-2__L" % n] = (3 + 2 * n + fing * 26, 0, 0); d["finger%d-1__R" % n] = (24 + 4 * n, 0, 0); d["finger%d-2__R" % n] = (30, 0, 0)
+        pose(hero, (0, 3.02, 0), 4, d, None, floor=SZ); sh = P.bone_w(hero, "upperarm01.L"); w = Vector((PED.x - .115, PED.y - .06, SZ + PZ + .815)); shr = P.bone_w(hero, "upperarm01.R"); F.hand_ik(hero, {"L": (w, sh - s * .7 - up * .5 - f * .1), "R": (P.bone_w(hero, "upperleg01.R") + f * .135 + up * (.07 + .004 * breath) - s * .035, shr + s * .55 - up * .45 - f * .25)}); bpy.context.view_layer.update(); S.aim_hand(hero, "L", (f - up * .12).normalized(), (s + up * .5).normalized()); S.aim_hand(hero, "R", (-up * .75 - s * .6 + f * .1).normalized(), (up * .4 - s * .5 + f * .3).normalized())
+
+    def man(lever=0, cbreath=0, chy=0, chp=0, chr_=0, **_):
+        """lever 0..1: he pulls it towards himself"""
+        LV.rotation_euler = (0, R(34 * lever), 0); bpy.context.view_layer.update(); kn = LV.matrix_world @ Vector((.02, 0, .17)); d = {"spine05": (13 - 2 * lever, 0, 0), "spine03": (10 + cbreath - 3 * lever, 0, 3 * lever), "upperleg01__L": (-2, 0, -2), "upperleg01__R": (4, 0, 2), "head": (chp, chy, chr_)}
+        for n in (2, 3, 4, 5):
+            for q in "LR":
+                d["finger%d-1__%s" % (n, q)] = (22 + 5 * n, 0, 0); d["finger%d-2__%s" % (n, q)] = (28 + 4 * n, 0, 0)
+        cy = -72; pose(clerk, (.96, 2.92, 0), cy, d, None, headw=1.10, floor=SZ, tilt=0); cf, cs = P.fwd(cy), P.side_r(cy); a, b = P.bone_w(clerk, "upperarm01.R"), P.bone_w(clerk, "upperarm01.L"); F.hand_ik(clerk, {"R": (kn + Vector((.035, -.03, -.075)), a + cs * .5 - up * .5 - cf * .2), "L": (Vector((PED.x + .20, PED.y - .19, SZ + PZ + .755)), b - cs * .5 - up * .5 - cf * .2)}); bpy.context.view_layer.update(); S.aim_hand(clerk, "R", (cf - up * .25).normalized(), (up - cs * .4).normalized()); S.aim_hand(clerk, "L", (cf - up * .1).normalized(), (up + cs * .6).normalized())
+
+    r = 7.6 + MROW * .98; t = 1.02 / r; mp = Vector((r * math.sin(t), 4 - r * math.cos(t), .15 * MROW))
+
+    def girl(gap=.034, hop=0, mhy=0, mhp=0, mhr=0, mbr=0, **_):
+        """Mia up on her seat, the only one who claps; gap = distance of the palms from the middle"""
+        d = {"spine03": (4 + mbr, 0, 0), "head": (mhp, mhy, mhr), "upperleg01__L": (-14 * (hop < 0), 0, 0), "upperleg01__R": (-14 * (hop < 0), 0, 0), "lowerleg01__L": (26 * (hop < 0), 0, 0), "lowerleg01__R": (26 * (hop < 0), 0, 0), "foot__L": (-12 * (hop < 0), 0, 0), "foot__R": (-12 * (hop < 0), 0, 0), **{"finger%d-%d__%s" % (n, j, q): (3, 0, 0) for n in (2, 3, 4, 5) for j in (1, 2, 3) for q in "LR"}}; my = 180 + math.degrees(t) - 6; pose(mia, (mp.x, mp.y, 0), my, d, None, headw=1.17, floor=mp.z + .47 + max(0, hop)); mf, ms = P.fwd(my), P.side_r(my); ch = (P.bone_w(mia, "upperarm01.L") + P.bone_w(mia, "upperarm01.R")) / 2
+        F.hand_ik(mia, {q: (ch + mf * .21 - up * (.13 - .3 * (gap - .03)) + ms * k * (.021 + gap), P.bone_w(mia, "upperarm01." + q) + ms * k * .5 - up * .45) for q, k in (("R", 1), ("L", -1))}); bpy.context.view_layer.update(); [S.aim_hand(mia, q, (mf * .55 + up * .8 + ms * k * (gap - .034) * 5).normalized(), (-mf * .85 + up * .4).normalized()) for q, k in (("R", 1), ("L", -1))]
+
+    def crowd(t=0, **_):
+        """everybody moves on their own beat: laughing people shake between two drawings, watching ones only sway"""
+        WHO.clear()
+        for k, (o, V_, rnd, loc, rz) in enumerate(SEAT):
+            q = 2 * math.pi * rnd; ph = 0
+            if laugh:
+                b = t * (3.3 + 1.1 * rnd) + rnd * 7; ph = int(b * 2) % 2 if math.sin(t * 1.9 + q) > -.75 else 0; o.location = loc + up * .012 * math.sin(b * 2 * math.pi); o.rotation_euler = (R(1.6 * math.sin(t * 2.6 + q)), R(2.2 * math.sin(t * 2.1 + 2 * q)), rz + R(3 * math.sin(t * 1.3 + q)))
+            else:
+                o.rotation_euler = (R(.9 * math.sin(t * 1.5 + q)), R(1.3 * math.sin(t * 1.1 + 2 * q)), rz + R(3.0 * math.sin(t * .8 + q)))
+            me, top_ = V_[min(ph, len(V_) - 1)]
+            if o.data is not me:
+                o.data = me
+        bpy.context.view_layer.update()
+        for k, (o, V_, *_r) in enumerate(SEAT):                              # everybody has a number, only Mia has none yet
+            if not o.hide_render:
+                WHO.append((o.matrix_world @ next(h for m, h in V_ if m is o.data), "{:,}".format(NUMS[(k * 7 + k // 20 * 3) % len(NUMS)]), k))
+        hq = P.bone_w(clerk, "head"); WHO.append((hq + up * STATE["ctop"], "300", 9999))
+    WHO = []; zero = numeral("0", .40, (0, 0, 9), "red")
+
+    def act(**kw):
+        boy(**kw); man(**kw); girl(**kw); bpy.context.view_layer.update()
+        if "ctop" not in STATE:                                              # things measured once, in the resting pose
+            hq = P.bone_w(clerk, "head"); STATE["ctop"] = max((o.matrix_world @ Vector(c)).z for o in clerk.children_recursive if o.type == "MESH" and "hair" in o.name for c in o.bound_box) - hq.z; h0 = P.bone_w(hero, "head"); STATE["htop"] = max((part(hero, "kai_head").matrix_world @ Vector(v)).z for v in part(hero, "kai_head").bound_box) - h0.z
+            a, b = P.bone_w(hero, "lowerarm01.L"), P.bone_w(hero, "lowerarm02.L", True); ax = (b - a).normalized(); sx = ax.cross(up).normalized(); uy = sx.cross(ax)
+            for u in (.55, 1.12):                                            # the padded cradle
+                c = a.lerp(b, u) + uy * .006; tube("crad", [c + sx * .043 * math.cos(t_) + uy * .043 * math.sin(t_) for t_ in [math.pi + math.pi * k / 20 for k in range(21)]], .009, bpy.data.materials["h_gold"]); q = c - uy * .05; tube("cradl", [(q.x, q.y, q.z), (q.x, q.y, SZ + PZ + .73)], .011, bpy.data.materials["h_gold"])
+        crowd(**kw); hc = P.bone_w(hero, "head"); zero.location = (hc.x, hc.y, hc.z + STATE["htop"] + .19 + kw.get("num", 0))
+
+    def view(name, p, t, roll, lens, light=(.30, .72, -.62), brd="0", opening=0, lcd="", num=1, cuffed=True, hf=None, cf=None, mf=None, glow=(), **k):
+        """num = size of the number over his head, 0 hides it"""
+        if name not in ON and not os.environ.get("HALL_ANIM"):
             return
-        s_.rotation_euler = Vector(light).to_track_quat("-Z", "Y").to_euler(); screen_img("board", board_png(brd)); face(hero, **(hf or dict(eyes="open", brows="sad", smile=0, look=(0, 0)))); cface(**(cf or {})); CF[0] = cuff(hero, "L", opening); screen_img("cuff_lcd", num_png(lcd, "#ff5a4a", 512, 380, "#1c1a34") if lcd else num_png("-", "#6a6890", 512, 380, "#1c1a34")); zero.hide_render = not num; aim(p, t, roll, lens); C_ = sc.camera.location
-        for o in NUM:
-            o.rotation_euler = (R(90), 0, math.atan2(C_.y - o.location.y, C_.x - o.location.x) + R(90))
-        bpy.context.view_layer.update(); shot(name, grade="hall", cam=[list(v) for v in sc.camera.matrix_world], fx=sc.camera.data.lens / 36, bulbs=[prj(q) for q in LAMPS], glow=[prj(zero.location)] if num else [], nums=[[*prj(p + up * .05), t, *prj(p - up * .13)[:2]] for p, t in WHO], faces=[prj(p) for p in (P.bone_w(hero, "head") + up * .1, P.bone_w(mia, "head") + up * .08)], **k); [bpy.data.objects.remove(o, do_unlink=True) for o in [CF[0]] + list(CF[0].children_recursive)]
-    V = Vector; bm_ = lambda *L_: [[prj(V(a)), prj(V(b)), r0, r1] for a, b, r0, r1 in L_]
-    view("hall_wide", (-1.9, -14.6, 3.75), (.35, 3.0, 3.55), -1.5, 27, brd=" ", hf=dict(eyes="open", brows="sad", smile=0), look="stage", ink=.42)
-    view("hall_crowd", (1.05, 5.0, 2.95), (-.55, -8, 2.05), 1.5, 24, light=(-.28, -.80, -.52), look="crowd", spot=[.5, .55, .75], lift=.8)
-    view("hall_pose", (-1.35, -.05, 2.05), (.42, 2.95, 2.10), 0, 33, lcd="0", num=True, hf=dict(eyes="open", brows="sad", smile=-.6, look=(.5, -.4)), look="stage")
+        s_.rotation_euler = Vector(light).to_track_quat("-Z", "Y").to_euler(); screen_img("board", board_png(brd)); face(hero, **(hf or dict(eyes="open", brows="sad", smile=0, look=(0, 0)))); tex("ct0_face", pface(TMPD, csp, **(cf or {}))); tex("mia_face", mia_png(TMPD, **(mf or dict(mouth="laugh", brows="up", look=(0, .3))))); c = cuff(hero, "L", opening) if cuffed else None
+        if c:
+            screen_img("cuff_lcd", num_png(lcd, "#ff5a4a", 512, 380, "#1c1a34") if lcd else num_png("-", "#6a6890", 512, 380, "#1c1a34"))
+        zero.hide_render = num < .02; zero.scale = (max(num, .02),) * 3; aim(p, t, roll, lens); C_ = sc.camera.location; zero.rotation_euler = (R(90), 0, math.atan2(C_.y - zero.location.y, C_.x - zero.location.x) + R(90)); bpy.context.view_layer.update()
+        g["shot_"](name, grade="hall", cam=[list(v) for v in sc.camera.matrix_world], fx=sc.camera.data.lens / 36, glow=[[*prj(q), rad, col, a] for q, rad, col, a in glow], nums=[[*prj(p_ + up * .05), t_, *prj(p_ - up * .13)[:2], i_] for p_, t_, i_ in WHO], faces=[prj(p_) for p_ in (P.bone_w(hero, "head") + up * .1, P.bone_w(mia, "head") + up * .08)], **k)
+        if c:
+            for o in [q for q in COL.objects if q.name.split(".")[0] == "cable"] + list(c.children_recursive) + [c]:
+                me = o.data; bpy.data.objects.remove(o, do_unlink=True)
+                if me and me.users == 0:
+                    (bpy.data.meshes if isinstance(me, bpy.types.Mesh) else bpy.data.curves).remove(me)
+    g["shot_"] = g["shot"] if not os.environ.get("HALL_ANIM") else g["shot_any"]; act(); V = Vector; q = P.bone_w(mia, "head") + up * .02
+    if os.environ.get("HALL_ANIM"):
+        import hall_anim
+        return hall_anim.run(g, dict(act=act, view=view, zero=zero, seat=SEAT, mia0=q, laugh=laugh))
+    view("hall_wide", (-1.9, -14.6, 3.75), (.35, 3.0, 3.55), -1.5, 27, brd=" ", num=0, look="stage", ink=.42)
+    view("hall_crowd", (1.05, 5.0, 2.95), (-.55, -8, 2.05), 1.5, 24, light=(-.28, -.80, -.52), num=0, look="crowd", spot=[.5, .55, .75], lift=.8)
+    view("hall_pose", (-1.35, -.05, 2.05), (.42, 2.95, 2.10), 0, 33, lcd="0", hf=dict(eyes="open", brows="sad", smile=-.6, look=(.5, -.4)), look="stage")
     view("hall_scan", (-.34, 1.92, SZ + 1.26), (PED.x - .06, PED.y - .02, SZ + PZ + .84), -4, 46, opening=48, look="close")
-    view("hall_zero", (-1.6, -1.6, 2.15), (.12, 4.2, 3.12), -1.5, 28, lcd="0", num=True, hf=dict(eyes="wide", brows="sad", smile=-.8, look=(.5, .5)), cf=dict(eyes="wide", mouth="o", brows="up", look=(-.4, -.4)), look="stage")
+    view("hall_zero", (-1.6, -1.6, 2.15), (.12, 4.2, 3.12), -1.5, 28, lcd="0", hf=dict(eyes="wide", brows="sad", smile=-.8, look=(.5, .5)), cf=dict(eyes="wide", mouth="o", brows="up", look=(-.4, -.4)), look="stage")
     view("hall_laugh", (.9, -1.2, 1.95), (-2.3, -5.9, 1.42), 2, 36, light=(-.35, -.78, -.52), look="crowd", spot=[.5, .55, .75], lift=.8)
-    q = P.bone_w(mia, "head") + up * .02; view("hall_mia", q + V((-.48, 2.1, .08)), q + V((.03, 0, -.13)), -1.5, 40, light=(-.35, -.78, -.52), look="mia", spot=[.5, .5, .62], lift=.75, mia=[prj(q)])
+    view("hall_mia", q + V((-1.0, 1.75, .10)), q + V((.03, 0, -.13)), -1.5, 40, light=(-.35, -.78, -.52), look="mia", spot=[.5, .5, .62], lift=.75)

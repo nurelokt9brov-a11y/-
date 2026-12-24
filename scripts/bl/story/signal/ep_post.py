@@ -23,24 +23,32 @@ def crowd_nums(im, m, z):
     for x, y, zz, *_ in m.get("faces", []):
         if zz > 0:
             r = .17 * ppm / zz; F_.append((x * W - r, y * H - r, x * W + r, y * H + r))
-    for x, y, zz, t, fx_, fy in m["nums"]:
+    for x, y, zz, t, fx_, fy, idx in m["nums"]:
         if zz < .3 or not (-.02 < x < 1.02 and 0 < fy < 1.05):
             continue
         a, b = int(min(max(fx_ * W, 0), W - 1)), int(min(max(fy * H, 0), H - 1)); r = .10 * ppm / zz; q = int(max(1, r * .7)); seen = np.mean(np.abs(z[max(0, b - q):b + q + 1, max(0, a - q):a + q + 1] - zz) < .45)
         if seen > .35:
-            L.append((zz, x * W, y * H, t)); F_.append((a - r, b - r * 1.2, a + r, b + r * 1.2))
-    ov = lambda p, q: max(0, min(p[2], q[2]) - max(p[0], q[0])) * max(0, min(p[3], q[3]) - max(p[1], q[1])); B_ = []
-    for zz, x, y, t in sorted(L):
-        best = None; s0 = min(max(.155 * ppm / zz, 13), 54)
+            L.append((zz, x * W, y * H, t, idx)); F_.append((a - r, b - r * 1.2, a + r, b + r * 1.2))
+    ov = lambda p, q: max(0, min(p[2], q[2]) - max(p[0], q[0])) * max(0, min(p[3], q[3]) - max(p[1], q[1])); B_ = []; lay, new = m.get("layout"), {}; old = json.load(open(lay)) if lay and os.path.exists(lay) else None
+    size = lambda zz: min(max(.155 * ppm / zz, 13), 54); wid = lambda t, s: d.textlength(t, font=ImageFont.truetype(FB, int(s))) + s * .2
+    if old is not None:                                                      # inside a shot every number keeps its place over its head
+        for x, y, zz, t, _a, _b, idx in m["nums"]:
+            if str(idx) in old and zz > .3:
+                sc_, dx, dy = old[str(idx)]; s = max(size(zz) * sc_, 12); B_.append((s, (x * W + dx * wid(t, s) / 2, y * H - dy * s), t, zz, None))
+        L = []
+    for zz, x, y, t, idx in sorted(L):
+        best = None
         for sc_ in (1, .85, .72):
-            s = max(s0 * sc_, 12); w = d.textlength(t, font=ImageFont.truetype(FB, int(s))) + s * .2
+            s = max(size(zz) * sc_, 12); w = wid(t, s)
             for dy in (0, .35, .7, 1.1):
                 for dx in (0, -.35, .35, -.7, .7):
                     c = (x + dx * w / 2, y - dy * s); bx = (c[0] - w / 2, c[1] - s * .86, c[0] + w / 2, c[1]); A = w * s; k = 6 * sum(ov(bx, q) for *_, q in B_) / A + 2.2 * sum(ov(bx, q) for q in F_) / A + .25 * dy + .35 * abs(dx) + 1.0 * (1 - sc_)
                     if best is None or k < best[0]:
-                        best = (k, s, c, t, bx, zz)
+                        best = (k, s, c, t, bx, zz, (sc_, dx, dy))
         if sum(ov(best[4], q) for *_, q in B_) < .40 * best[1] * (best[4][2] - best[4][0]):
-            B_.append((best[1], best[2], best[3], best[5], best[4]))
+            B_.append((best[1], best[2], best[3], best[5], best[4])); new[idx] = best[6]
+    if lay and old is None:
+        json.dump(new, open(lay + ".tmp", "w")); os.replace(lay + ".tmp", lay)
     for s, c, t, zz, _ in sorted(B_, key=lambda q: -q[3]):
         v = int(t.replace(",", "")); col = next(k for n, k in TIERS if v < n); d.text((c[0], c[1]), t, font=ImageFont.truetype(FB, int(s)), fill=col, anchor="ms", stroke_width=max(2, int(s * .13)), stroke_fill="#1c1026")
     print("NUMS", len(B_), "of", len(L), "visible")
@@ -97,6 +105,10 @@ def draw(pre, out):
                 img = np.clip(img + (np.exp(-((xx - x * W) ** 2 + (yy - y * H) ** 2) / (2 * (W * .011) ** 2)) * .20)[..., None] * hx("#ffc070"), 0, 1)
         for x, y, zz in m.get("glow", []):
             r_ = W * .05 * 2.2 / zz; img = np.clip(img + (np.exp(-((xx - x * W) ** 2 + (yy - y * H) ** 2) / (2 * r_ ** 2)) * .26)[..., None] * hx("#ff6a4a") * (1 - .6 * people), 0, 1)
+    if gr == "hall":
+        for x, y, zz, rad, col, a_ in m.get("glow", []):                     # coloured light in the air round the lamps and the number
+            if zz > 0:
+                r_ = rad * m["fx"] * W / zz; img = 1 - (1 - np.clip(img, 0, 1)) * (1 - (np.exp(-((xx - x * W) ** 2 + (yy - y * H) ** 2) / (2 * r_ ** 2)) * a_)[..., None] * hx(col))
     bl = np.stack([gf(np.clip(img[..., q] - .78, 0, 1), 16) for q in range(3)], 2); img = np.clip(img + bl * .55, 0, 1)
     img *= 1 - .24 * np.clip((np.hypot((xx - W / 2) / W, (yy - H / 2) / H) - .42) * 3, 0, 1)[..., None]
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))

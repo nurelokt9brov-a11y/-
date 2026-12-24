@@ -19,6 +19,11 @@ def shot(name, **meta):
     json.dump(dict(set=SET, labels=[[*prj(p), t, c, s] for p, t, c, s in LAB], **meta), open(pre + "_meta.json", "w")); K.render(pre, 2); print("STILL", name, flush=True)
 
 
+def shot_any(name, **meta):
+    global ONLY
+    keep, ONLY = ONLY, None; shot(name, **meta); ONLY = keep
+
+
 def want(*n):
     return not ONLY or any(q in ONLY for q in n)
 

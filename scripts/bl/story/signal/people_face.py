@@ -13,7 +13,7 @@ def mul(c, k):
 
 
 def face(folder, sp, eyes="open", look=(0, 0), mouth="flat", brows="calm"):
-    p = os.path.join(folder, "pg%s_%s_%.1f_%.1f_%s_%s.png" % (sp["i"], eyes, look[0], look[1], mouth, brows))
+    p = os.path.join(folder, "ph%s_%s_%.1f_%.1f_%s_%s.png" % (sp["i"], eyes, look[0], look[1], mouth, brows))
     if os.path.exists(p):
         return p
     S = 1536; SK = hx(sp["skin"]); HR = hx(sp.get("brow", sp["hair"])); fem = sp["g"] < .5; AX = .66; old = sp.get("old", 0); INK_ = (44, 24, 34)
@@ -57,6 +57,8 @@ def face(folder, sp, eyes="open", look=(0, 0), mouth="flat", brows="calm"):
     for sg in (-1, 1):
         stroke(d, bez((nx + sg * .110 * U, ny - .060 * U), (nx + sg * .150 * U, ny - .020 * U), (nx + sg * .105 * U, ny + .004 * U)), .004 * U, .006 * U, ln, .011 * U)
     mx, my = X(0), Y(-.635); dk = mul(lip, .55)
+    if sp.get("stache") and mouth == "laugh":                                  # the open mouth sits below the moustache
+        my += .075 * U
     if mouth in ("flat", "smirk", "frown"):
         w = .19 if not fem else .17; c = {"flat": (0, .006, 0), "smirk": (-.055, .05, -.02), "frown": (.03, -.035, .03)}[mouth]
         if fem or mouth != "flat":
@@ -72,6 +74,7 @@ def face(folder, sp, eyes="open", look=(0, 0), mouth="flat", brows="calm"):
             td.polygon([(x, y + .040 * U) for x, y in pts[:41]] + [(x, y - .1 * U) for x, y in pts[:41]][::-1], fill=(252, 248, 240))
         im.paste(t, mask=m); d = ImageDraw.Draw(im); d.line(pts + pts[:1], fill=dk, width=int(.014 * U), joint="curve")
     if sp.get("stache"):
+        my = Y(-.635) - (.02 * U if mouth == "laugh" else 0)
         for sg in (-1, 1):
             d.polygon(bez((mx, my - .125 * U), (mx + sg * .16 * U, my - .150 * U), (mx + sg * .27 * U, my + .010 * U)) + bez((mx + sg * .27 * U, my + .010 * U), (mx + sg * .12 * U, my - .025 * U), (mx, my - .045 * U)), fill=HR)
     im.resize((768, 768), Image.LANCZOS).save(p + ".%d.png" % os.getpid()); os.replace(p + ".%d.png" % os.getpid(), p); return p
