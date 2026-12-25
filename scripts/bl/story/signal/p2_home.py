@@ -7,7 +7,7 @@ G_ = {}; C0 = Vector((-.02, -.62, 0))
 
 
 def build(need):
-    noshadow = lambda o: (setattr(o, "visible_shadow", False), o)[1]; g = dict(shot=None, noshadow=noshadow, mia=mia, hero=hero, sc=sc, hide=hide, CZ=[champ] * 6, ANIM=lambda api: G_.update(api)); g.update({k: v for k, v in globals().items() if k not in g}); RS.build_room(g); show(hero, mia); [setattr(o, "hide_render", True) for o in COL.objects if o.name.startswith("numeral")]
+    noshadow = lambda o: (setattr(o, "visible_shadow", False), o)[1]; g = dict(shot=None, noshadow=noshadow, mia=mia, hero=hero, sc=sc, hide=hide, CZ=[champ] * 6, ANIM=lambda api: G_.update(api)); g.update({k: v for k, v in globals().items() if k not in g}); RS.build_room(g); show(hero, mia); [setattr(o, "hide_render", True) for o in COL.objects if o.name.split(".")[0] in ("num", "ask")]
     for o in [o for o in bpy.data.objects if o.name.split(".")[0] in ("inf", "nib", "mk1", "mk2")]:
         bpy.data.objects.remove(o, do_unlink=True)
     cr, pk, ch = M("#fff0dc", shade="#c8a8b8"), M("#f08ca0", shade="#a8587c"), M("#8a5a44", shade="#54344a"); before = set(bpy.data.objects); lathe("plate", [(.0, 0), (.14, .0), (.165, .012), (.13, .014), (.0, .014)], (0, 0, 0), M("#e6eef4", shade="#a8a8c8")); lathe("cake", [(.0, .014), (.115, .014), (.118, .05), (.115, .085), (.0, .09)], (0, 0, 0), ch); lathe("icing", [(.123, .066), (.124, .092), (.10, .104), (.0, .106)], (0, 0, 0), pk)
