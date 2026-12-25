@@ -14,7 +14,7 @@ def blow(at, g=1.0, big=False):
     """whoosh, fist, low end"""
     put(rec("whoosh", .8), at - .25, .7 * g); put(snap(), at, .6 * g); put(rec("fist", .8 if big else 1.0), at, 1.3 * g); put(rec("exps", .8), at, .9 * g); put(sub(140, 34, 2.4 if big else 3.5, 2.0 if big else 1.3), at, 1.2 * g); LOUD.append(at)
     if big:
-        put(rec("exp1", .8), at, 1.4 * g); put(rec("exp2", .7), at + .05, .8 * g, .3); put(rec("quake", .85), at + .1, .8 * g)
+        might(at, .85 * min(1, g), len(LOUD)); put(rec("exp1", .8), at, 1.4 * g); put(rec("exp2", .7), at + .05, .8 * g, .3); put(rec("quake", .85), at + .1, .8 * g)
 
 
 def steps(a, b, dt, g=.2):

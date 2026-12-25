@@ -37,6 +37,25 @@ def big(x, at, g, pan=0.0):
 
 
 
+dr = lambda x, k=2.5: nm(np.tanh(nm(x) * k)); hb = lambda n, sp: nm(np.interp(np.arange(0, len(sx(n)) - 1, sp), np.arange(len(sx(n))), sx(n)))
+
+
+def zap(d, up=False, seed=3):
+    """electric crackle: short bright bursts, thick at the start (or at the end)"""
+    r = np.random.default_rng(seed); n = int(d * SR); x = np.zeros(n); q = r.random(int(90 * d)); q = 1 - q ** 2 if up else q ** 2
+    for p in q:
+        i = int(p * n); m_ = min(n - i, int(r.uniform(.004, .022) * SR)); x[i:i + m_] += r.uniform(.3, 1) * r.standard_normal(m_) * np.exp(-np.arange(m_) / SR * 190)
+    t = np.arange(n) / n; hum = np.sign(np.sin(2 * np.pi * 96 * np.arange(n) / SR)) * r.random(n) * .16; return nm(F(x + hum, [700, 7500], "bandpass") * (t ** 1.5 if up else (1 - t) ** 1.6))
+
+
+def might(at, g=1.0, k=0):
+    """a mighty blow: the air is sucked in and crackles, a hard crack on the white picture, then the whole weight at once"""
+    put(zap(.32, True, 5 + k), at - .32, .34 * g); d = .32; t = np.arange(int(d * SR)) / SR; put(nm(F(np.random.default_rng(8 + k).standard_normal(len(t)), [160, 3200], "bandpass") * (t / d) ** 3), at - d, .42 * g); big(snap(.2), at, .75 * g)
+    for x, dt, a, p in ((dr(rec("fist", .6), 4), 0, .85, 0), (dr(hb("h_boom", .75)), .05, 1.0, 0), (dr(hb("h_beam", .7)), .06, .65, 0), (dr(rec("exp1", .62), 3), .07, .95, -.2), (dr(sub(150, 26, 1.0, 2.6), 3), .05, 1.0, 0), (dr(hb("h_trem", .8)), .10, .5, .2)):
+        t = np.arange(len(x)) / SR; big(x * (.10 + .90 * np.exp(-np.maximum(0, t - .20) * 5)), at + dt, a * g, p)
+    big(zap(.95, False, 11 + k), at + .20, .30 * g, .15)
+
+
 # street, boxes, Rex
 for n, g, p in (("st_city", .030, -.2), ("st_murmur", .026, .2), ("st_feet", .026, 0)):
     bed(n, 0, 11.95, g, p)
@@ -62,13 +81,13 @@ def roll(a, d, g, f):
 put(rec("rock1", .6), 15.04, .6); roll(15.05, .95, .30, 90)
 for j, a in enumerate((16.02, 16.62, 17.22)):
     put(rec("rock1", .8), a, .55 - .1 * j); put(sub(90, 50, 9, .5), a, .5 - .1 * j)
-roll(16.0, 1.5, .20, 120); put(rec("rock2", .55), 18.32, .7); roll(18.35, .60, .42, 60); put(sub(80, 38, 4, 1), 18.35, .5); t = T(1.1); put(nm(F(nz(1.1), [45, 260], "bandpass") * (t / 1.1) ** .7 * (1 + .6 * np.sin(2 * np.pi * 14 * t))), 18.76, .42); put(sub(60, 34, 1.6, 1.3), 18.80, .55); put(rec("rock2", .6), 18.95, .35); put(rec("sand", 1.3, b=.8), 19.0, .16); put(nm(sx("p2_creak"))[:int(.8 * SR)], 19.0, .16); put(rec("whoosh", .75), 19.55, .5); put(rec("exps", .7), 19.78, .85); put(sub(85, 36, 4, 1), 19.78, .9); put(rec("rock1", .7), 19.80, .4)
+roll(16.0, 1.5, .20, 120); put(rec("whoosh", 1.0), 14.36, .3); put(rec("fist", 1.1), 14.50, .4); put(rec("sand", 1.3, b=.8), 14.55, .14); big(dr(rec("exps", .7)), 15.05, .28); put(rec("fist", 1.0), 17.50, .45); put(rec("sand", 1.2, b=.8), 17.75, .22); put(nm(sx("p2_creak"))[:int(.5 * SR)], 17.80, .14); big(dr(rec("exp1", .75)) * np.exp(-np.arange(len(rec("exp1", .75))) / SR * 5), 18.33, .45); put(rec("rock2", .55), 18.32, .7); roll(18.35, .60, .42, 60); put(sub(80, 38, 4, 1), 18.35, .5); t = T(1.1); put(nm(F(nz(1.1), [45, 260], "bandpass") * (t / 1.1) ** .7 * (1 + .6 * np.sin(2 * np.pi * 14 * t))), 18.76, .42); put(sub(60, 34, 1.6, 1.3), 18.80, .55); put(rec("rock2", .6), 18.95, .35); put(rec("sand", 1.3, b=.8), 19.0, .16); put(nm(sx("p2_creak"))[:int(.8 * SR)], 19.0, .16); put(rec("whoosh", .75), 19.55, .5); put(rec("exps", .7), 19.78, .85); put(sub(85, 36, 4, 1), 19.78, .9); put(rec("rock1", .7), 19.80, .4)
 d = .8; t = T(d); put(nm(F(nz(d), [90, 700], "bandpass") * (t / d) ** 2.5), 20.20, .40); put(rec("whoosh", .62), 21.02 - .30, .8); Q = 21.02; i0, i1 = int((Q - .05) * SR), int(Q * SR)
 for ch in (L, R):
     ch[i0:i1] *= np.linspace(1, 0, i1 - i0); ch[i1:int(23.4 * SR)] *= .15
 put(snap(.2), Q, .9); put(rec("fist", .72), Q, 1.3); put(rec("exp1", .8), Q, 1.6); put(rec("exp2", .65), Q + .05, 1.0, .3); put(sub(140, 28, 1.3, 2.8), Q, 1.5); put(rec("quake", .8), Q + .1, 1.0); put(rec("exp1", .6), Q + .35, .8, -.4); stones(Q + .1, 1.8, 46, .42, (.35, .8)); put(rumble(2.4, 420, 1.0, .1), Q, .6); put(rec("rock1", .9), 23.0, .16, -.5)
-dr = lambda x, k=2.5: nm(np.tanh(nm(x) * k)); W2 = 22.2; hb = lambda n, sp: nm(np.interp(np.arange(0, len(sx(n)) - 1, sp), np.arange(len(sx(n))), sx(n)))
-big(dr(hb("h_boom", .75)), Q, 1.0); big(dr(rec("fist", .6), 4), Q, .9); big(dr(hb("h_beam", .7)), Q + .01, .7); big(dr(rec("exp1", .7), 3), Q + .02, .9, -.2); big(dr(sub(150, 30, 1.1, 2.6), 3), Q, .95); big(snap(.2), Q, .7)
+W2 = 22.2
+big(dr(hb("h_boom", .75)), Q, 1.0); big(dr(rec("fist", .6), 4), Q, .9); big(dr(hb("h_beam", .7)), Q + .01, .7); big(dr(rec("exp1", .7), 3), Q + .02, .9, -.2); big(dr(sub(150, 30, 1.1, 2.6), 3), Q, .95); big(snap(.2), Q, .7); put(zap(.32, True), Q - .30, .45); big(zap(.95), Q + .20, .34, .15)
 big(dr(rec("exp2", .55), 3), W2, 1.0, .2); big(dr(rec("exp1", .5), 3), W2 + .04, .85, -.3); big(dr(sub(110, 24, .9, 3), 3), W2, 1.0); big(dr(hb("h_trem", .8)) * np.exp(-np.arange(len(dr(hb("h_trem", .8)))) / SR * .9), W2 + .05, .75); big(dr(hb("h_boom", .55)), W2, .8)
 for j in range(26):
     big(rec(("rock1", "rock2")[j % 2], .5 + .02 * j, hi=3600), Q + .35 + .075 * j + .03 * (j % 3), .30 - .006 * j, ((j * 7) % 13 - 6) / 8)
