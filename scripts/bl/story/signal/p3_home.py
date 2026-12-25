@@ -2,7 +2,7 @@
 from stage import *
 import room_set as RS
 from hall_set import lathe
-G_ = {}; DY0, DY1, DH = -2.35, -1.45, 2.05                                   # the doorway in the left wall
+G_ = {}; DY0, DY1, DH = -2.62, -1.28, 2.32                                   # the doorway in the left wall
 MK = Vector((.10, -.72, .062))                                               # the marker on the rug
 
 
@@ -41,25 +41,58 @@ def shut_num(q):
     return [(top(hero), "0", 10000)]
 
 
-def come(q):
-    """he steps in from the corridor, the room already waits"""
-    n = q.n; G_["door"].rotation_euler = (0, 0, R(78 + 2 * math.sin(q.t * 2))); walk_x = RS.XL - 1.15 + 1.44 / NP * n * .8; walk_pose(hero, n % NP / NP, "walk", (min(walk_x, RS.XL + .5), (DY0 + DY1) / 2, 0), 90, headw=1.0); face(hero, eyes="calm" if q.u < .7 else "open", brows="calm" if q.u < .7 else "up", smile=.6 if q.u < .6 else 0, look=(.2, 0)); return view(q, ((1.35 - .12 * q.d, -2.95, 1.30), (RS.XL + .2, -1.55, 1.22), 1.5, 27), shut_num(q) if walk_x > RS.XL - .45 else [])
-
-
 from street_set import walk_pose, stand_pose, NPH as NP
 
 
+MID = (DY0 + DY1) / 2
+
+
+def jamb(rig, z=1.30):
+    """the place on the door frame his right hand takes hold of"""
+    return Vector((RS.XL + .08, DY0 + .02, z))
+
+
+def hold(rig, yaw, k, sway=0.0):
+    """right hand goes to the door frame and leans on it, the left one hangs loose; k 0..1"""
+    f, s = P.fwd(yaw), P.side_r(yaw); sR, sL = P.bone_w(rig, "upperarm01.R"), P.bone_w(rig, "upperarm01.L"); a = P.bone_w(rig, "lowerarm02.R", True).lerp(jamb(rig), k); T_ = {"R": (a, sR + s * .6 - up * .7 - f * .2), "L": (sL - up * (.50 - .02 * sway) + f * (.10 + .05 * sway) - s * .10, sL - s * .5 - f * .6 - up * .4)}
+    F.hand_ik(rig, T_); bpy.context.view_layer.update(); k > .5 and S.aim_hand(rig, "R", Vector((.25, -.25, 1)).normalized(), Vector((-.6, .7, .2)).normalized()); S.aim_hand(rig, "L", (-up + f * .35).normalized(), (f + s * .4).normalized()); bpy.context.view_layer.update()
+
+
+def come(q):
+    """he hurries in from the corridor, stops on the threshold and catches the door frame"""
+    n = q.n; G_["door"].rotation_euler = (0, 0, R(40 + 122 * ss(q.t, 46.45, 47.0))); x0, x1 = RS.XL - 1.45, RS.XL + .22; go = 1.44 / NP * n * 1.6; x = min(x1, x0 + go); st = ss(x0 + go, x1 - .12, x1 + .40)
+    if st < .5:
+        walk_pose(hero, n * 1.6 % NP / NP, "walk", (x, MID, 0), 90, headw=1.0, hy=10 * math.sin(q.u * 4), hp=2)
+    else:
+        lean_in(q.t, x1, ss(st, .5, 1), 22 * math.sin(q.u * 5), 6)
+    face(hero, eyes="open", brows="up", smile=.2 if q.u < .4 else 0, look=(.35 * math.sin(q.u * 5), 0)); return view(q, ((1.55 - .12 * q.d, -2.95, 1.32), (RS.XL + .2, -1.60, 1.26), 1.5, 26), shut_num(q) if x > RS.XL - .45 else [])
+
+
+def lean_in(t, x, k, hy, hp, sink=0.0, yaw=84):
+    """he stands with his weight on one leg and on the hand at the door frame, out of breath, looks round"""
+    b = math.sin(t * 7.5); d = {"upperleg01__L": (-22 * k, 4, 4), "lowerleg01__L": (24 * k + 4, 0, 0), "upperleg01__R": (6, -4, -3), "lowerleg01__R": (6 + 6 * sink, 0, 0), "foot__R": (-6, 0, 0), "spine05": (4 * k + 2 * sink, 0, 4), "spine03": (6 * k + 1.8 * b * (1 - .5 * sink) + 3 * sink, -8 + hy * .22, 3), "spine01": (1.4 * b + 2 * sink, hy * .15, 0), "neck01": (-4 + 2 * sink, hy * .15, 0), "head": (hp - 6 + 7 * sink, hy * .7, -5 + 4 * sink)}
+    [P.fist(d, c, .28) for c in "LR"]; pose(hero, (x, MID - .24 * k, 0), yaw, d, None, headw=1.0); hold(hero, yaw, k, math.sin(t * 2.3))
+
+
 def door(q):
-    """the door is open: his face"""
-    t = q.t; G_["door"].rotation_euler = (0, 0, R(82)); a = ss(q.u, .25, .55); stand_pose(hero, 0, (RS.XL + .35, (DY0 + DY1) / 2, 0), 60, headw=1.0, kind="wait", br=1.5 * math.sin(t * 3), hy=26 * math.sin(q.u * 3.4)); face(hero, eyes="open" if a < .5 else "wide", brows="up" if a < .5 else "sad", smile=0, look=(.6 * math.sin(q.u * 3.4), -.1)); h = P.bone_w(hero, "head")
+    """the door is open: he looks for her, left, right, then he understands"""
+    t = q.t; G_["door"].rotation_euler = (0, 0, R(162)); a = ss(q.u, .55, .95); hy = kf(q.u, [(0, -24), (.18, -26), (.42, 24), (.6, 20), (.95, 2), (2, 0)]); lean_in(t, RS.XL + .22, 1, hy, 2, a, 72); face(hero, eyes="closed" if .28 < q.u < .36 else "open" if a < .5 else "wide", brows="up" if a < .5 else "sad", smile=0, look=(hy / 40, -.35 * a)); h = P.bone_w(hero, "head")
     if q.n == 0 or "h" not in G_:
         G_["h"] = h.copy()
-    h = G_["h"]; return view(q, (h + Vector((1.62 - .15 * q.d, -.95 + .05 * q.d, .02)), h + Vector((0, .05, .10)), -1.5, 33), shut_num(q))
+    h = G_["h"]; return view(q, (h + Vector((1.95 - .30 * q.d, -.85 + .05 * q.d, .02)), h + Vector((0, -.06, -.04)), -1.5, 31), shut_num(q))
 
 
 def gone(q):
-    """the whole room and nobody in it"""
-    G_["door"].rotation_euler = (0, 0, R(82)); show(hero); stand_pose(hero, 1, (-1.55, -1.75, 0), 160, headw=1.0, kind="wait", hy=14 * math.sin(q.u * 2)); return view(q, ((-1.95 + .15 * q.d, -4.6 + .35 * q.d, 1.62), (.35, .5, .92), -1, 24), shut_num(q))
+    """the whole room and nobody in it: two slow steps, and the strength leaves his shoulders"""
+    G_["door"].rotation_euler = (0, 0, R(162)); show(hero); yaw = 128; f, s = P.fwd(yaw), P.side_r(yaw); g = min(1, q.u / .85); g = g * (1.6 - .6 * g); pos = Vector((-1.60, -1.80, 0)) + f * .80 * g; a = ss(q.u, .70, 1.25)
+    if a <= 0:
+        walk_pose(hero, (.10 + .55 * g) % 1, "slump", tuple(pos), yaw, headw=1.0, hy=16 * math.sin(q.u * 4), hp=-8)
+    else:
+        b = math.sin(q.t * 3); d = {"upperleg01__L": (-16, 4, 4), "lowerleg01__L": (22, 0, 0), "upperleg01__R": (4, -4, -3), "lowerleg01__R": (8, 0, 0), "foot__R": (-6, 0, 0), "spine05": (3 + 5 * a, 0, -4), "spine03": (5 + 9 * a + b, 3, 3), "spine01": (5 * a, 0, 0), "neck01": (6 * a, 0, 0), "head": (8 + 14 * a, 6 - 6 * a, 4)}; [P.fist(d, c, .28) for c in "LR"]; pose(hero, tuple(pos), yaw, d, None, headw=1.0); T_ = {}
+        for sd, sg in (("R", 1), ("L", -1)):
+            sh = P.bone_w(hero, "upperarm01." + sd); T_[sd] = (sh - up * .53 + f * (.07 + .05 * a + .012 * b) + s * sg * .07, sh + s * sg * .5 - f * .7 - up * .4)
+        F.hand_ik(hero, T_); bpy.context.view_layer.update(); [S.aim_hand(hero, sd, (-up + f * .3).normalized(), (f - s * sg * .5).normalized()) for sd, sg in (("R", 1), ("L", -1))]; bpy.context.view_layer.update()
+    return view(q, ((-1.95 + .15 * q.d, -4.6 + .35 * q.d, 1.62), (.35, .5, .92), -1, 24), shut_num(q))
 
 
 def marker(q):

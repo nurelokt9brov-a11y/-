@@ -93,23 +93,29 @@ def build(need):
         G["ph1"] = onto("ph1", "1350w.png", (260, 60, 1660, 1068), .02, 4, 1); G["ph2"] = onto("ph2", "1365w.png", (380, 330, 1400, 1064), .02, -3, 0); f += [G["ph1"], G["ph2"]]
 
 
-def stand(t, tilt=16, low=6, head=0, gaze=None, hands=None, brow=1.2):
-    """he leans over the desk; hands = ((R target, fingers, thumb), (L ...))"""
-    f, s = champ_stand((0, .12, 0), 0, t, head=head, tilt=tilt, low=low, gaze=gaze, brow=brow); sR, sL = P.bone_w(champ, "upperarm01.R"), P.bone_w(champ, "upperarm01.L"); (a, *a2), (b, *b2) = hands or (((-.62, DY + .30, DZ + .10), (.1, -1, -.1), (1, .1, .2)), ((.66, DY + .30, DZ + .10), (-.1, -1, -.1), (-1, .1, .2)))
-    relax(); arms(champ, 0, (Vector(a), sR + s * .8 - up * .3 + f * -.3, *a2), (Vector(b), sL - s * .8 - up * .3 - f * .3, *b2)); return f, s
+SOFT = {1: (6, 10, 8), 2: (9, 15, 9), 3: (14, 21, 13), 4: (19, 26, 16), 5: (22, 24, 15)}
 
 
-def relax():
-    for sd in "LR":
-        for n in (2, 3, 4, 5):
-            for j in (1, 2, 3):
-                b = champ.pose.bones.get("finger%d-%d.%s" % (n, j, sd))
-                if b:
-                    b.matrix_basis = Matrix.Rotation(R(10 + 2 * n), 4, "X")
-        b = champ.pose.bones.get("finger1-1.%s" % sd)
-        if b:
-            b.matrix_basis = Matrix()
+def soft(sd, c=1.0, point=0.0, t=0.0):
+    """a hand without tension: every finger a little more bent than the one before it, and never quite still"""
+    for n, js in SOFT.items():
+        k = c * (1 - .85 * point if n == 2 else 1 + .6 * point if n > 2 else 1) + .10 * math.sin(t * 2.1 + n * .9)
+        for m, a in enumerate(js):
+            b = champ.pose.bones.get("finger%d-%d.%s" % (n, m + 1, sd))
+            if b:
+                b.matrix_basis = Matrix.Rotation(R(a * k), 4, "X")
     bpy.context.view_layer.update()
+
+
+def body(t, pos, yaw, right, left, lean=0.0, side=0.0, tw=0.0, hd=(0, 0, 0), gaze=None, brow=1.2, jaw=-3.0, c=(1.0, 1.0), point=0.0):
+    """he breathes, his weight and head drift; right / left = (wrist in the world, elbow away from the shoulder as (side, forward, up), fingers, thumb)"""
+    sw = math.sin(t * 1.15); f, s = champ_act(tuple(pos), yaw, t, jaw=jaw, lean=lean + 1.2 * math.sin(t * 1.9), side=side + 1.5 * sw, tw=tw + 2 * math.sin(t * .9), hd=(hd[0] + 1.5 * math.sin(t * 1.3), hd[1] + 2.5 * math.sin(t * .8 + 1), hd[2] + 1.5 * sw), brow=brow, gaze=gaze); soft("R", c[0], point, t); soft("L", c[1], 0, t + 2); T_ = []
+    for sd, sg, (w, e, *a) in (("R", 1, right), ("L", -1, left)):
+        T_.append((Vector(w), P.bone_w(champ, "upperarm01." + sd) + s * sg * e[0] + f * e[1] + up * e[2], *a))
+    arms(champ, yaw, *T_); return f, s
+
+
+SIT = (0, .22, -.40)                                                         # he sits at the desk, the elbows bent
 
 
 def out(**k):
@@ -123,16 +129,19 @@ def s_(files):
 
 
 def high(q):
-    """alone over the city"""
-    t = q.t; champ_stand((-.35, 1.15, 0), 164, t, head=0, tilt=12, low=2, gaze=Vector((0, 1, -.4)), brow=1); [setattr(o, "hide_render", True) for o in [G["chair"]]]; return out(cam=((1.5 - .35 * q.d, -4.9 + .6 * q.d, 1.75), (-.15, 2.3, 2.15), 1, 26), nums=[(ctop(), "9,999", 10000)], ink=.7)
+    """alone over the city: one arm propped on the window, the head sinks"""
+    t = q.t; k = ss(q.d, .1, 1); G["chair"].hide_render = True; body(t, (-.42, 1.72, 0), 168, ((.02, 2.27, 2.28 - .03 * k), (.7, .2, -.5), (.1, .15, 1), (-1, .1, .1)), ((-.92, 1.80, 1.18), (.5, -.8, -.3), (.05, .25, -1), (.25, 1, .1)), lean=9 + 5 * k, side=-7, hd=(12 + 10 * k, 6 * k, 3), gaze=Vector((0, 1, -.6)), c=(.45, 1.1))
+    return out(cam=((1.5 - .35 * q.d, -4.9 + .6 * q.d, 1.75), (-.15, 2.3, 2.15), 1, 26), nums=[(ctop(), "9,999", 10000)], ink=.7)
 
 
 def grim(q):
-    """not laughing"""
-    t = q.t; champ_stand((0, .12, 0), 10, t, head=-6 + 3 * math.sin(t), tilt=9 + 3 * q.d, low=4, gaze=Vector((-.2, -1, -.5)), brow=1.5); G["chair"].hide_render = False; h = P.bone_w(champ, "head")
+    """at the desk; not laughing: he strokes his beard and thinks"""
+    t = q.t; G["chair"].hide_render = False; z = .035 * math.sin(t * 4.2); a = dict(lean=12 + 3 * q.d, side=5, hd=(3, -7 + 8 * ss(q.d, .3, .9), 4), gaze=Vector((-.25 + .5 * ss(q.d, .3, .8), -1, -.55)), brow=1.5)
+    L_ = ((.30, DY + .56, DZ + .06), (.7, .1, -.5), (-.9, -.6, -.05), (0, -1, .35)); body(t, SIT, 8, ((-.35, -.45, 1.5), (.6, .3, -.7)), L_, **a); h = P.bone_w(champ, "head"); f, s = P.fwd(8), P.side_r(8)
+    body(t, SIT, 8, (h + f * .24 - up * (.40 - z) + s * .06, (.55, .5, -.9), (-.45, -.05, 1), (.6, .65, .3)), L_, c=(1.5, 1.0), **a)
     if q.n == 0 or "h" not in G:
         G["h"] = h.copy()
-    h = G["h"]; return out(cam=(h + Vector((-.50 + .08 * q.d, -1.72 + .30 * q.d, -.24)), h + Vector((.10, 0, .10)), -2, 34), nums=[(ctop(), "9,999", 10000)], ink=1.0)
+    h = G["h"]; return out(cam=(h + Vector((-.50 + .08 * q.d, -1.95 + .25 * q.d, -.20)), h + Vector((.04, 0, -.02)), -2, 34), nums=[(ctop(), "9,999", 10000)], ink=1.0)
 
 
 def top_view(q, d=0.0, near=0.0):
@@ -140,9 +149,21 @@ def top_view(q, d=0.0, near=0.0):
     return dict(cam=((SP0 - .16 - .05 * near, DY + .62 - .30 * near, DZ + 1.42 - .42 * near - .06 * q.d), (SP0 - .20 - .06 * near, DY + .03, DZ), 0, 34), lampk=.32)
 
 
-def hand_at(p, k, t, tilt=22):
-    """right hand carries the edge of a page; the left one lies flat"""
-    rest = Vector((-.74, DY + .32, DZ + .07)); a = rest.lerp(Vector(p) + Vector((-.03, .17, .05)), k); stand(t, tilt=tilt, low=10, hands=((a, (.25, -1, -.35), (1, .2, .25)), (Vector((.70, DY + .30, DZ + .07)), (-.15, -1, -.12), (-1, .1, .2))))
+REST = Vector((-.70, DY + .38, DZ + .055))
+
+
+def hand_at(p, k, t, trace=None, back=0.0, **a):
+    """he sits over the file. right hand: carries the edge of a page (k), or its first finger follows the lines (trace = place of the finger tip), or lies loose beside it; back = he draws away from it"""
+    w, g, th = REST.copy(), Vector((.35, -1, -.10)), Vector((1, .35, .15)); w.x += .012 * math.sin(t * 1.7); pt = 0
+    if trace is not None:
+        g = Vector((.55, -1, -.28)).normalized(); w = Vector(trace) - g * .235 + up * .012; pt = 1
+    w = w.lerp(Vector(p) + Vector((-.12, .19, .03)), k) + up * .10 * math.sin(math.pi * min(1, k)) * (k < 1); g = g.lerp(Vector((.45, -.9, -.12)), k); w = w.lerp(Vector((-.50, DY + .62, DZ + .30)), back); g = g.lerp(Vector((.7, -.6, .5)), back)
+    a = dict(dict(lean=15 - 9 * back, side=3, hd=(12 - 8 * back, 0, 3), brow=1.2), **a); return body(t, SIT, 0, (w, (.75, .1, -.55), g, th), ((.60, DY + .42, DZ + .055), (.75, .1, -.55), (-.5, -1, -.08), (-1, .45, .15)), c=(1.0 + .5 * back - .3 * k, .9), point=pt, **a)
+
+
+def line_at(t, a, b, n=2):
+    """the finger goes along the written lines, back to the next one"""
+    u = min(.999, max(0, (t - a) / (b - a))) * n; i = int(u); u = ss(u - i, 0, .85); return (-.03 - .30 * u, DY + .125 + .055 * i, DZ + .03)
 
 
 def cover(q):
@@ -151,7 +172,7 @@ def cover(q):
 
 def first(q):
     """there was another zero"""
-    t = q.t; G["tc"][1](1); G["t1"][1](0); G["t2"][1](0); G["ph1"].hide_render = False; G["ph2"].hide_render = True; hand_at((0, 0, 0), 0, t); return out(**top_view(q, near=.35 + .75 * ss(q.d, 0, 1)))
+    t = q.t; G["tc"][1](1); G["t1"][1](0); G["t2"][1](0); G["ph1"].hide_render = False; G["ph2"].hide_render = True; hand_at((0, 0, 0), 0, t, trace=line_at(t, 39.1, 40.6)); return out(**top_view(q, near=.35 + .75 * ss(q.d, 0, 1)))
 
 
 def second(q):
@@ -161,7 +182,7 @@ def second(q):
 
 def eyes(q):
     """he turns to the last page and does not want to read it"""
-    t = q.t; G["tc"][1](1); G["t1"][1](1); k = ss(t, 43.6, 44.3); e = G["t2"][1](k); G["ph1"].hide_render = True; G["ph2"].hide_render = k > .02; w = ss(t, 43.1, 43.55) * (1 - ss(t, 44.25, 44.6)); hand_at(e, w, t, tilt=26 - 6 * ss(t, 44.4, 45)); champ_eyes(Vector((.05, -.75, -1))); brows(1.6 - 2.2 * ss(t, 44.5, 45.0)); h = P.bone_w(champ, "head")
+    t = q.t; G["tc"][1](1); G["t1"][1](1); k = ss(t, 43.6, 44.3); e = G["t2"][1](k); G["ph1"].hide_render = True; G["ph2"].hide_render = k > .02; w = ss(t, 43.1, 43.55) * (1 - ss(t, 44.25, 44.6)); r_ = ss(t, 44.35, 45.0); hand_at(e, w, t, back=r_, gaze=Vector((.05, -.75, -1)), brow=1.6 - 2.2 * r_, jaw=-3 + 6 * r_); h = P.bone_w(champ, "head")
     if q.n == 0 or "h2" not in G:
         G["h2"] = h.copy()
     h = G["h2"]; return out(cam=(h + Vector((-.75 + .1 * q.d, -2.05 + .35 * q.d, -.62)), h + Vector((.02, -.10, -.18 + .10 * q.d)), 2, 32), nums=[(ctop(), "9,999", 3)], ink=.95)
@@ -169,7 +190,7 @@ def eyes(q):
 
 def words(q):
     """two words"""
-    G["tc"][1](1); G["t1"][1](1); G["t2"][1](1); G["ph1"].hide_render = G["ph2"].hide_render = True; hand_at((0, 0, 0), 0, q.t); return out(**top_view(q, near=.9 + .45 * q.d))
+    G["tc"][1](1); G["t1"][1](1); G["t2"][1](1); G["ph1"].hide_render = G["ph2"].hide_render = True; hand_at((0, 0, 0), 0, q.t, back=.35); return out(**top_view(q, near=.9 + .45 * q.d))
 
 
 SHOTS = [(33.1, s_(False), high), (34.55, s_(False), grim), (36.2, s_(True), cover), (39.0, s_(True), first), (40.5, s_(True), second), (42.75, s_(True), eyes), (45.35, s_(True), words)]; END = 46.55
