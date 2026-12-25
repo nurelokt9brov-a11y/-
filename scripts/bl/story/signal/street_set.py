@@ -479,3 +479,11 @@ def gates():
                 tube("rope", [(x, y + 2.4 * q / 12, .92 - .22 * math.sin(math.pi * q / 12)) for q in range(13)], .028, M("#a02c48"))
     for x in (-4.75, -2.85):                                                 # a plain fence squeezes the queue
         [cyl("fp", (x, Y - 1.6 - 1.6 * k, .5), .035, 1.0, D, n=8) for k in range(11)]; [tube("fr", [(x, Y - 1.6, z), (x, Y - 17.6, z)], .025, D) for z in (.5, .98)]
+
+
+def untwist(hero, sd="L"):
+    """the turn of the hand is shared out along the forearm, so that the skin does not wring at the wrist"""
+    bpy.context.view_layer.update(); w = P.bone_w; fi = ((w(hero, "finger3-1." + sd) + w(hero, "finger4-1." + sd)) / 2 - w(hero, "wrist." + sd)).normalized(); th = (w(hero, "finger2-1." + sd) - w(hero, "finger5-1." + sd)).normalized(); r = hero.pose.bones["wrist." + sd].matrix_basis.to_quaternion(); a = 2 * math.atan2(r.y, r.w); a = (a + math.pi) % (2 * math.pi) - math.pi
+    for n, k in (("lowerarm01.", .30), ("lowerarm02.", .40)):
+        b = hero.pose.bones[n + sd]; b.matrix_basis = b.matrix_basis @ Matrix.Rotation(a * k, 4, "Y")
+    bpy.context.view_layer.update(); S.aim_hand(hero, sd, fi, th); bpy.context.view_layer.update(); print("TWIST", round(math.degrees(a)))

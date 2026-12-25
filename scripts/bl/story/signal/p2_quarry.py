@@ -2,7 +2,7 @@
 from stage import *
 from hall_set import lathe
 import street_set as ST
-from street_set import walk_pose, stand_pose, NPH
+from street_set import walk_pose, stand_pose, NPH, untwist
 G_ = {}; BL = []; HITQ = 21.02; SCALE = {}
 
 
@@ -267,7 +267,7 @@ def after():
 
 def wrist(q):
     """his bracelet thinks, then the same zero"""
-    t = q.t; z = t >= 24.94; stand_pose(hero, 0, (0, 13.2, 0), 14, headw=1.0, kind="wrist", br=1.0 * math.sin(t * 2.4)); w = P.bone_w(hero, "lowerarm02.L", True); f, s = P.fwd(14), P.side_r(14); out = (up * .85 + f * .45 - s * .1); scan(True, "0" if t < 23.95 or z else "%04d" % random.Random(q.n // 2 * 5 + 1).randrange(1000, 9999), out, "#ff5a4a" if t < 23.95 or z else "#ffd564"); c = G_["scan"].root.location.copy(); face(hero, eyes="open", brows="calm", smile=0, look=(0, -.8))
+    t = q.t; z = t >= 24.94; stand_pose(hero, 0, (0, 13.2, 0), 14, headw=1.0, kind="wrist", br=1.0 * math.sin(t * 2.4)); untwist(hero); w = P.bone_w(hero, "lowerarm02.L", True); f, s = P.fwd(14), P.side_r(14); out = (up * .85 + f * .45 - s * .1); scan(True, "0" if t < 23.95 or z else "%04d" % random.Random(q.n // 2 * 5 + 1).randrange(1000, 9999), out, "#ff5a4a" if t < 23.95 or z else "#ffd564"); c = G_["scan"].root.location.copy(); face(hero, eyes="open", brows="calm", smile=0, look=(0, -.8))
     return base(cam=(c + up * .37 + f * .31 - s * .10 + s * .05 * q.d, c + up * .01, 4 - 3 * q.d, 45), shake=.004 if z and t < 25.05 else 0)
 
 
