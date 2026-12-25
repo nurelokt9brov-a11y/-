@@ -65,16 +65,11 @@ def top(rig):
 
 def strike(rig, pos, yaw, t, hit, headw=1.0, big=1.0, back=None, floor=0.0):
     """a straight right punch: t -1.2 .. -0.45 guard and wind-up, 0 = fist on `hit` (world), after it the arm stays (back(t) moves the fist)"""
-    k = lambda *v: kf(t, list(zip((-1.2, -.42, -.12, 0, .14), v))); d = {}; [P.fist(d, q) for q in "LR"]; bob = .5 + .5 * math.sin(t * 13) if t < -.9 else 0
-    d["upperleg01__L"] = k((-24 - 5 * bob, 0, -8), (-14, 0, -8), (-50, 0, -8), (-46, 0, -8), (-50, 0, -8)); d["lowerleg01__L"] = k((28 + 8 * bob, 0, 0), (22, 0, 0), (54, 0, 0), (46, 0, 0), (52, 0, 0)); d["foot__L"] = (-4, 0, 0)
-    d["upperleg01__R"] = k((8, 0, 10), (0, 0, 11), (20, 0, 11), (28, 0, 12), (26, 0, 12)); d["lowerleg01__R"] = k((22 + 8 * bob, 0, 0), (40, 0, 0), (16, 0, 0), (18, 0, 0), (22, 0, 0)); d["foot__R"] = k((-10, 0, 0), (-20, 0, 0), (-12, 0, 0), (-18, 0, 0), (-18, 0, 0))
-    tw, ln = k(0., -15., -2., 15., 13.), k(5., -5., 9., 9., 7.); d["spine05"] = (ln, 0, 0); d["spine03"] = (ln * .5, 0, tw); d["spine02"] = (2, 0, tw); d["spine01"] = (0, 0, tw * .7); d["neck01"] = (-5, 0, -tw * 1.2); d["head"] = (-4, 0, -tw)
-    pose(rig, pos, yaw, d, None, headw=headw, floor=floor); f, s = P.fwd(yaw), P.side_r(yaw); sR, sL = P.bone_w(rig, "upperarm01.R"), P.bone_w(rig, "upperarm01.L"); hit = Vector(hit); guard = sR + (f * .30 - up * .08 - s * .06) * big; cock = sR + (-f * .24 + up * .10 + s * .16) * big
-    r_ = guard.lerp(cock, ss(t, -1.0, -.45)) if t < -.24 else cock.lerp(hit, min(1, (t + .24) / .24) ** 1.8); b = 1 - ss(t, -.24, 0)
+    import punch
+    d, tw, ln, off = punch.body(t); [P.fist(d, c) for c in "LR"]; f = P.fwd(yaw); pose(rig, tuple(Vector(pos) + f * off * big), yaw, d, None, headw=headw, floor=floor); s = P.side_r(yaw); hit = Vector(hit); r_, rp, l_, lp = punch.hands(t, P.bone_w(rig, "upperarm01.R"), P.bone_w(rig, "upperarm01.L"), f, s, up, hit, big)
     if back and t > 0:
         r_ = back(t)
-    l_ = (sL + (f * .34 - up * .16 + s * .02) * big).lerp(sL + (-f * .04 - up * .50 - s * .20) * big, ss(t, -.3, .05))
-    F.hand_ik(rig, {"R": (r_, sR + (s * .4 - up * .7 - f * .9 * b) * big), "L": (l_, sL + (-s * .5 - up * .9 - f * .5 * ss(t, -.3, .05)) * big)}); bpy.context.view_layer.update()
+    F.hand_ik(rig, {"R": (r_, rp), "L": (l_, lp)}); bpy.context.view_layer.update()
     if t >= -.02 and not back:
         for _ in range(4):                                                   # the knuckles end exactly on the target
             e = r_ - P.bone_w(rig, "lowerarm02.R", True)

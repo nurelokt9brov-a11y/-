@@ -55,6 +55,9 @@ def key(t, ks):
     return ks[-1][1]
 
 
+HB = float(os.environ.get("HB", .17))                 # how far the blow drives his body back behind the catching arm
+
+
 def slide(tau):
     return .42 * (1 - math.exp(-max(0, tau) * 4.2))
 
@@ -300,40 +303,25 @@ def champ_at(tau):
     bob = .5 + .5 * math.sin(t * 15) if t < .4 else 0
     P.place(champ, (key(t, [(0, 2.30), (.45, 2.55), (.8, 2.05), (TI - .03, .95), (TI + .12, 1.10), (9, 1.10)]) + tr - slide(tau) + .06 * press(tau), .02, 0), -90)
     d = P.base_pose(); P.fist(d, "L"); P.fist(d, "R")
-    leg = lambda *v: key(t, list(zip((0, .45, .80, TI - .03, TI + .12, TI + .5), v)))
-    d["upperleg01__L"] = leg((-30 - 6 * bob, 0, -10), (-20, 0, -10), (-74, 0, -8), (-62, 0, -10), (-70, 0, -10), (-64, 0, -10))
-    d["lowerleg01__L"] = leg((36 + 12 * bob, 0, 0), (28, 0, 0), (76, 0, 0), (62, 0, 0), (76, 0, 0), (66, 0, 0))
-    d["upperleg01__R"] = leg((14 - 6 * bob, 0, 12), (2, 0, 12), (22, 0, 12), (34, 0, 14), (28, 0, 14), (32, 0, 14))
-    d["lowerleg01__R"] = leg((24 + 12 * bob, 0, 0), (48, 0, 0), (16, 0, 0), (22, 0, 0), (32, 0, 0), (25, 0, 0))
+    import punch
+    q_, tw, ln, off = punch.body(tau); d.update(q_); champ.location.x -= off * 1.3 if tau < 0 else 0
     pk = press(tau)
-    d["foot__R"] = leg((-12, 0, 0), (-24, 0, 0), (-8, 0, 0), (-18, 0, 0), (-16, 0, 0), (-18, 0, 0))
     mixp = lambda n, v: d.__setitem__(n, tuple(lerp(p, q, pk) for p, q in zip(d[n], v)))
     mixp("upperleg01__L", (-84, 0, -14)); mixp("lowerleg01__L", (86, 0, 0)); mixp("upperleg01__R", (8, 0, 10)); mixp("lowerleg01__R", (92, 0, 0)); mixp("foot__R", (-40, 0, 0))
-    tw = key(t, [(0, 0.), (.45, -15.), (.88, -16.), (TI - .02, 16.), (TI + .12, 11.), (TI + .4, 14.)])
-    ln = key(t, [(0, 4.), (.45, -5.), (.85, 9.), (TI, 6.), (TI + .16, 2.), (TI + .5, 4.)]) - 2 * w + .8 * math.sin(t * 5) * (tau > .3) + 5 * pk
-    d["spine05"] = (ln, 0, 0); d["spine03"] = (ln * .5, 0, tw); d["spine02"] = (2, 0, tw); d["spine01"] = (0, 0, tw * .7)
-    hp = key(tau, [(0, 0.), (.10, .1), (.30, 1.2), (.6, 1.)]); nod = 1.2 * math.sin(tau * 31) * w
-    d["neck01"] = (-6 - 5 * hp + nod, 0, -tw * 1.25); d["head"] = (-4 - 7 * hp + nod, 1.5 * w * math.sin(tau * 23), -tw)
+    d["head"] = (d["head"][0] + 2 * w * math.sin(tau * 31), 1.5 * w * math.sin(tau * 23), d["head"][2]); d["spine05"] = (d["spine05"][0] + 5 * pk, 0, d["spine05"][2])
     P.pose_rig(champ, d, {}); S.ground(champ) if pk <= 0 else sit(champ); bpy.context.view_layer.update()
     f, s = P.fwd(-90), P.side_r(-90); sR, sL = P.bone_w(champ, "upperarm01.R"), P.bone_w(champ, "upperarm01.L")
-    guard = sR + f * .34 - up * (.06 + .05 * bob) - s * .05; cock = sR - f * .32 + up * .22 + s * .16; hit = HIT - f * .155
+    hit = HIT - f * .155
     if tau >= -.034:                                     # the palm is where the hero really holds it
-        hw = P.bone_w(hero, "lowerarm02.L", True); hit = Vector((hw.x + .185, HIT.y, hw.z + .145))
-    if t < .45:
-        r_ = guard.lerp(cock, ease(t / .45))
-    elif t < .97:
-        r_ = cock - f * .05 * ease((t - .45) / .4)
-    else:
-        r_ = (cock - f * .05).lerp(hit, min(1, (t - .97) / .21) ** 1.8)
+        hw = P.bone_w(hero, "lowerarm02.L", True); hit = Vector((hw.x + .185, HIT.y, hw.z + .16))
+    r_, rp_, lpre, lpp = punch.hands(tau, sR, sL, f, s, up, hit, 1.3)
     if tau > 0:
         r_ = hit + Vector((0, .4 * tr, 0))
-    lg = sL + f * .40 - up * .30 - s * .04; lh = sL - f * .16 - up * .56 - s * .14
     lw = sL - f * (.10 if PV else .02) - up * .60 - s * (.26 if PV else .32)              # after the hit the free arm is thrown out for balance
-    l_ = lg.lerp(lh, ease((t - .85) / .3)).lerp(lw, ease((tau - .05) / .22) * (.55 + .45 * w)) + Vector((0, 0, .03 * math.sin(tau * 19) * w))
+    l_ = lpre.lerp(lw, ease((tau - .05) / .22) * (.55 + .45 * w)) + Vector((0, 0, .03 * math.sin(tau * 19) * w))
     l_ = l_.lerp(r_ + Vector((.17, -.05, .02)), pk)           # he grabs his own wrist and still cannot pull free
-    pol = (sL + f * .1 - s * .5 - up * .8).lerp(sL - f * (.9 if PV else 1.3) - s * .35 - up * (1.5 if PV else 1.1), ease((t - .8) / .3))
-    b = 1 - ease((t - .95) / .2)
-    F.hand_ik(champ, {"R": (r_, sR + s * .4 - up * .7 - f * .9 * b + up * .9 * b * ease(t / .4)), "L": (l_, pol)})
+    pol = lpp.lerp(sL - f * (.9 if PV else 1.3) - s * .35 - up * (1.5 if PV else 1.1), ease((tau - .05) / .22))
+    F.hand_ik(champ, {"R": (r_, rp_), "L": (l_, pol)})
     if tau >= -.034:                                     # the knuckles stay on the palm whatever the body does
         for _ in range(3):
             bpy.context.view_layer.update(); e = r_ - P.bone_w(champ, "lowerarm02.R", True)
@@ -380,7 +368,7 @@ def hero_at(tau):
     rb = math.exp(-max(0, tau) * 4) * math.sin(max(0, tau) * 17) if tau > 0 else 0        # body rebound
     br = math.sin(t * 4.2); sh = math.sin(t * 5.2) * (1 - st)                       # breath, weight from foot to foot
     trm = .7 * math.sin(tau * 43) * w
-    root = -.51 - slide(tau) + .13 * sq * (tau > 0) + .10 * st * (tau < 0) * math.sin(math.pi * ease((t - .5) / .6)) + .10 * pr_
+    root = -.51 - slide(tau) - HB * sq * (tau > 0) + .10 * st * (tau < 0) * math.sin(math.pi * ease((t - .5) / .6)) + .10 * pr_
     P.place(hero, (root, -.02 + .015 * sh, 0), 90 - 14 * st * (1 - ease(tau / .06)))
     d = P.base_pose(); P.open_hand(d, "L"); P.fist(d, "R", st) if st > .02 else None
     step = math.sin(math.pi * max(0, min(1, (tau - 1.25) / .35)))                   # re-plants the back foot under the pressure
@@ -394,9 +382,13 @@ def hero_at(tau):
     for i in (2, 3, 4, 5):
         for q, v in ((1, 34), (2, 44), (3, 26)):
             n = "finger%d-%d__L" % (i, q); a, b_, c_ = d[n]; sp = 6 * math.exp(-max(0, tau) * 9) * (tau > 0); d[n] = (a + v * cl - sp, b_, c_)
+    gr = ease((t - .90) / .16); op = ease((t - .88) / .16)                                                   # a living hand: the fingers spread and give a little, each on its own
+    for i in (2, 3, 4, 5):
+        n = "finger%d-1__L" % i; a, b_, c_ = d[n]; d[n] = (a + 5 * op * (1 - cl), b_, c_ + (i - 3.4) * 7 * op * (1 - cl))
+        n = "finger%d-2__L" % i; a, b_, c_ = d[n]; d[n] = (a + (7 + 3 * (i % 2)) * op * (1 - cl), b_, c_)
     P.pose_rig(hero, d, {}); S.ground(hero)
     for sd in "LR":
-        hero.pose.bones["upperarm01." + sd].scale = (1.22, 1, 1.22)
+        hero.pose.bones["upperarm01." + sd].scale = (1.22 + .08 * gr, 1, 1.22 + .08 * gr); hero.pose.bones["lowerarm01." + sd].scale = (1 + .12 * gr, 1, 1 + .12 * gr)
     bpy.context.view_layer.update()
     s, f = P.side_r(90), P.fwd(90); sL, sR = P.bone_w(hero, "upperarm01.L"), P.bone_w(hero, "upperarm01.R"); tg = {}
     # catching hand: hangs, drops back a little, then sweeps up from below into the line of the punch
@@ -414,7 +406,7 @@ def hero_at(tau):
     F.hand_ik(hero, tg)
     if k > .35:
         S.aim_hand(hero, "L", (-.16 - .25 * pr_, -.05, 1), (.6, .8, 0))
-    z = 1 + .22 * ease((k - .3) / .5); hero.pose.bones["wrist.L"].scale = (z,) * 3
+    z = 1 + .12 * gr + .26 * ease((k - .3) / .5); hero.pose.bones["wrist.L"].scale = (z,) * 3; hero.pose.bones["wrist.R"].scale = (1 + .22 * gr,) * 3
     S.turn(hero, "head", Matrix.Rotation(R(-50 + 14 * st * (tau < 0) + 7 * rb - 12 * ease((tau - 2.6) / .4)), 3, "Z"))
     S.turn(hero, "head", Matrix.Rotation(R(3.5 * sh + 8 * pr_ + 1.2 * br - 9 * rb), 3, "Y"))
     # keep the head level whatever the back does: only a small, chosen tilt is left

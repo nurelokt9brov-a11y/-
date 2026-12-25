@@ -55,12 +55,11 @@ def noise_off():
 def champ_punch(pos, yaw, t, hit, scale=1.3):
     """his right fist: t -.9 .. -.35 wind-up, 0 = on the target"""
     from champ_act import champ_eyes, brows
-    k = lambda *v: kf(t, list(zip((-1.0, -.38, -.10, 0, .16), v)))
+    import punch
     for pb in champ.pose.bones:
         pb.matrix_basis = Matrix()
-    champ.scale = (scale,) * 3; P.place(champ, tuple(pos), yaw); d = P.base_pose(); P.fist(d, "L"); P.fist(d, "R"); d["upperleg01__L"], d["lowerleg01__L"] = k((-20, 0, -10), (-12, 0, -10), (-52, 0, -9), (-46, 0, -9), (-48, 0, -9)), k((24, 0, 0), (20, 0, 0), (52, 0, 0), (46, 0, 0), (48, 0, 0)); d["upperleg01__R"], d["lowerleg01__R"], d["foot__R"] = k((8, 0, 12), (2, 0, 12), (22, 0, 12), (30, 0, 12), (28, 0, 12)), k((20, 0, 0), (38, 0, 0), (14, 0, 0), (16, 0, 0), (18, 0, 0)), k((-10, 0, 0), (-18, 0, 0), (-10, 0, 0), (-16, 0, 0), (-16, 0, 0)); tw, ln = k(0., -20., -4., 20., 18.), k(4., -6., 10., 12., 10.)
-    d["spine05"], d["spine03"], d["spine02"], d["spine01"], d["head"] = (ln, 0, 0), (ln * .6, 0, tw), (2, 0, tw), (0, 0, tw * .6), (-ln * .8, 0, -tw * 1.6); P.pose_rig(champ, d, {}); S.ground(champ, pos[2]); bpy.context.view_layer.update(); f, s = P.fwd(yaw), P.side_r(yaw); sR, sL = P.bone_w(champ, "upperarm01.R"), P.bone_w(champ, "upperarm01.L"); g_, c = sR + f * .42 - up * .10, sR - f * .40 + up * .16 + s * .28; hit = Vector(hit)
-    r_ = g_.lerp(c, ss(t, -.95, -.40)) if t < -.22 else c.lerp(hit, min(1, (t + .22) / .22) ** 1.7); b = 1 - ss(t, -.22, 0); F.hand_ik(champ, {"R": (r_, sR + s * .6 - up * .9 - f * 1.1 * b), "L": ((sL + f * .42 - up * .2).lerp(sL - f * .1 - up * .55 - s * .3, ss(t, -.3, .05)), sL - s * .8 - up * 1.0)}); bpy.context.view_layer.update()
+    d, tw, ln, off = punch.body(t); f, s = P.fwd(yaw), P.side_r(yaw); champ.scale = (scale,) * 3; P.place(champ, tuple(Vector(pos) + f * off * scale), yaw); d = {**P.base_pose(), **d}; P.fist(d, "L"); P.fist(d, "R"); P.pose_rig(champ, d, {}); S.ground(champ, pos[2]); bpy.context.view_layer.update(); hit = Vector(hit)
+    r_, rp, l_, lp = punch.hands(t, P.bone_w(champ, "upperarm01.R"), P.bone_w(champ, "upperarm01.L"), f, s, up, hit, scale); F.hand_ik(champ, {"R": (r_, rp), "L": (l_, lp)}); bpy.context.view_layer.update()
     if t >= -.03:
         for _ in range(3):
             e = r_ - P.bone_w(champ, "lowerarm02.R", True); champ.location.x += e.x; champ.location.y += e.y; bpy.context.view_layer.update()

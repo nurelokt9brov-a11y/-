@@ -36,21 +36,41 @@ def s_(*rk, wall=-1, old=False):
     return f
 
 
+def flung(a, c0):
+    """the Champion after the blow, a = seconds: he folds round the fist, is torn off the ground and turns over slowly in the air, everything loose trails behind him"""
+    K = lambda *v: kf(a, list(zip((0, .07, .22, .55, 1.0, 1.55), v))); w = math.sin; wv = math.exp(-a * 5) * w(a * 34)
+    for pb in champ.pose.bones:
+        pb.matrix_basis = Matrix()
+    d = P.base_pose(); d.update({"upperleg01__L": (K(-46, -58, -78, -62, -44, -58) + 6 * w(a * 5), 0, -14), "lowerleg01__L": (K(46, 40, 28, 44, 62, 50) + 9 * w(a * 6 + 1), 0, 0), "upperleg01__R": (K(28, -20, -66, -40, -62, -34) + 6 * w(a * 5.6 + 2), 0, 18), "lowerleg01__R": (K(16, 30, 20, 62, 40, 66) + 9 * w(a * 6.5), 0, 0), "foot__L": (K(0, 10, 26, 18, 10, 14), 0, 0), "foot__R": (K(0, 10, 24, 20, 14, 10), 0, 0),
+                              "spine05": (K(10, 24, 30, 14, 2, 8) + 4 * wv, 0, K(8, 0, -6, -10, -6, 0)), "spine03": (K(6, 22, 26, 12, -2, 6) + 6 * wv, 0, K(14, 4, -8, -14, -8, 0)), "neck01": (K(-6, 14, 16, 4, -8, 2) + 8 * wv, 0, 0), "head": (K(-8, 22, 18, 2, -14, 0) + 10 * wv, 0, K(0, 8, 16, 20, 12, 8))})
+    P.fist(d, "R", K(1, .8, .3, .15, .2, .3)); P.fist(d, "L", K(1, .7, .25, .2, .15, .3)); y = c0.y + .55 * (1 - math.exp(-a * 11)) + 1.05 * a; champ.scale = (1.3,) * 3; P.place(champ, (c0.x + .10 * a, y, 0), 0); P.pose_rig(champ, d, {}); S.ground(champ); champ.location.z += .10 * ss(a, .02, .2) + .85 * (1 - (1 - min(1, a / 1.25)) ** 2); bpy.context.view_layer.update()
+    c = P.bone_w(champ, "spine05"); champ.matrix_world = Matrix.Translation(c) @ Matrix.Rotation(R(-K(0, 4, 18, 40, 62, 78)), 4, "X") @ Matrix.Rotation(R(K(0, 0, 6, 16, 26, 34)), 4, "Z") @ Matrix.Translation(-c) @ champ.matrix_world; bpy.context.view_layer.update()
+    back = Vector((0, -1, 0)); T_ = {}                                       # the arms are left behind the body: they point back to where he came from and wave
+    for sd, g in (("R", 1), ("L", -1)):
+        sh = P.bone_w(champ, "upperarm01." + sd); o = P.bone_w(champ, "upperarm01." + ("L" if sd == "R" else "R")); out = (sh - o).normalized(); ln = .56 + .06 * w(a * 7 + g); T_[sd] = (sh + (back * K(.7, .9, 1, .9, .7, .6) + out * (.28 + .22 * w(a * 5 + 1.5 * g) + .4 * ss(a, .3, 1.2)) + up * (.10 + .30 * w(a * 4.4 + g) + K(0, 0, 0, .15, .35, .45))).normalized() * ln, sh + out * .7 - up * .5 + back * .1)
+    F.hand_ik(champ, T_); bpy.context.view_layer.update(); return P.bone_w(champ, "head")
+
+
 def through(q):
-    """the punch does not stop at him"""
-    t = q.t - HIT; a = max(0, t); hit = Vector((.0, CY - .42, 1.52)); strike(hero, (0, CY - 1.15, 0), 180, t, hit); face(hero, eyes="open", brows="down", smile=0, look=(0, .3)); fl = min(a, 1.4); k = min(1, a * 7)
+    """the punch does not stop at him: he folds, leaves the ground and sails to the wall in slowed time"""
+    t = q.t - HIT; a = max(0, t); hit = Vector((.0, CY - .42, 1.52)); face(hero, eyes="strain" if t < .5 else "open", brows="hard" if t < .5 else "down", mouth=-1 if t < -.05 else -2 if t < .45 else 0, smile=0, look=(0, .3))
+    strike(hero, (0, CY - 1.15, 0), 180, t, hit); e = ss(a, .1, 1.5); hd = Vector((0, CY, 1.9))
     if a < .02:
-        champ_punch((0, CY, 0), 0, -.7 + min(0, t) * .3, hit); champ_eyes(Vector((0, -1, -.3)))
-    else:                                                                    # he leaves the ground
-        for pb in champ.pose.bones:
-            pb.matrix_basis = Matrix()
-        d = P.base_pose(); d.update({"upperleg01__L": (-50 * k, 0, -12), "lowerleg01__L": (36, 0, 0), "upperleg01__R": (-34 * k, 0, 14), "lowerleg01__R": (22, 0, 0), "spine05": (24 * k, 0, 0), "spine03": (20 * k, 0, 0), "head": (16 * k, 0, 0)}); P.place(champ, (0, min(CY + 15 * a, Y - .9), 0), 0); champ.scale = (1.3,) * 3; P.pose_rig(champ, d, {}); champ.location.z = .25 + .5 * k; bpy.context.view_layer.update(); f, s = P.fwd(0), P.side_r(0); arms(champ, 0, *[(P.bone_w(champ, "upperarm01." + c) + f * .62 + s * g * .22 + up * .12, P.bone_w(champ, "upperarm01." + c) + s * g * .8 - up * .5) for c, g in (("R", 1), ("L", -1))]); champ_eyes(Vector((0, -1, 0))); brows(-1.2)
-    DUST["d"].at(t, (0, CY - .3, .3), 10, 2.2, (90, 120), life=1.2); return base(cam=((-3.9 + .3 * q.d, CY - 2.9 - .8 * a, 1.05), (.1, CY + .1 + 1.4 * a, 1.55), 2.5, 28), shake=.20 * math.exp(-t * 4) if t >= 0 else 0, wave=[hit, a * 1.4] if t >= -.01 else None, nums=[(top(hero), "0", 10000)], ink=.75)
+        champ_stand((0, CY, 0), 0, t=q.t, jaw=0) if False else champ_punch((0, CY, 0), 0, -.62 + min(0, t) * .2, hit); champ_eyes(Vector((0, -1, -.3)))
+    else:
+        hd = flung(a, Vector((0, CY, 0))); champ_eyes(Vector((0, -1, .2))); brows(-1.4)
+    DUST["d"].at(t, (0, CY - .3, .3), 10, 2.2, (90, 120), life=1.2); DUST["r"].at(t - .02, (0, CY + .1, .1), 7, 5.0, (90, 150), life=2.4) if t > .02 else None
+    return base(cam=((-4.3 + .5 * e, CY - 2.5 - .5 * e, .82 - .12 * e), (.05, CY - .25 + 1.05 * e, 1.50 + .30 * e), 2.5 - 6 * e, 27), shake=.20 * math.exp(-t * 4) if t >= 0 else 0, wave=[hit, a * 1.4] if -.01 <= t < .5 else None, nums=[(top(hero), "0", 10000)], ink=.8)
 
 
 def falls(q):
     """the wall: one crack, then everything goes, and light comes in"""
-    t = q.t - WT; wall_at(t); stand_pose(hero, 1, (0, CY - 1.1, 0), 180, headw=1.0, kind="wait"); hide(champ); DUST["w"].at(t - .1, (0, Y + 1.0, .5), 22, 7, (90, 150), life=2.6); DUST["r"].at(t, (0, Y, 1.5), 10, 8, (90, 90), life=3); return base(cam=((-1.7 + .3 * q.d, CY - 13.5 - 1.6 * q.d, 1.9 + .5 * q.d), (.2, Y, 6.6 - 1.6 * ss(q.d, .3, 1)), -1.5, 22), shake=.16 * math.exp(-max(0, t) * 1.2) if t >= 0 else 0, nums=[(top(hero), "0", 10000)], ink=.6)
+    t = q.t - WT; wall_at(t); stand_pose(hero, 1, (0, CY - 1.1, 0), 180, headw=1.0, kind="wait")
+    if t < .10:                                                              # slowed time is over: he goes into the wall like a shell
+        y = CY + 1.4 + (Y - .55 - CY - 1.4) * min(1, max(0, (t + .30) / .30)) ** 1.6; flung(1.0 + (t + .3), Vector((.05, y - .55 - 1.05 * (1.3 + t), .0)))
+    else:
+        hide(champ)
+    DUST["w"].at(t - .1, (0, Y + 1.0, .5), 22, 7, (90, 150), life=2.6); DUST["r"].at(t, (0, Y, 1.5), 10, 8, (90, 90), life=3); return base(cam=((-1.7 + .3 * q.d, CY - 13.5 - 1.6 * q.d, 1.9 + .5 * q.d), (.2, Y, 6.6 - 1.6 * ss(q.d, .3, 1)), -1.5, 22), shake=.16 * math.exp(-max(0, t) * 1.2) if t >= 0 else 0, nums=[(top(hero), "0", 10000)], ink=.6)
 
 
 def mia_run(q):
@@ -158,4 +178,4 @@ def last(q):
     t = q.t; m, el, wr, f, s = old(t, 1); G["sleeve"].hide_render = False; sc_(True, m, el, wr, f, s, "0" if t > 43.7 or (q.n // 3) % 2 == 0 else ""); c = G["scan"].root.location.copy(); road("r3", ((c.x, c.y - 1.2, c.z), FAR)); e = ss(q.d, 0, .6); return base(cam=(c + f * (1.0 - .42 * e) - s * .10 + up * .03, c + up * (.09 - .06 * e), 0, 42), nums=[], ink=1.0, haze=1.0)
 
 
-SHOTS = [(25.4, s_(hero, champ), through), (27.45, s_(hero), falls), (30.55, s_(hero, mia, wall=20), mia_run), (32.0, s_(hero, mia, wall=20), draw_), (35.25, s_(hero, mia, wall=20), never), (36.65, s_(hero, mia, wall=20), strong), (38.65, s_(hero, CT[4], wall=20, old=True), waiting), (41.2, s_(CT[4], wall=20, old=True), raises), (42.75, s_(CT[4], wall=20, old=True), last)]; END = 45.6
+SHOTS = [(25.4, s_(hero, champ), through), (27.45, s_(hero, champ), falls), (30.55, s_(hero, mia, wall=20), mia_run), (32.0, s_(hero, mia, wall=20), draw_), (35.25, s_(hero, mia, wall=20), never), (36.65, s_(hero, mia, wall=20), strong), (38.65, s_(hero, CT[4], wall=20, old=True), waiting), (41.2, s_(CT[4], wall=20, old=True), raises), (42.75, s_(CT[4], wall=20, old=True), last)]; END = 45.6
