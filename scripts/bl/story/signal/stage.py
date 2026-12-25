@@ -143,21 +143,32 @@ class Rubble:
 
 if __name__ == "__main__":
     sys.modules["stage"] = sys.modules["__main__"]; tuck(hero, ("shirt",), .035); tuck(hero, ("pant",)); cam_new(); show(); m = importlib.import_module(MOD); TS_ = [s[0] for s in m.SHOTS]; f0, f1 = int(round(TS_[0] * FPS)), int(round(getattr(m, "FILM", m.END) * FPS)); of = lambda f: max(i for i, t in enumerate(TS_) if f >= int(round(t * FPS)))
-    if MODE == "still":
+    DRY = MODE == "dry"
+    if DRY:                                                                  # every scene acted, nothing drawn: finds mistakes in a minute
+        todo = list(range(f0, f1, int(JOB)))
+    elif MODE == "still":
         todo = [int(round(float(t) * FPS)) for t in JOB.split(",")]
     else:
         k, n, *ab = JOB.split(":"); a, b = [int(q) for q in ab[0].split("-")] if ab else (f0, f1); L = [f for f in range(a, b)]; todo = [f for i, f in enumerate(L) if (i // 6) % int(n) == int(k)]      # runs of six neighbours, so that both workers share every shot
-    path = lambda f: os.path.join(OUTD, "%s%04d.png" % (MOD[:2] + MOD[-1] if MODE == "x" else "", f)); todo = [f for f in todo if MODE == "still" or not os.path.exists(path(f))]
+    path = lambda f: os.path.join(OUTD, "%s%04d.png" % (MOD[:2] + MOD[-1] if MODE == "x" else "", f)); todo = [f for f in todo if MODE in ("still", "dry") or not os.path.exists(path(f))]
     if todo:
         m.build({of(f) for f in todo})
+    def away():                                                              # nobody keeps a place from the shot before: who is not posed in this one is out of sight
+        for r_ in [hero, champ, mia] + list(CT.values()):
+            if r_:
+                r_.location = (0, 0, -60)
     cur = None
     for f in todo:
         i = of(f); T0 = time.time(); a = int(round(TS_[i] * FPS)); b = TS_[i + 1] if i + 1 < len(TS_) else m.END; b = int(round((min(b, getattr(m, "FILM", b)) if TS_[i] < getattr(m, "FILM", 1e9) else b) * FPS)); mk = lambda f: type("Q", (), dict(t=f / FPS, n=f - a, u=(f - a) / FPS, d=(f - a) / max(1, b - a - 1), f=f, len=(b - a) / FPS)); q = mk(f)
         if i != cur:
-            cur = i; show(); m.SHOTS[i][1] and m.SHOTS[i][1]()
+            cur = i; away(); show(); m.SHOTS[i][1] and m.SHOTS[i][1]()
             if f != a:                                                       # play the first drawing too, so that every worker keeps the same remembered positions
-                m.SHOTS[i][2](mk(a)); show(); m.SHOTS[i][1] and m.SHOTS[i][1]()
-        r = m.SHOTS[i][2](q); p, t, roll, lens = r.pop("cam"); sh = r.pop("shake", 0)
+                m.SHOTS[i][2](mk(a)); away(); show(); m.SHOTS[i][1] and m.SHOTS[i][1]()
+        r = m.SHOTS[i][2](q); lost = [r_.name for r_ in [hero, champ, mia] + list(CT.values()) if r_ and r_.location.z < -40 and any(not o.hide_render for o in r_.children_recursive if o.type == "MESH")]
+        lost and print("UNPOSED", MOD, f, "shot", i, lost, flush=True)
+        if DRY:
+            continue
+        p, t, roll, lens = r.pop("cam"); sh = r.pop("shake", 0)
         if sh:
             rn = random.Random(f); p, t = [Vector(v) + Vector([rn.uniform(-1, 1) * sh for _ in range(3)]) for v in (p, t)]
         aim(p, t, roll, lens); nums = [[*prj(p_ + up * .06), t_, *prj(p_ - up * .13)[:2], i_] for p_, t_, i_ in r.pop("nums", [])]; pre = os.path.join(OD, PID); T1 = time.time(); r["faces"] = [prj(v) for v in r.get("faces", [])]; r.update({k: prj(r[k]) for k in ("lamp", "moon") if isinstance(r.get(k), Vector)}); r.update({k: [prj(v) for v in r[k]] for k in ("glow", "bulbs") if r.get(k) and isinstance(r[k][0], Vector)}); r.get("wave") and r.update(wave=[*prj(r["wave"][0])[:2], r["wave"][1]]); r["labels"] = [[*prj(v), *w] for v, *w in r.get("labels", [])]

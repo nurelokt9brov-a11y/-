@@ -17,7 +17,7 @@ def wide(q):
 
 def meet(q):
     """he grins, the number jumps"""
-    t = q.t; crowd_act(t); guard(B9, (.2, 0, 0), -52, t, turn=10); look(9, eyes="closed" if q.n in (9, 10) else "open", mouth="smirk", brows="down", look=(0, 0)); h = Vector((.2, 0, 1.55)); return base(cam=(h + Vector((-1.35, -1.75 + .15 * q.d, -.55)), h + Vector((.10, 0, .13)), -4, 31), nums=[(top(B9), "500", 10000)], pop=pop(t, 1.30))
+    t = q.t; crowd_act(t); guard(B9, (.2, 0, 0), -52, t, turn=10); hide(hero); look(9, eyes="closed" if q.n in (9, 10) else "open", mouth="smirk", brows="down", look=(0, 0)); h = Vector((.2, 0, 1.55)); return base(cam=(h + Vector((-1.35, -1.75 + .15 * q.d, -.55)), h + Vector((.10, 0, .13)), -4, 31), nums=[(top(B9), "500", 10000)], pop=pop(t, 1.30))
 
 
 def laughing(q):
