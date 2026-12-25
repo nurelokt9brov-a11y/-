@@ -76,7 +76,7 @@ def ground_mesh(name, cut):
 
 
 def build(need):
-    s_ = sun((.30, .72, -.62), 5.0); s_.data.angle = .02; load(); PL.cloak()
+    s_ = sun((.30, .72, -.62), 5.0); s_.data.angle = .02; load(); PL.cloak(); hood_dark()
     for n in ("GIANT", "GIANT_firs", "CLIFF"):
         GI[n].hide_render = True
         for c in GI[n].children: c.hide_render = True
@@ -170,18 +170,22 @@ def digits(q):
 def point(k=1):
     """the old hand: only the first finger is out"""
     m = CT[4]
-    for a in (1, 3, 4, 5):
+    for a in (1, 2, 3, 4, 5):
         for b in (1, 2, 3):
             n = "finger%d-%d.R" % (a, b)
-            if n in m.pose.bones: m.pose.bones[n].rotation_mode = "QUATERNION"; m.pose.bones[n].rotation_quaternion = Matrix.Rotation(R((60 if a > 1 else 22) * k), 3, "X").to_quaternion()
+            if n in m.pose.bones: m.pose.bones[n].rotation_mode = "QUATERNION"; m.pose.bones[n].rotation_quaternion = Matrix.Rotation(R({1: 16, 2: 2}.get(a, 66) * k), 3, "X").to_quaternion()
     bpy.context.view_layer.update()
 
 
 def tip(q):
     """close: a burning fist, and one old finger that does not even bend"""
-    elder((0, 1.06, 0), 0, 1, q.t); point(); fly(1.30, (-.10, -.36, .98), 180, pitch=6); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -2.4, .3)), long=1.7, wide=1.5); a, b = P.bone_w(hero, "finger3-1.R"), P.bone_w(CT[4], "finger2-3.R", True); w = P.bone_w(CT[4], "wrist.R"); CT[4].location += a + Vector((0, .075, .01)) - b; bpy.context.view_layer.update(); c = a + Vector((.95 - .12 * q.d, -.10, .10)); rn = random.Random(int(q.t * 15)); L = lights(1, 0, c, *body_axes_()); h = a + Vector((0, .05, 0))
+    elder((0, 1.16, 0), 0, 1, q.t); fly(1.30, (-.10, -.36, .98), 180, pitch=6); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -2.4, .3)), long=1.7, wide=1.5); L = None; m_ = CT[4]; f_, s_ = P.fwd(0), P.side_r(0); sh = P.bone_w(m_, "upperarm01.R"); a = P.bone_w(hero, "finger3-1.R"); goal = a + Vector((.012, .002, -.012)); T = goal - f_ * .20
+    for _ in range(5):                                                       # the hand is led until the finger tip stands on the fist
+        arms(m_, 0, (T, sh + s_ * .5 - up * .8, f_ + up * .10, up * .8 - s_ * .5)); point(); e_ = goal - P.bone_w(m_, "finger2-3.R", True); T = T + e_
+    print("TIP off by", round(e_.length, 4)); el, wr = P.bone_w(m_, "lowerarm01.R"), P.bone_w(m_, "lowerarm02.R", True); o = PL.G["sleeve"]; A, B_ = sh.lerp(el, .25), el.lerp(wr, .45); o.location = A; o.rotation_euler = (B_ - A).to_track_quat("Z", "Y").to_euler(); o.scale = (1.15, 1.15, (B_ - A).length); bpy.context.view_layer.update()
+    c = a + Vector((.95 - .12 * q.d, -.02, .10)); rn = random.Random(int(q.t * 15)); L = lights(1, 0, c, *body_axes_()); h = goal
     L += [([h + Vector((0, math.cos(g), math.sin(g))) * r_ * rn.uniform(.8, 1.2) + Vector((.04, 0, 0)) for r_ in (.05, .10, .16, .24)], .0022, .9, 1) for g in [rn.uniform(0, 6.28) for _ in range(9)]]
-    return CB(time=q.t, cam=(c, a + Vector((0, .10, 0)), 0, 38), light=L, shake=.006, wave=[h, (q.u * .8) % .9])
+    return CB(time=q.t, cam=(c, a + Vector((0, .13, 0)), 0, 38), light=L, shake=.006, wave=[h, (q.u * .8) % .9])
 
 
 def fifty(q):
@@ -197,8 +201,9 @@ def nine(q):
 def alone(q):
     """he stands before the bear in the empty street"""
     t = q.t
-    for o, p in zip(C["bear"], C["bpos"]): o.location = p + Vector((0, 2.2, -.10))
-    calm(t, (.10, .55, 0), 180, 0, 0, None, BREEZE(t) * .5 if isinstance(BREEZE(t), Vector) else BREEZE(t), chin=-16); return CB(time=t, cam=((-1.9 + .3 * q.d, -3.6 - .5 * q.d, 1.5 + .4 * q.d), (.15, 6, .95 + .5 * q.d), 0, 25), mist=SMOKE)
+    calm(t, (.10, .55, 0), 180, 0, 0, None, BREEZE(t), chin=-14); h_ = P.bone_w(hero, "finger3-1.L")
+    for o, p in zip(C["bear"], C["bpos"]): o.location = p * 1.0 + h_ - up * .50 - Vector((0, .02, 0))
+    return CB(time=t, cam=((-1.9 + .3 * q.d, -3.6 - .5 * q.d, 1.5 + .4 * q.d), (.15, 6, .95 + .5 * q.d), 0, 25), mist=SMOKE)
 
 
 E_ = lambda **k: scene(hero, CT[4], old=True, **k)

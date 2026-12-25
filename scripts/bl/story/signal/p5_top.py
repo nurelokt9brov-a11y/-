@@ -78,7 +78,7 @@ def build(need):
         GI[n].hide_render = True
         for c in GI[n].children:
             c.hide_render = True
-    TW["R"], TW["L"] = half(1), half(-1); PL.cloak()
+    TW["R"], TW["L"] = half(1), half(-1); PL.cloak(); hood_dark()
     for i, (k, x, y, z, w, a) in enumerate(((0, -70, 118, -6, 3.0, 20), (1, -40, 170, 4, 2.6, 140), (2, 88, 150, 12, 3.4, 60), (1, -88, 76, -18, 1.7, 250), (0, 84, 90, -14, 1.7, 200), (1, 40, 185, -4, 3.0, 90))):
         isle(k, (x, y, z), w, a)
     r = random.Random(3); GI["cr"] = [(bpy.data.objects.new("crumb", rock_bit(i)), Vector((r.uniform(-9, 9), r.uniform(-6, 6), r.uniform(-4, 4))), r.uniform(0, 1.8), r.uniform(-2, 2), r.uniform(.35, 1.5)) for i in range(34)]; [COL.objects.link(q[0]) for q in GI["cr"]]; fleet(); TW["scan"] = Scanner(mia, "L", 1.05, "mscan"); across(TW["scan"])
@@ -104,6 +104,11 @@ def across(sc, off=0.0):
             o.rotation_mode = "XYZ"; o.rotation_euler = (0, R(90), 0) if "case" in o.name else o.rotation_euler; o.scale = (1.5, 1, 1.5)
             if "lcd" in o.name and not o.get("rt"):
                 o["rt"] = 1; bpy.context.view_layer.update(); o.rotation_euler = (Matrix.Rotation(R(90), 3, "Y") @ o.rotation_euler.to_matrix()).to_euler()
+
+
+def hood_dark():
+    """nothing but darkness in the hood, no sky through it"""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=20, radius=1); o = bpy.context.object; o.name = "cloak_dark"; o.scale = (.158, .160, .165); o.location = (0, .055, 1.60); o.data.materials.append(M("#1d1729", shade="#140f1e")); [setattr(p, "use_smooth", True) for p in o.data.polygons]; o.parent = PL.G["ce"]; o.pass_index = 5; PL.G["cloak"].append(o)
 
 
 def elder(pos, yaw, lift=0.0, t=0.0, kneel=0.0):
