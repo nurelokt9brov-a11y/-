@@ -30,4 +30,21 @@ def boss(q):
     k = 42; crossed(k, head=4, tilt=19, low=6, wide=.6, gaze=Vector((1, -.6, -1.0)), brow=2.1, jaw=0); champ_eyes(Vector((1, -.72, -.5))); h = P.bone_w(champ, "head"); return base(cam=(h + Vector((.05, -3.0, -.75)), h + Vector((.05, 0, -.28)), 0, 50))
 
 
-SHOTS = [(0, s_(hero, champ), side_blow), (2, s_(champ), boss)]; END = 4
+def lathe(name, prof, c, mat, n=32):
+    vs = [(r * math.cos(6.28318 * i / n), r * math.sin(6.28318 * i / n), z) for r, z in prof for i in range(n)]; me = bpy.data.meshes.new(name); me.from_pydata(vs, [], [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(len(prof) - 1) for i in range(n)]); me.materials.append(mat); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.location = c; return o
+
+
+def cup(at, mouth):
+    """a paper cup with a lid; the straw reaches the mouth"""
+    c = Vector(at); lathe("cup_b", [(0, -.085), (.036, -.085), (.047, .07), (0, .07)], c, K.paint("cp1", "#ff3b3b", "#a3123a", at=.3)); lathe("cup_w", [(.0395, -.04), (.0455, .03), (.044, .03), (.038, -.04)], c, K.paint("cp2", "#fff6e8", "#c9b2d6", at=.3)); lathe("cup_l", [(0, .068), (.052, .068), (.052, .082), (.040, .092), (0, .092)], c, K.paint("cp2", "#fff6e8", "#c9b2d6", at=.3))
+    a = c + up * .085; d = Vector(mouth) - a; bpy.ops.mesh.primitive_cylinder_add(radius=.0062, depth=d.length, location=a + d / 2, rotation=d.to_track_quat("Z", "Y").to_euler()); o = bpy.context.object; o.name = "straw"; o.data.materials.append(K.paint("cp3", "#ffd21f", "#d08a00", at=.3))
+
+
+def shatter(q):
+    """the cover: he sips juice, the strongest fist in the world breaks on his cheek"""
+    y = 4; bored(y, -2, (.35, -.05), bl=.46); h = P.bone_w(hero, "head"); f, s = P.fwd(y), P.side_r(y); m = h + f * .205 - up * .085; g = m + f * .05 - up * .20 + s * .06
+    arms(hero, y, (g + s * .045 - up * .01, g + s * .40 - up * .45, (-s * .55 + up * .6 + f * .3).normalized(), (f * .6 + s * .4).normalized()), None); cup(g, m)
+    blow(h + Vector((.235, .02, .0)), -16, reach=.72, back=.50, drop=.02, head=-14, look=(-1, -.8, -.2), brow=-2.2, jaw=1.25); return base(cam=(h + Vector((.10, -1.36, -.16)), h + Vector((.33, 0, -.01)), -6, 30))
+
+
+SHOTS = [(0, s_(hero, champ), side_blow), (2, s_(champ), boss), (4, s_(hero, champ), shatter)]; END = 6
