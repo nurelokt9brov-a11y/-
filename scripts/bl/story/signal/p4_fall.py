@@ -17,7 +17,7 @@ def cloak():
     def body(u, v):                                                          # u round, v from the ground up
         a = 2 * math.pi * u; r = .44 - .20 * v ** .8 + .035 * (1 - v) * math.sin(a * 9) + .02 * math.sin(a * 5 + v * 4); z = .04 + 1.44 * v + .03 * (1 - v) * math.sin(a * 7); sh = 1 + .32 * math.exp(-((v - .93) / .10) ** 2) * abs(math.cos(a)); return (r * sh * math.cos(a), r * .82 * math.sin(a), z)
     def hood(u, v):                                                          # open to -y
-        a = R(-62) + (R(304)) * u - math.pi / 2 + R(62) + R(28); b = v * math.pi * .60; r = .185 + .012 * math.sin(a * 6); x, y = r * math.cos(a) * math.cos(b * .98 - .25), r * 1.12 * math.sin(a) * math.cos(b * .98 - .25); return (x, y + .02 + .05 * v, 1.50 + .30 * math.sin(b) + .02)
+        h_ = 28 * (1 - v ** 3); a = R(-90 + h_ + (360 - 2 * h_) * u); b = v * math.pi * .60; r = .185 + .012 * math.sin(a * 6); x, y = r * math.cos(a) * math.cos(b * .98 - .25), r * 1.12 * math.sin(a) * math.cos(b * .98 - .25); return (x, y + .02 + .05 * v, 1.50 + .30 * math.sin(b) + .02)
     L.append(sheet("cloak", body, 120, 30, c, .015)); L.append(sheet("cloak", hood, 60, 24, c, .02)); L.append(lathe_("cloak", [(.0, 0), (.23, .0), (.20, .05), (.13, .10), (.0, .11)], (0, 0, 1.43), c)); G["cloak"] = L
     e = bpy.data.objects.new("cloakE", None); COL.objects.link(e); G["ce"] = e
     for o in L:
@@ -139,7 +139,7 @@ def road(key, *views):
 
 def waiting(q):
     """beyond the fallen stones, in the red light"""
-    t = q.t; [setattr(o, "hide_render", True) for o in (G["sleeve"],)]; old(t); stand_pose(hero, 1, (-.75, HP.y + 8.6, 0), 180, headw=1.0, kind="wait", br=1.4 * math.sin(t * 2.3)); band(1, 180); DUST["w"].off(); road("r1", ((-1.55, HP.y + 5.4, 1.6), FAR), ((-1.30, HP.y + 5.9, 1.6), FAR), ((-1.4, HP.y + 5.4, 1.6), (-.75, HP.y + 8.6, 0))); return base(cam=((-1.55 + .25 * q.d, HP.y + 5.4 + .5 * q.d, 1.60), (.45, FAR.y, 1.55), 0, 36), nums=[(top(hero), "∞", 10000)], haze=1.5, ink=.8)
+    t = q.t; [setattr(o, "hide_render", True) for o in (G["sleeve"],)]; old(t); stand_pose(hero, 1, (-.10, HP.y + 8.6, 0), 180, headw=1.0, kind="wait", br=1.4 * math.sin(t * 2.3)); band(1, 180); DUST["w"].off(); road("r1", ((-1.55, HP.y + 5.4, 1.6), FAR), ((-1.30, HP.y + 5.9, 1.6), FAR), ((-1.4, HP.y + 5.4, 1.6), (-.10, HP.y + 8.6, 0))); return base(cam=((-1.55 + .25 * q.d, HP.y + 5.4 + .5 * q.d, 1.60), (.45, FAR.y, 1.55), 0, 36), nums=[(top(hero), "∞", 10000)], haze=1.5, ink=.8)
 
 
 def raises(q):
