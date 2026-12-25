@@ -79,6 +79,19 @@ def strike(rig, pos, yaw, t, hit, headw=1.0, big=1.0, back=None, floor=0.0):
     return f, s
 
 
+def thrown(rig, x, y, yaw, a, hc, pitch, headw=1.0, seed=0, limp=0.0):
+    """someone torn off his feet, a = seconds since the blow: he folds round it, then arms, legs and head trail behind and wave.
+    x, y = where his hips are, hc = their height, pitch = how far he has tipped backwards (90 = on his back), limp 0..1 = he lies"""
+    w = math.sin; o = seed * 1.7; K = lambda *v: (lambda e: e + 0)(kf(a, list(zip((0, .07, .20, .50, .95, 1.6), v)))); wv = math.exp(-a * 5) * w(a * 34); m = 1 - limp
+    d = {"upperleg01__L": (K(-24, -50, -82, -60, -40, -54) * m - 12 * limp + 9 * m * w(a * 8 + o), 0, -14), "lowerleg01__L": (K(28, 34, 26, 48, 66, 46) * m + 20 * limp + 12 * m * w(a * 9 + 1 + o), 0, 0), "upperleg01__R": (K(4, -30, -68, -38, -64, -36) * m - 34 * limp + 9 * m * w(a * 8.6 + 2 + o), 0, 18), "lowerleg01__R": (K(20, 30, 20, 62, 38, 62) * m + 52 * limp + 12 * m * w(a * 9.5 + o), 0, 0), "foot__L": (K(0, 10, 26, 18, 10, 14), 0, 0), "foot__R": (K(0, 10, 24, 20, 14, 10), 0, 0),
+         "spine05": ((K(10, 26, 32, 14, 2, 8) + 4 * wv) * m, 0, 10 * m * w(a * 4 + o)), "spine03": ((K(6, 24, 28, 12, -2, 6) + 6 * wv) * m, 0, 12 * m * w(a * 4 + .6 + o)), "neck01": ((K(-4, 14, 16, 4, -8, 2) + 8 * wv) * m, 0, 0), "head": ((K(-4, 22, 18, 2, -14, 0) + 10 * wv) * m, 0, 14 * w(a * 5 + o) + 16 * limp)}
+    P.fist(d, "R", K(1, .7, .3, .2, .2, .3)); P.fist(d, "L", K(1, .7, .25, .2, .2, .3)); pose(rig, (x, y, 0), yaw, d, None, headw=headw); f, s = P.fwd(yaw), P.side_r(yaw); c = P.bone_w(rig, "spine05"); z = c.z + (hc - c.z) * ss(a, 0, .22)
+    rig.matrix_world = Matrix.Translation(Vector((x, y, z))) @ Matrix.Rotation(R(26 * w(a * 2.2 + o) * ss(a, .1, .8) * m), 4, "Z") @ Matrix.Rotation(R(pitch), 4, up.cross(-f)) @ Matrix.Translation(-c) @ rig.matrix_world; bpy.context.view_layer.update(); T_ = {}
+    for sd, g in (("R", 1), ("L", -1)):
+        sh, oo = P.bone_w(rig, "upperarm01." + sd), P.bone_w(rig, "upperarm01." + ("L" if sd == "R" else "R")); out = (sh - oo).normalized(); T_[sd] = (sh + (f * K(.7, .9, 1, .9, .7, .6) * m + out * (.30 + .24 * m * w(a * 9 + 1.5 * g + o) + .4 * ss(a, .25, 1.0)) + up * ((.05 + .34 * w(a * 8 + g + o) + K(0, 0, 0, .15, .3, .4)) * m - .25 * limp)).normalized() * (.46 + .06 * w(a * 9 + g)), sh + out * .7 - up * .5 + f * .1)
+    F.hand_ik(rig, T_); bpy.context.view_layer.update()
+
+
 def arms(rig, yaw, R_=None, L_=None):
     """each side: (target, pole, fingers direction, thumb direction)"""
     T_ = {q: v[:2] for q, v in (("R", R_), ("L", L_)) if v}; F.hand_ik(rig, T_); bpy.context.view_layer.update()

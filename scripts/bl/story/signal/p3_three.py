@@ -92,7 +92,12 @@ SEND = 30.72
 
 def send(q):
     """one calm punch"""
-    t = q.t - SEND; crowd_act(q.t, "gasp", 0); BG.scale = (1.28,) * 3; tgt = Vector((-.02, 0, 1.42)); strike(hero, (-.60, 0, 0), 90, t, tgt); face(hero, eyes="open", brows="down", smile=0, look=(0, .2)); a = max(0, t); look(11, eyes="wide", mouth="a" if t < 0 else "o", brows="up", look=(0, -.3)); d = {"upperleg01__L": (-22 - 40 * min(1, a * 6), 0, -9), "lowerleg01__L": (26, 0, 0), "upperleg01__R": (-4 - 36 * min(1, a * 6), 0, 9), "lowerleg01__R": (20, 0, 0), "spine05": (6 + 22 * min(1, a * 8), 0, 0), "spine03": (4 + 18 * min(1, a * 8), 0, 0), "head": (6, 0, 0)}; pose(BG, (.42 + 7 * a * (a > .05), 0, .25 * min(1, a * 5)), -90, d, {"R": (.4 + .4 * min(1, a * 8), .4, .1 + .1 * math.sin(q.t * 7)), "L": (.4 + .4 * min(1, a * 8), .4, .2)}, headw=.95, floor=.25 * min(1, a * 5)); AR["dust"].at(t, (-.5, 0, .05), 5, .8, life=.7); return base(cam=((-.5 + .5 * q.d, -5.3 + .2 * q.d, .95), (.15, 0, 1.55), -2, 28), nums=[(top(BG), "6,000", 3)] if t < .1 else [], shake=.12 * math.exp(-t * 6) if t >= 0 else 0, wave=[tgt, a * 1.3] if t >= -.01 else None)
+    t = q.t - SEND; crowd_act(q.t, "gasp", 0); BG.scale = (1.28,) * 3; tgt = Vector((-.02, 0, 1.42)); strike(hero, (-.60, 0, 0), 90, t, tgt); face(hero, eyes="open", brows="down", smile=0, look=(0, .2)); a = max(0, t); look(11, eyes="wide", mouth="a" if t < 0 else "o", brows="up", look=(0, -.3)); d = {"upperleg01__L": (-22, 0, -9), "lowerleg01__L": (26, 0, 0), "upperleg01__R": (-4, 0, 9), "lowerleg01__R": (20, 0, 0), "spine05": (6 + 1.5 * math.sin(q.t * 5), 0, 0), "spine03": (4, 0, 0), "head": (6, 0, 0)}
+    if a <= .01:                                                             # he throws his arms up in front of him, too late
+        pose(BG, (.42, 0, 0), -90, d, {"R": (.4, .4, .1 + .1 * math.sin(q.t * 7)), "L": (.4, .4, .2)}, headw=.95)
+    else:
+        thrown(BG, .55 + 5.5 * max(0, a - .04), 0, -90, a, 1.45, 34 * ss(a, .06, .3), headw=.95, seed=2); look(11, eyes="closed", mouth="a", brows="up", look=(0, -.3))
+    AR["dust"].at(t, (-.5, 0, .05), 5, .8, life=.7); return base(cam=((-.5 + .5 * q.d, -5.3 + .2 * q.d, .95), (.15, 0, 1.55), -2, 28), nums=[(top(BG), "6,000", 3)] if t < .1 else [], shake=.12 * math.exp(-t * 6) if t >= 0 else 0, wave=[tgt, a * 1.3] if t >= -.01 else None)
 
 
 def through(q):
@@ -100,7 +105,7 @@ def through(q):
     u = q.u; x = 1.0 + 19.5 * min(u / 1.02, 1.0) ** .92; 
     if u > 1.02:
         x += 3.0 * (1 - math.exp(-(u - 1.02) * 3))
-    BG.scale = (1.28,) * 3; d = {"upperleg01__L": (-66, 0, -12), "lowerleg01__L": (30, 0, 0), "upperleg01__R": (-50, 0, 12), "lowerleg01__R": (24, 0, 0), "spine05": (24, 0, 0), "spine03": (20, 0, 0), "head": (16, 0, 0)}; pose(BG, (x, 0, 0), -90, d, {"R": (.8, .3, .1), "L": (.8, .3, .2)}, headw=.95, hz=.62); look(11, eyes="wide", mouth="a", brows="up", look=(0, 0)); sh = 0
+    BG.scale = (1.28,) * 3; fl = ss(u, .98, 1.16); thrown(BG, x, 0, -90, .28 + u, 1.55 + (.34 - 1.55) * fl + .28 * math.sin(math.pi * min(1, max(0, (u - 1.16) / .3))), 34 + 410 * ss(u, -.25, 1.2), headw=.95, seed=2, limp=ss(u, 1.1, 1.5)); look(11, eyes="wide", mouth="a", brows="up", look=(0, 0)); sh = 0
     for wx, L in G["wl"]:
         t0 = next((s / 200 for s in range(400) if 1.0 + 19.5 * min(s / 200 / 1.02, 1) ** .92 > wx - .8), 9); a = u - t0; sh += .10 * math.exp(-a * 6) if a >= 0 else 0
         for o, p, dd, v, z in L:

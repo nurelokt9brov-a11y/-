@@ -33,8 +33,8 @@ def six(q):
 
 def tap(q):
     """one finger on the chest"""
-    t = q.t; crowd_act(t, "laugh", .4); a = t - TAP; z = 0 if a < 0 else 9 * a * a + 4.5 * a; guard(B9, (.22 + z, .02, .25 * min(1, max(0, a) * 4)), -90, t, low=0); 
-    look(9, eyes="wide" if a > -.15 else "open", mouth="o" if a > -.15 else "frown", brows="up", look=(0, -.5)); stand_pose(hero, 0, (HX + .02, 0, 0), 90, headw=1.0, kind="wait"); f, s = P.fwd(90), P.side_r(90); sh = P.bone_w(hero, "upperarm01.R"); tgt = Vector((-.12, -.10, 1.34)); r_ = (sh + f * .15 - up * .34 + s * .05).lerp(tgt, ss(t, TAP - .38, TAP)) + (f * .05) * ss(t, TAP, TAP + .06)
+    t = q.t; crowd_act(t, "laugh", .4); a = t - TAP; z = 0 if a < 0 else 9 * a * a + 4.5 * a; guard(B9, (.22, .02, 0), -90, t, low=0) if a < 0 else thrown(B9, .42 + z, .02, -90, a, 1.12, 50 * ss(a, .06, .34), seed=1)
+    look(9, eyes="closed" if a > .02 else "wide" if a > -.15 else "open", mouth="a" if a > .02 else "o" if a > -.15 else "frown", brows="up", look=(0, -.5)); stand_pose(hero, 0, (HX + .02, 0, 0), 90, headw=1.0, kind="wait"); f, s = P.fwd(90), P.side_r(90); sh = P.bone_w(hero, "upperarm01.R"); tgt = Vector((-.12, -.10, 1.34)); r_ = (sh + f * .15 - up * .34 + s * .05).lerp(tgt, ss(t, TAP - .38, TAP)) + (f * .05) * ss(t, TAP, TAP + .06)
     P_ = hero.pose.bones; [setattr(P_["finger%d-%d.R" % (n, j)], "rotation_mode", P_["finger%d-%d.R" % (n, j)].rotation_mode) for n in (3,) for j in (1,)]; curl(hero, "R"); arms(hero, 90, (r_, sh + s * .5 - up * .6, f - up * .03, up * .5 - s * .8)); face(hero, eyes="calm", brows="calm", smile=.3, look=(.2, 0)); AR["dust"].at(a, (.25, 0, .1), 5, .8, (0, 60), life=.6); return base(cam=((-.32 + .25 * max(0, a), -2.25, 1.50), (-.05 + .6 * max(0, a), 0, 1.45), -2, 33), shake=.05 * math.exp(-a * 7) if a >= 0 else 0, wave=[Vector((-.05, -.1, 1.34)), a * 1.4] if a >= -.01 else None)
 
 
@@ -52,7 +52,7 @@ def flying(q):
     for o in B9.children_recursive:
         o.hide_render = u > HITW + .02
     if u <= HITW + .02:
-        d = {"upperleg01__L": (-70, 0, -14), "lowerleg01__L": (40, 0, 0), "upperleg01__R": (-52, 0, 14), "lowerleg01__R": (30, 0, 0), "spine05": (24, 0, 0), "spine03": (18, 0, 0), "head": (14, 0, 0)}; pose(B9, (x, 0, 0), -90, d, ({"R": (.8, .3, .1), "L": (.8, .3, .2)}), headw=1.0, hz=.55 + .5 * math.sin(math.pi * u / HITW)); look(9, eyes="wide", mouth="a", brows="up", look=(0, 0))
+        thrown(B9, x, 0, -90, .30 + u, 1.2 + .55 * math.sin(math.pi * min(1, u / HITW)), 50 + 250 * u, seed=1); look(9, eyes="wide", mouth="a", brows="up", look=(0, 0))
     AR["rub"].at(u - HITW, (12.7, 0, 1.4), 6, 5, (180, 65), life=3); AR["dust"].at(u - HITW, (12.6, 0, .9), 9, 2.4, (180, 85), life=1.5); G["hole"].hide_render = u < HITW; return base(cam=((-9.4 + .5 * q.d, -1.55 + .1 * q.d, 1.9), (6, .75, 2.05), 1.5, 27), nums=[(top(hero), "0", 10000)], shake=.10 * math.exp(-(u - HITW) * 5) if u > HITW else 0, ink=.65)
 
 
