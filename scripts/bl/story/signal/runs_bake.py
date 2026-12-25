@@ -53,7 +53,7 @@ def clip(name, t0, t1, hits):
     print(name, "dir", np.round(best[0], 2), "frames", b - a, "hips", np.round(P["pelvis"][a] - o, 2), np.round(P["pelvis"][b] - o, 2), "reach", [np.round((P["wrist" + s][int(t * 60)] - P["pelvis"][int(t * 60)]), 2).tolist() for t, s in hits]); return dict(hits=[(round(t - t0, 3), s) for t, s in hits], P=[{k: [round(float(x), 4) for x in v[i] - o] for k, v in P.items()} for i in range(a, b)])
 
 
-def bake(name):
+def bake(name, lo=68, hi=100):
     A = read(D + name + ".bvh"); A = {k: np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1) for k, v in A.items()}; P = {}; h = lambda n: A[n]          # up = z
     for s, S in SIDE.items():
         P.update({"hip" + s: h(S + "UpLeg"), "knee" + s: h(S + "Leg"), "ankle" + s: h(S + "Foot"), "toe" + s: h(S + "ToeBase"), "sh" + s: h(S + "Arm"), "elbow" + s: h(S + "ForeArm"), "wrist" + s: h(S + "Hand"), "hand" + s: h(S + "HandIndex1")})
@@ -62,7 +62,7 @@ def bake(name):
     P = {k: (v @ Rz.T) / leg for k, v in P.items()}; d = P["pelvis"][-1] - P["pelvis"][0]; d[2] = 0
     if -d[1] < .9 * np.linalg.norm(d):
         Rz = Rz.T @ Rz.T; P = {k: v @ Rz.T for k, v in P.items()}
-    sg = P["ankleR"][:, 1] - P["ankleL"][:, 1]; n = len(sg); lo = 68; hi = 100; best = min(((sum(np.abs((P[k][a + T] - P["pelvis"][a + T]) - (P[k][a] - P["pelvis"][a])).sum() for k in P), a, T) for T in range(lo, min(hi, n - 8)) for a in range(2, n - T - 4)))
+    sg = P["ankleR"][:, 1] - P["ankleL"][:, 1]; n = len(sg); best = min(((sum(np.abs((P[k][a + T] - P["pelvis"][a + T]) - (P[k][a] - P["pelvis"][a])).sum() for k in P), a, T) for T in range(lo, min(hi, n - 8)) for a in range(2, n - T - 4)))
     e, a, T = best; pel = P["pelvis"]; stride = float(np.linalg.norm((pel[a + T] - pel[a])[:2])); fl = min(P["toe" + s][a:a + T, 2].min() for s in "LR"); out = []
     for i in range(48):
         u = a + i / 48 * T; j = int(u); f = u - j; w = i / 48; line = pel[a] + (pel[a + T] - pel[a]) * w; line[2] = fl; g = lambda v: v[j] * (1 - f) + v[j + 1] * f; err = lambda v: (v[a + T] - pel[a + T]) - (v[a] - pel[a]); out.append({k: [round(float(x), 5) for x in g(v) - line - err(v) * w] for k, v in P.items()})
@@ -70,6 +70,6 @@ def bake(name):
 
 
 if __name__ == "__main__":
-    json.dump({n: bake(n) for n in ("09_01", "16_45", "35_22", "09_05")}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs.json"), "w"))
+    json.dump({**{n: bake(n) for n in ("09_01", "16_45", "35_22", "09_05")}, "walk": bake("07_01", 105, 160)}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs.json"), "w"))
 
     json.dump({"six": clip("143_23", .75, 5.6, [(1.15, "R"), (1.88, "L"), (2.62, "R"), (3.43, "L"), (4.23, "R"), (5.0, "L")]), "straight": clip("13_17", .7, 2.9, [(1.97, "R")]), "hook": clip("14_01", 36.3, 38.2, [(37.38, "R")]), "swing": clip("14_03", 24.3, 26.2, [(25.32, "R")])}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "clips.json"), "w"))

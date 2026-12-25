@@ -39,7 +39,7 @@ def _locks():
 LK = _locks()
 
 
-def warm(k=(1.0, .72, .55)):
+def warm(k=(1.0, .84, .72)):
     """living skin instead of white"""
     for n in ("he_skin", "he_face"):
         t = bpy.data.materials[n].node_tree
@@ -48,10 +48,16 @@ def warm(k=(1.0, .72, .55)):
 
 
 
-def dress(t, wind=(0, 0, 0)):
+def dress(t, wind=(0, 0, 0), hair=False):
     bpy.context.view_layer.update(); hd = bpy.data.objects["kai_head"]; m = hd.matrix_world; q = m.to_3x3(); s = q.col[0].length; qi = (q * (1 / s)).inverted(); wl = qi @ Vector(wind); W = min(wl.length, 3.2); wn = wl.normalized() if W > .01 else Vector((0, 0, 0)); g = qi @ Vector((0, 0, -1)); R0 = max(v.co.length for v in hd.data.vertices)
-    vs, fs = [], []; mat = O.get("mat") or K.paint("he_hair", "#3a2a35", "#1b1220", at=.32, hi="#7a5a68", hi_at=.80); O["mat"] = mat
     warm()
+    if hair:
+        _hair(t, m, q, wl, W, wn, g, R0)
+    _tails(t, wind, m, q, W, R0)
+
+
+def _hair(t, m, q, wl, W, wn, g, R0):
+    vs, fs = [], []; mat = O.get("mat") or K.paint("he_hair", "#3a2a35", "#1b1220", at=.32, hi="#7a5a68", hi_at=.80); O["mat"] = mat
     # the cap under the locks
     nu, nv = 40, 14
     for i in range(nu):
@@ -89,6 +95,9 @@ def dress(t, wind=(0, 0, 0)):
             a, e = 2 * math.pi * i / 14, math.pi * j / 8; x = Vector((.065 * math.sin(e) * math.cos(a), .10 * math.sin(e) * math.sin(a), .10 * math.cos(e))); x.y -= .045 * max(0, -math.cos(e)); vs.append(c + x * R0)
     fs += [(b0 + i * 9 + j, b0 + i * 9 + j + 1, b0 + (i + 1) % 14 * 9 + j + 1, b0 + (i + 1) % 14 * 9 + j) for i in range(14) for j in range(8)]
     _mesh("he_ears", vs, fs, skin, 5).matrix_world = m
+
+
+def _tails(t, wind, m, q, W, R0):
     # tails of the headband
     vs, fs = [], []; b_ = m @ (Vector((0, .98, .36)) * R0); back = (q @ Vector((0, 1, 0))).normalized(); Ww = Vector(wind)
     for ph, ln, sd in ((0, .62, .035), (1.7, .50, -.035)):
