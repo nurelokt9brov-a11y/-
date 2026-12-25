@@ -48,9 +48,13 @@ def epic(img, z, m, people, W, H, gf, yy, xx):
         if d > 0:
             r = 2.6 * f / d; e = np.exp(-((xx - x * W) ** 2 + ((yy - y * H) * 1.5) ** 2) / (2 * r * r))[..., None]; r2 = r * .30; e2 = np.exp(-((xx - x * W) ** 2 + ((yy - y * H) * 1.6) ** 2) / (2 * r2 * r2))[..., None]; out = 1 - (1 - np.clip(out, 0, 1)) * (1 - e * min(1, .60 * m.get("hotk", 1)) * np.array([1.0, .42, .10])) * (1 - e2 * min(1, .85 * m.get("hotk", 1)) * np.array([1, .80, .42]))
     p = people; w_ = img * np.array([.88, .80, .96]); w_ = w_ + (w_ * w_ * (3 - 2 * w_) - w_) * .4; out = out * (1 - p) + w_ * p                     # people keep their clean paint in evening shade
+    if m.get("dark"):                                                         # the ships stand before the sun
+        out = out * (1 - m["dark"] * np.array([.62, .66, .50]))
+    if m.get("still"):                                                        # time has stopped: cold, without colour
+        g_ = np.clip(out, 0, 1) @ np.array([.3, .55, .15]); out = out * (1 - .82 * m["still"]) + g_[..., None] * np.array([.72, .90, 1.12]) * .82 * m["still"]
     if m.get("light"):                                                        # lines of living light: a sharp white-hot core and a wide golden glow
         from PIL import ImageDraw, ImageFilter
-        for front in (0, 1):
+        for front in (2, 0, 1):
             im = Image.new("L", (W, H), 0); dr = ImageDraw.Draw(im)
             for l_, w_, k_, fr in m["light"]:
                 if fr == front:
@@ -61,7 +65,7 @@ def epic(img, z, m, people, W, H, gf, yy, xx):
                             continue
                         dr.line([a[:2], b[:2]], fill=int(255 * k_), width=max(1, round((a[2] + b[2]) / 2))); q = b[2] / 2; q > 1.2 and dr.ellipse([b[0] - q, b[1] - q, b[0] + q, b[1] + q], fill=int(255 * k_))
             if im.getbbox():
-                B = lambda s: np.asarray(im.filter(ImageFilter.GaussianBlur(s * H / 1080)), np.float32) / 255; g_ = B(1.0)[..., None] * np.array([1, .96, .80]); e_ = np.clip(B(9) * 1.1, 0, 1)[..., None] * np.array([1.0, .66, .20]) * .85; h_ = np.clip(B(48) * 1.6, 0, 1)[..., None] * np.array([1.0, .45, .12]) * .75; v_ = 1 if front else 1 - people; o_ = 1 - (1 - np.clip(out, 0, 1)) * (1 - np.clip(e_, 0, 1) * v_) * (1 - np.clip(h_, 0, 1) * v_); c_ = np.clip(B(.8) * 1.15, 0, 1)[..., None] * v_; out = o_ * (1 - c_) + np.array([1, .97, .84]) * c_
+                B = lambda s: np.asarray(im.filter(ImageFilter.GaussianBlur(s * H / 1080)), np.float32) / 255; g_ = B(1.0)[..., None] * np.array([1, .96, .80]); e_ = np.clip(B(9) * 1.1, 0, 1)[..., None] * np.array([1.0, .66, .20]) * .85; h_ = np.clip(B(48) * 1.6, 0, 1)[..., None] * np.array([1.0, .45, .12]) * .75; v_ = 1 if front == 1 else 1 - people if front == 0 else (z >= 189)[..., None] * 1.0; o_ = 1 - (1 - np.clip(out, 0, 1)) * (1 - np.clip(e_, 0, 1) * v_) * (1 - np.clip(h_, 0, 1) * v_); c_ = np.clip(B(.8) * 1.15, 0, 1)[..., None] * v_; out = o_ * (1 - c_) + np.array([1, .97, .84]) * c_
     if m.get("bw"):                                                           # the blow itself: one moment of pure ink
         x0, y0, _ = m["bw"][0]; a_ = np.arctan2(yy - y0 * H, xx - x0 * W); d_ = np.hypot(xx - x0 * W, yy - y0 * H) / H; rn = np.random.default_rng(5).random(720); s1 = rn[((a_ + np.pi) / (2 * np.pi) * 719).astype(int)]; l_ = np.clip(out, 0, 1) @ np.array([.35, .5, .15]); v = (l_ > np.median(l_)) * 1.0; v = np.where(d_ > .22 + .75 * s1, 0.0, v); v = np.where(d_ < .10 + .16 * s1 ** 3, 1.0, v); v = 1 - v if m["bw"][1] else v; v = np.where(p[..., 0] > .5, m["bw"][1] * 1.0, v); return np.repeat(v[..., None], 3, 2) * .97 + .015
     out = np.clip(out, 0, 1); return out + (out * out * (3 - 2 * out) - out) * .30

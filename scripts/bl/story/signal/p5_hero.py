@@ -52,7 +52,7 @@ def lights(k, ring, cam, f, s):
             L.append((pts[4:4 + int(21 * k)], .008, k, 1)); L += [(x, .004, .9 * k, 1) for x in q[1:]]
         hd = bpy.data.objects["kai_head"]; m = hd.matrix_world; R0 = max(v.co.length for v in hd.data.vertices)
         for g in (-1, 1):
-            e0 = -.06 * 180 - 180 * 8 / H3.FH; P_ = lambda u, v: m @ (alive._dir(g * 360 * (140 + u) / H3.FW, e0 - 180 * v / H3.FH) * R0 * 1.015); L += [([P_(u0, v + 4), P_((u0 + u1) / 2, v), P_(u1, v - 5)], .0065, .8 * k, 1) for v, u0, u1 in ((-16, -14, 66), (-7, -36, 76), (2, -52, 78), (11, -52, 70), (20, -44, 62), (29, -26, 46))]
+            e0 = -.06 * 180 - 180 * 8 / H3.FH; P_ = lambda u, v: m @ (alive._dir(g * 360 * (140 + u) / H3.FW, e0 - 180 * v / H3.FH) * R0 * 1.015); L += [([P_(u0, v + 4), P_((u0 + u1) / 2, v), P_(u1, v - 5)], .0065, .8 * k, 1) for v, u0, u1 in ((-10, 0, 54), (0, -34, 62), (10, -38, 54), (20, -26, 42))]
     return L
 
 

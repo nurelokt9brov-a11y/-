@@ -68,7 +68,7 @@ JUMP = json.load(open("/home/user/-/assets/mocap/out/jump_49_02.json"))["frames"
 
 
 def hbase(yaw, cock=1.0):
-    d = {}; P.fist(d, "L", cock); P.fist(d, "R", cock); pose(hero, (0, 0, 0), yaw, d, None, headw=1.0); return P.bone_w(hero, "upperleg01.L").z - hero.location.z
+    hero.rotation_mode = "XYZ"; d = {}; P.fist(d, "L", cock); P.fist(d, "R", cock); pose(hero, (0, 0, 0), yaw, d, None, headw=1.0); return P.bone_w(hero, "upperleg01.L").z - hero.location.z
 
 
 def leap(t, pos, yaw, cock=1.0, blend=None):
