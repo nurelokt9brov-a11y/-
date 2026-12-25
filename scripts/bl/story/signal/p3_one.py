@@ -25,33 +25,15 @@ def laughing(q):
     a = R(62); c = Vector((math.cos(a), math.sin(a), 0)); crowd_act(q.t, "laugh", 1.4, near=c * (RAD + 3.2) + up * 3); return base(cam=(tuple(c * (RAD - 1.7 + .4 * q.d) + up * 3.75), tuple(c * (RAD + 4.6) + up * 4.05), 2, 30), nums=[(o.matrix_world @ AR["laugh"][i][1], "{:,}".format((120, 300, 80, 640, 210, 55, 900, 420, 150)[j % 9]), j) for j, (o, i, _, row, *_r) in enumerate(AR["aud"]) if row < 6 and (o.location - c * (RAD + 3)).length < 5.5], ink=.7)
 
 
-def swings(q):
-    """six real blows at a man who is never there: he slips under and beside every one of them"""
-    t = q.t; crowd_act(t); ph = (round(t * 15) - 58) / 4; n = max(0, min(5, int(ph))); w = math.exp(-((ph - n - .55) / .26) ** 2); W_ = flurry(B9, (.52 - .16 * w, .02, 0), -90, ph); look(9, eyes="open", mouth="a" if ph % 1 > .15 else "frown", brows="down", look=(0, 0)); sd = -1 if n % 2 == 0 else 1; k = w * sd; lo = w * (.4 + .6 * (n in (2, 5)))
-    d = {"upperleg01__L": (-22 - 30 * lo, 0, -10), "lowerleg01__L": (36 + 44 * lo, 0, 0), "upperleg01__R": (-6 - 26 * lo, 0, 11), "lowerleg01__R": (32 + 40 * lo, 0, 0), "foot__R": (-14, 0, 0), "spine05": (6 + 9 * lo, 15 * k, 0), "spine03": (4 + 9 * lo, 17 * k, 9 * k), "spine01": (3, 9 * k, 5 * k), "neck01": (-2 - 5 * lo, -7 * k, 0), "head": (-4 - 6 * lo, -17 * k, -10 * k)}; [P.fist(d, c, .25) for c in "LR"]
-    pose(hero, (HX - .10 * w, -.03 - .07 * k, 0), 90, d, None, headw=1.0); f, s = P.fwd(90), P.side_r(90); arms(hero, 90, *[(P.bone_w(hero, "upperarm01." + c) - f * (.06 + .16 * w) - up * (.50 - .06 * w) + s * (g * .13 - .16 * k), P.bone_w(hero, "upperarm01." + c) + s * g * .5 - f * .8 - up * .3) for c, g in (("R", 1), ("L", -1))]); face(hero, eyes="calm", brows="calm", smile=.3, look=(.25 * k, 0))
-    return ph, n, w, [(W_["R" if n % 2 == 0 else "L"], .075, (255, 226, 196))] if .3 < ph - n < .62 else []
-
-
-def six_a(q):
-    """through his eyes: the fists come right into the picture"""
-    ph, n, w, sm = swings(q); hide(hero); return base(cam=((-.66 + .03 * q.d, -.03 + .13 * w * (1 if n % 2 == 0 else -1), 1.50 - .06 * w), (.45, .02, 1.42), 9 * w * (1 if n % 2 == 0 else -1), 18), smear=sm, shake=.012 + .02 * w)
-
-
-def six_b(q):
-    """beside his head: a fist whips past on each side"""
-    ph, n, w, sm = swings(q); return base(cam=((-.95 + .25 * q.d, -1.55, 1.36), (-.42, 0, 1.44), -6 + 9 * q.d, 27), smear=sm, shake=.012)
-
-
-def six_c(q):
-    """from the floor, behind his shoulder"""
-    ph, n, w, sm = swings(q); return base(cam=((-1.75 + .2 * q.d, -1.25 - .2 * q.d, .42), (.02, 0, 1.22), 7 - 8 * q.d, 21), smear=sm, shake=.018)
+def six(q):
+    """six swings, he only moves his head and shoulders"""
+    t = q.t; crowd_act(t); ph = min(5.99, max(0, (q.u - .06) / .255)); flurry(B9, (.52 - .10 * q.d, .02, 0), -90, ph, (HX - .1, -.03, 1.50)); look(9, eyes="open", mouth="a", brows="down", look=(0, 0)); n = int(ph); w = math.sin(math.pi * (ph - n)); sd = -1 if n % 2 == 0 else 1; k = w * sd * (1 if q.u > .06 else 0)
+    d = {"upperleg01__L": (-9, 0, -6), "lowerleg01__L": (13, 0, 0), "upperleg01__R": (-3, 0, 7), "lowerleg01__R": (12, 0, 0), "spine05": (-3 * w, 17 * k, 0), "spine03": (-4 * w, 17 * k, 5 * k), "head": (4, -20 * k, 0), **{"finger%d-%d__%s" % (a, b, c): (16, 0, 0) for a in (2, 3, 4, 5) for b in (1, 2) for c in "LR"}}; pose(hero, (HX, 0, 0), 90, d, None, headw=1.0); f, s = P.fwd(90), P.side_r(90)
+    arms(hero, 90, *[(P.bone_w(hero, "upperleg01." + c) + s * g * .13 + up * .06 - f * .10, P.bone_w(hero, "upperarm01." + c) + s * g * .5 - f * .6 - up * .3) for c, g in (("R", 1), ("L", -1))]); face(hero, eyes="calm", brows="calm", smile=0, look=(.2 * k, 0)); return base(cam=((-.25 + .2 * q.d, -3.5 + .2 * q.d, 1.32), (-.08, 0, 1.38), 1.5 - 3 * q.d, 32), whoosh=1)
 
 
 def sprint(rig, x, yaw, ph, run="09_01", cock=0.0, lean=0.0, y=0.0):
     """the run of a living human being (recorded), feet stand on the ground when his stood, both in the air when his were. cock 0..1 = the right arm goes back for the blow"""
-    for c in "RL":
-        rig.pose.bones["wrist." + c].scale = (1, 1, 1)
     d = {}; P.fist(d, "L", .75); P.fist(d, "R", .75 + .25 * cock); pose(rig, (x, y, 0), yaw, d, None, headw=1.0); z0 = rig.location.z; _, hip = runner.run(rig, run, ph); f, s = P.fwd(yaw), P.side_r(yaw)
     if lean:
         S.turn(rig, "spine05", Matrix.Rotation(R(lean), 3, -s)); S.turn(rig, "neck01", Matrix.Rotation(R(-lean * .7), 3, -s))
@@ -73,25 +55,8 @@ def charge(q, X0, X1, zoom):
     face(hero, eyes="calm", brows="down", smile=0, look=(.2, 0)); look(9, eyes="open", mouth="a", brows="down", look=(0, 0)); trail(-xs, 90, q.n, "dust"); trail(xs, -90, q.n + 2, "dust2"); return t, xs
 
 
-def wall(x, sg, D_, V):
-    """the sand he tore up: a wall that stands where he was and swells the longer ago it is"""
-    for i, (o, a, v, w, z, r_) in enumerate(AR["dust"].o):
-        s_ = .30 * math.floor(D_ / .30) - .30 * i * .62 + .1 * math.sin(i * 7.3); g = (D_ - s_) / V; k = .16 + .86 * (1 - math.exp(-g * 6)); o.hide_render = g < .035; o.scale = (k * (.75 + .5 * w),) * 3; o.location = (x + sg * (D_ - s_), (v - .6) * 1.1 * k, k * (.35 + 1.15 * w * (i % 3) / 2)); o.rotation_euler = (a, a * 2 + g * 2, r_)
-
-
-def dash(q, rig, sg, run, X0, X1, ph0):
-    """one runner: his face fills the picture, then the camera is thrown back and there is the whole man, flying over the sand with a wall of dust behind him"""
-    t = q.t; crowd_act(t, "laugh", 1.2); D_ = (X0 - X1) * q.u / q.len; x = sg * (X0 - D_); yw = -90 * sg; sprint(rig, x, yw, ph0 + D_ / 1.25 / runner.stride(rig, run), run, lean=38); f = P.fwd(yw); hd = P.bone_w(rig, "head"); k = ss(q.n, .4, 4.6) ** .8; n = q.n
-    AR["dust2"].off(); wall(x, sg, D_ + 4, (X0 - X1) / q.len)
-    near = hd + f * .16 + Vector((0, -.62, .06)); far = Vector((x, 0, 0)) - f * .15 + Vector((0, -4.5, .62)); tn, tf = hd + f * .10 + up * .07, Vector((x, 0, 1.02)) + f * .10; return base(cam=(near.lerp(far, k), tn.lerp(tf, k), sg * (4 - 9 * k), 26), shake=.02 + .02 * k, ink=.8)
-
-
-def dash_h(q):
-    face(hero, eyes="calm", brows="down", smile=0, look=(.3, 0)); return dash(q, hero, -1, "09_01", 9.6, 5.0, .30)
-
-
-def dash_e(q):
-    look(9, eyes="open", mouth="a", brows="down", look=(0, 0)); return dash(q, B9, 1, "16_45", 9.6, 4.4, .05)
+def rush1(q):
+    t, xs = charge(q, 8.4, 1.15, 0); return base(cam=((.8 - .7 * q.d, -11.0 + 6.2 * ss(q.d, -.1, 1), 1.0 - .25 * q.d), (.0, 0, 1.40), 3 - 4 * q.d, 27), nums=[(top(hero), "0", 3), (top(B9), "500", 4)], shake=.035, ink=.75)
 
 
 def rush2(q):
@@ -167,4 +132,4 @@ def silent(q):
     crowd_act(q.t, "gasp", 0, near=near); bpy.context.view_layer.update(); return base(cam=(tuple(c * (RAD - 2.2 + .5 * q.d) + up * 3.9), tuple(c * (RAD + 4.6) + up * 4.25), -1.5, 31), nums=[(o.matrix_world @ AR["gasp"][i][1], "{:,}".format((120, 300, 80, 640, 210, 55, 900, 420, 150)[j % 9]), j) for j, (o, i, _, row, *_r) in enumerate(AR["aud"]) if row < 6 and (o.location - c * (RAD + 3)).length < 6.5], ink=.7)
 
 
-SHOTS = [(0, s_all, wide), (1.05, s_all, meet), (2.12, s_all, laughing), (2.80, s_rush, dash_h), (49 / 15, s_rush, dash_e), (3.80, s_rush, six_a), (4.40, s_rush, six_b), (74 / 15, s_rush, six_c), (5.40, s_rush, rush2), (5.867, s_rush, tap), (6.60, s_fly, flying), (7.72, s_all, silent)]; END = 9.0
+SHOTS = [(0, s_all, wide), (1.05, s_all, meet), (2.12, s_all, laughing), (46 / 15, s_rush, rush1), (3.80, s_all, six), (5.40, s_rush, rush2), (5.867, s_rush, tap), (6.60, s_fly, flying), (7.72, s_all, silent)]; END = 9.0

@@ -154,7 +154,7 @@ def near(part, t):
     after = [e for e in b if t - e[0] > -1e-6]; return max(after, key=lambda e: e[0]) if after else (b[0] if b else None)
 
 
-RUSH = {"3": [(43.5 / 15, 49 / 15, .5), (50.5 / 15, 3.80, .5), (5.40, 88 / 15, 1.0)]}                    # both fighters run in from the two sides: from, till, force
+RUSH = {"3": [(46 / 15, 3.80, .8), (5.40, 88 / 15, 1.0)]}                    # both fighters run in from the two sides: from, till, force
 
 
 def rushing(part, t):

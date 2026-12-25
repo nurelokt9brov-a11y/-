@@ -84,20 +84,6 @@ def room_light(img, m, buf, people):
     ao = ao * (1 - .35 * people) + .35 * people; img = np.where(out, img, img * (hx("#4c3560") * (1 - ao) + ao) * (fall * (1 - .4 * people) + .4 * people)); return img, np.clip(beam * .10, 0, .22)
 
 
-def smear(im, L_, w_, col):
-    """the way of a fast fist, torn into strands like a dry brush. L_ = the last places on the picture, w_ = its half width"""
-    import random
-    if min(v[2] for v in L_) <= .02:
-        return im
-    G = np.array([[v[0] * im.width, v[1] * im.height] for v in L_]); R_ = min(w_ * im.width, .16 * im.width); r = random.Random(int(abs(L_[-1][0]) * 9973))
-    if np.linalg.norm(G[-1] - G[0]) < 1.2 * R_:
-        return im
-    u = np.linspace(0, len(G) - 1, 26); C = np.stack([np.interp(u, range(len(G)), G[:, k]) for k in (0, 1)], 1); C = np.stack([np.convolve(np.pad(C[:, k], 3, mode="edge"), np.ones(7) / 7, "valid") for k in (0, 1)], 1); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-6; N = np.stack([-T[:, 1], T[:, 0]], 1); mk = Image.new("L", im.size, 0); d = ImageDraw.Draw(mk)
-    for _ in range(15):
-        o, a, b, h = r.uniform(-1, 1), r.randint(0, 11), r.randint(19, 25), R_ * r.uniform(.05, .20); I = range(a, b); wd = {k: h * math.sin(math.pi * min(1, (k - a + .4) / (b - a))) for k in I}; d.polygon([tuple(C[k] + N[k] * (o * R_ + wd[k])) for k in I] + [tuple(C[k] + N[k] * (o * R_ - wd[k])) for k in reversed(I)], fill=r.randint(110, 225))
-    return Image.composite(Image.new("RGB", im.size, tuple(col)), im.convert("RGB"), mk)
-
-
 def draw(pre, out):
     m = json.load(open(pre + "_meta.json")); img = np.asarray(Image.open(pre + "_rgb.png").convert("RGB").resize((W, H), Image.BICUBIC)).astype(np.float32) / 255
     buf = dict(np.load(pre + "_buf.npz")); z = fit(buf["i"][..., 2] * 200); wt = np.round(buf["i"][..., 1] * 10); people = gf(fit((wt == 5).astype(np.float32)), 1.2)[..., None]
@@ -158,8 +144,6 @@ def draw(pre, out):
     bl = np.stack([gf(np.clip(img[..., q] - .78, 0, 1), 16) for q in range(3)], 2); img = np.clip(img + bl * .55, 0, 1)
     img *= 1 - .24 * np.clip((np.hypot((xx - W / 2) / W, (yy - H / 2) / H) - .42) * 3, 0, 1)[..., None]
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
-    for L_, w_, c_ in m.get("smear") or []:
-        im = smear(im, L_, w_[0], c_)
     if m.get("nums"):
         crowd_nums(im, m, z)
     for x, y, zz, txt, col, s_ in m["labels"]:
