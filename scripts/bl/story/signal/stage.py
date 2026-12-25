@@ -3,6 +3,7 @@ python3 stage.py <chars6.blend> <tmp dir> <out dir> <module> still <t,t,...>    
 python3 stage.py <chars6.blend> <tmp dir> <out dir> <module> anim <k>:<n>[:a-b]     : every n-th drawing of the scene from k on, skips finished ones
 A module gives SHOTS = [(start, setup or None, draw)], END, build(needed shot numbers). draw(q) returns what the camera sees; q has t (narrator), u (since the cut), d (0..1), n (drawing in the shot)."""
 import sys, os, json, time, importlib
+import numpy as np
 CH, OD, OUTD, MOD, MODE, JOB = sys.argv[1:7]; os.makedirs(OD, exist_ok=True); os.makedirs(OUTD, exist_ok=True); PID = "%s_%d" % (MOD, os.getpid() if MODE == "still" else int(JOB.split(":")[0])); sys.argv = ["x", CH, os.path.join(OD, PID), "960"]
 import ep_cast as E
 from ep_cast import *

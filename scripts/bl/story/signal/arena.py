@@ -12,8 +12,9 @@ def jag(y):
     return .55 * math.sin(y * 1.1) + .35 * math.sin(y * 2.7 + 1) + .22 * math.sin(y * 6.1 + 2)
 
 
-def people(moods):
+def people(moods, near=()):
     """light seated people, for every mood two phases"""
+    AR["near"] = {}
     for mood in moods:
         L = []
         for i in range(1, 8):
@@ -21,7 +22,7 @@ def people(moods):
             for k in range(2):
                 e, mo, br = EX[mood][(i + k) % 3]; f0 = bpy.data.materials["ct%d_face" % i]; f1 = f0.copy(); next(n for n in f1.node_tree.nodes if n.type == "TEX_IMAGE").image = bpy.data.images.load(pface(TMPD, SPEC[i], eyes=e, mouth=mo, brows=br, look=(0, 0)), check_existing=True); V_ = []
                 for ph in ((0, 1) if mood == "laugh" else (0,)):
-                    sit(r, kd[(i + k) % 3], i + k, ph); V_.append(bake_uv(r, "au", {f0.name: f1}, .13)); 
+                    sit(r, kd[(i + k) % 3], i + k, ph); V_.append(bake_uv(r, "au", {f0.name: f1}, .13)); mood in near and AR["near"].__setitem__(V_[-1].name, bake_uv(r, "an", {f0.name: f1}, .75))
                 L.append((V_, Vector(max(V_[0].vertices, key=lambda v: v.co.z).co)))
             hide(r)
         AR[mood] = L
@@ -35,6 +36,7 @@ def build_arena(moods=("laugh",), dense=1.0):
         o = mesh("plate", vs, [tuple(range(n)) if sg < 0 else tuple(range(n))[::-1]], sand); o.parent = H[k]; q = mesh("plate_e", vs, [(i, i + 1, n + i + 1, n + i) for i in range(len(edge) - 1)], M("#a8705c", shade="#5c3458", blotch=.6, bscale=1.0)); q.parent = H[k]
         for rr in (4.2, 8.4):                                                # circles drawn on the sand
             A = [a for a in np.linspace(-math.pi / 2, math.pi / 2, 80) if sg * (sg * rr * math.cos(a) - jag(rr * math.sin(a))) > .02]; c = mesh("ring", [(sg * (rr + d) * math.cos(a), (rr + d) * math.sin(a), .006) for a in A for d in (0, .14)], [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(A) - 1)], M("#f2e2c4", shade="#a88ca0")); c.parent = H[k]
+    AR["cut"] = [o for o in bpy.data.objects if o.name.split(".")[0] in ("plate", "plate_e", "ring")]; A = np.linspace(0, 2 * math.pi, 121)[:-1]; AR["whole"] = [mesh("wholef", [(RAD * math.cos(a), RAD * math.sin(a), 0) for a in A], [tuple(range(120))], sand)] + [mesh("wholer", [((rr + d) * math.cos(a), (rr + d) * math.sin(a), .006) for a in A for d in (0, .14)], [(2 * i, 2 * i + 1, (2 * i + 3) % 240, (2 * i + 2) % 240) for i in range(120)], bpy.data.materials[AR["cut"][-1].data.materials[0].name]) for rr in (4.2, 8.4)]
     before = set(bpy.data.objects)
     def ring_(prof, mat, a0, a1, n=90, name="st"):
         A = np.linspace(R(a0), R(a1), n); m = len(prof); return mesh(name, [(q * math.cos(a), q * math.sin(a), z) for a in A for q, z in prof], [(i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) for i in range(n - 1) for j in range(m - 1)], mat)
@@ -42,7 +44,7 @@ def build_arena(moods=("laugh",), dense=1.0):
         L = [ring_([(RAD, -3), (RAD, 2.5), (RAD + .35, 2.5), (RAD + .35, 2.2)], wall, a0, a1, name="stw"), ring_([(RAD - .03, 2.18), (RAD - .03, 2.40)], gold, a0, a1, name="stg"), ring_([(RAD + 11.6, 7.7), (RAD + 11.6, 12.5), (RAD + 12.2, 12.5)], wall, a0, a1, name="stb")]; pr = [(RAD + .35, 1.8)]
         for i in range(9):
             pr += [(RAD + .9 + 1.18 * i, 1.8 + .66 * i), (RAD + .9 + 1.18 * i, 1.8 + .66 * (i + 1))]
-        pr.append((RAD + 11.7, 7.75)); L.append(ring_(pr, step, a0, a1))
+        pr.append((RAD + 11.7, 7.75)); L.append(ring_(pr, step, a0, a1)); riser = M("#a87c80", shade="#64466e"); L += [ring_([(RAD + .885 + 1.18 * i, 1.8 + .66 * i), (RAD + .885 + 1.18 * i, 1.8 + .66 * (i + 1) - .07)], riser, a0, a1) for i in range(9)]
         for q in range(9):                                                   # arches and flags on top
             a = R(a0 + 10 + 20 * q); c = Vector((math.cos(a), math.sin(a), 0)) * (RAD + 11.5); p = cyl("stp", (c.x, c.y, 11.4), .13, 7.6, dk, n=10); L.append(p); col = ("#b02a44", "#2f5f86", "#d8932e")[(q + k) % 3]
             L.append(sheet("stf", lambda u, v, c=c, a=a, q=q: (c.x - math.sin(a) * (.1 + 2.3 * u), c.y + math.cos(a) * (.1 + 2.3 * u), 13.4 + 1.5 * v + .16 * math.sin(u * 6 + q)), 12, 4, M(col, blotch=.12), .02))
@@ -56,13 +58,15 @@ def build_arena(moods=("laugh",), dense=1.0):
             o.parent = H[k]
     for a, w in ((90, 1.9), (270, 1.9)):                                     # two gates for the fighters
         c, s = math.cos(R(a)), math.sin(R(a)); g_ = box("gate", (0, s * (RAD - .04), 1.12), (2 * w, .16, 2.24), dk, bev=.05); g_.parent = H[1]; [setattr(cyl("gb", (x, s * (RAD - .16), 1.1), .05, 2.2, M("#8a8098", shade="#4c466c"), n=10), "parent", H[1]) for x in np.linspace(-w + .3, w - .3, 8)]
-    AR["dust"] = Rubble(46, M("#f0dcc0", shade="#b89aa0"), .55, "dust", 3, True); AR["rub"] = Rubble(60, M("#c08a68", shade="#744860"), .30, "rub", 5); AR["n"] = len(AR["aud"]); print("AUDIENCE", AR["n"], flush=True)
+    AR["dust"] = Rubble(46, M("#f0dcc0", shade="#b89aa0"), .55, "dust", 3, True); AR["rub"] = Rubble(60, M("#c08a68", shade="#744860"), .30, "rub", 5); AR["n"] = len(AR["aud"]); print("AUDIENCE", AR["n"], flush=True); broken(0)
 
 
-def crowd_act(t, mood="laugh", energy=1.0):
+def crowd_act(t, mood="laugh", energy=1.0, near=None):
     L = AR[mood]
     for o, i, q, row, loc, rz in AR["aud"]:
         V_, _ = L[i]; b = t * (3.2 + 1.2 * q) + q * 7; me = V_[int(b * 2) % len(V_)] if energy > .2 else V_[0]
+        if near and row < 5 and (loc - near).length < 5.5:
+            me = AR["near"].get(me.name, me)
         if o.data is not me:
             o.data = me
         o.location = loc + up * (.05 * energy * abs(math.sin(b * math.pi)) if mood == "laugh" else 0); o.rotation_euler = (R(1.4 * math.sin(t * 1.4 + 9 * q)), R(1.6 * math.sin(t * 1.1 + 5 * q)), rz + R(3 * math.sin(t * .9 + 7 * q)))
@@ -70,6 +74,7 @@ def crowd_act(t, mood="laugh", energy=1.0):
 
 def broken(k):
     """k 0..1: the two halves of the arena fall apart"""
+    [setattr(o, "hide_render", k > 0) for o in AR["whole"]]; [setattr(o, "hide_render", k <= 0) for o in AR["cut"]]
     for h, sg in zip(AR["half"], (-1, 1)):
         h.rotation_euler = (0, R(sg * 9 * k), R(sg * 1.2 * k)); h.location = (sg * 1.25 * k, 0, -.55 * k)
     bpy.context.view_layer.update()
@@ -77,7 +82,7 @@ def broken(k):
 
 def guard(rig, pos, yaw, t, headw=1.0, big=1.0, low=0.0, turn=0):
     """a fighter bouncing on his toes, fists up"""
-    b = .5 + .5 * math.sin(t * 9); d = {}; [P.fist(d, q) for q in "LR"]; d.update({"upperleg01__L": (-30 - 7 * b - low, 0, -8), "lowerleg01__L": (38 + 12 * b + low, 0, 0), "upperleg01__R": (8 - 5 * b - low * .3, 0, 10), "lowerleg01__R": (28 + 12 * b + low, 0, 0), "foot__R": (-10, 0, 0), "foot__L": (-6, 0, 0), "spine05": (9 + low * .3, 0, 0), "spine03": (7, 0, -10), "head": (-8, 0, 8)}); pose(rig, pos, yaw, d, None, headw=headw, floor=pos[2]); f, s = P.fwd(yaw), P.side_r(yaw); F.hand_ik(rig, {sd: (P.bone_w(rig, "upperarm01." + sd) + (f * (.30 if sd == "R" else .40) - up * (.10 - .03 * b) - s * g * .06) * big, P.bone_w(rig, "upperarm01." + sd) + (s * g * .4 - up * .9) * big) for sd, g in (("R", 1), ("L", -1))}); 
+    b = .5 + .5 * math.sin(t * 9); d = {}; [P.fist(d, q) for q in "LR"]; d.update({"upperleg01__L": (-30 - 7 * b - low, 0, -8), "lowerleg01__L": (38 + 12 * b + low, 0, 0), "upperleg01__R": (8 - 5 * b - low * .3, 0, 10), "lowerleg01__R": (28 + 12 * b + low, 0, 0), "foot__R": (-10, 0, 0), "foot__L": (-6, 0, 0), "spine05": (9 + low * .3, 0, 0), "spine03": (7, 0, -10), "head": (-8, 0, 8)}); pose(rig, pos, yaw, d, None, headw=headw, floor=pos[2]); f, s = P.fwd(yaw), P.side_r(yaw); F.hand_ik(rig, {sd: (P.bone_w(rig, "upperarm01." + sd) + (f * (.27 if sd == "R" else .38) + up * (.02 + .03 * b) - s * g * .055) * big, P.bone_w(rig, "upperarm01." + sd) + (s * g * .12 - up * 1.0 + f * .1) * big) for sd, g in (("R", 1), ("L", -1))}); 
     if turn:
         S.turn(rig, "head", Matrix.Rotation(R(turn), 3, "Z"))
     bpy.context.view_layer.update(); return f, s

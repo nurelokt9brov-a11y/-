@@ -30,7 +30,7 @@ def build(need):
     p = os.path.join(TMPD, "days.png"); im = Image.new("RGB", (1100, 340), "#2a1838"); wrap(im, "30 DAYS", 170, 230, "#ff5a5a"); im.save(p); box("sgb", (0, Y - .55, OH + 2.0), (6.6, .3, 2.3), M("#3a3a58", shade="#24223e"), bev=.06); s = pic_panel("scr", 6.2, 1.92, pic_mat("days", p)); s.location = (0, Y - .72, OH + 2.0); G_["fk"] = Folk(SPX + "/folk/w", ("slump",)); r = random.Random(6)
     for i in range(46):                                                      # two by two, no end
         w = i // 2; ST.walker(1 + (i * 3 + w) % 7, -.95 + 1.9 * (i % 2) + r.uniform(-.3, .3), Y + 9 - w * 1.55 + r.uniform(-.25, .25), 180 + r.uniform(-3, 3), str(LOW[(i * 7 + w) % 10]), r.randrange(NPH), "slump", False, r.uniform(.94, 1.04) * (.74 if i % 9 == 4 else 1))
-    G_["bear"] = teddy((.55, Y - 6.2, 0)); [setattr(o, "hide_render", True) for o in G_["bear"]]
+    G_["bear"] = teddy((.40, Y - 5.7, 0)); [setattr(o, "hide_render", True) for o in G_["bear"]]
 
 
 def rock_(c, r, seed):
@@ -39,10 +39,11 @@ def rock_(c, r, seed):
 
 
 def teddy(c):
-    """a toy left on the road"""
-    b, l = M("#c08a54", shade="#7c5058"), M("#e6c69a", shade="#a88a80"); L = []
-    for (x, y, z), s, m in (((0, 0, .10), (.105, .115, .085), b), ((-.02, -.15, .10), (.082, .078, .075), b), ((.045, -.20, .155), (.032, .03, .022), b), ((-.085, -.20, .155), (.032, .03, .022), b), ((-.02, -.19, .135), (.036, .035, .035), l), ((.12, .03, .06), (.05, .085, .045), b), ((-.13, .0, .06), (.05, .085, .045), b), ((.06, .15, .06), (.052, .09, .048), b), ((-.07, .15, .06), (.052, .09, .048), b)):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, location=Vector(c) + Vector((x, y, z)) * 1.7); o = bpy.context.object; o.scale = Vector(s) * 1.7; o.data.materials.append(m); [setattr(p, "use_smooth", True) for p in o.data.polygons]; [q.objects.unlink(o) for q in list(o.users_collection)]; COL.objects.link(o); o.pass_index = 5; L.append(o)
+    """a toy bear left sitting on the road, it looks to the camera"""
+    b, l, k = M("#c08a54", shade="#7c5058"), M("#e6c69a", shade="#a88a80"), K.flat("bear_k", "#241828"); L = []; K_ = 1.25; T_ = Matrix.Rotation(R(-14), 3, "Z")
+    for (x, y, z), s, m in (((0, 0, .13), (.105, .09, .13), b), ((0, -.055, .12), (.066, .05, .085), l), ((0, -.02, .325), (.098, .088, .088), b), ((.078, -.005, .400), (.034, .020, .034), b), ((-.078, -.005, .400), (.034, .020, .034), b), ((0, -.095, .302), (.042, .034, .032), l), ((0, -.128, .315), (.014, .008, .010), k), ((.036, -.098, .345), (.010, .007, .012), k), ((-.036, -.098, .345), (.010, .007, .012), k),
+                         ((.075, -.13, .045), (.046, .10, .044), b), ((-.075, -.13, .045), (.046, .10, .044), b), ((.075, -.225, .05), (.030, .012, .032), l), ((-.075, -.225, .05), (.030, .012, .032), l), ((.115, -.045, .155), (.034, .040, .078), b), ((-.115, -.045, .155), (.034, .040, .078), b)):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, location=Vector(c) + T_ @ Vector((x, y, z)) * K_); o = bpy.context.object; o.scale = Vector(s) * K_; o.rotation_euler = (0, 0, R(-14)); o.data.materials.append(m); [setattr(p, "use_smooth", True) for p in o.data.polygons]; [q.objects.unlink(o) for q in list(o.users_collection)]; COL.objects.link(o); o.pass_index = 5; L.append(o)
     return L
 
 
@@ -59,7 +60,7 @@ def doors(k):
 
 
 def leave(q):
-    doors(0); [setattr(o, "hide_render", True) for o in G_["bear"]]; [setattr(w["o"], "hide_render", False) for w in ST.WALK]; return dict(cam=((-2.6 + .3 * q.d, 6.0 + 1.3 * q.d, 3.3 + .5 * q.d), (.25, Y, 6.7 + .3 * q.d), -1.0, 21), nums=step(q.f), ink=.65)
+    doors(0); [setattr(o, "hide_render", True) for o in G_["bear"]]; [setattr(w["o"], "hide_render", False) for w in ST.WALK]; return dict(cam=((-2.6 + .3 * q.d, 6.0 + 1.3 * q.d, 3.3 + .5 * q.d), (.25, Y, 4.6 + .5 * q.d), -1.0, 21), nums=step(q.f), ink=.65)
 
 
 def shut(q):
@@ -73,7 +74,7 @@ def shut(q):
     step(q.f - 30); [setattr(o, "hide_render", False) for o in G_["bear"]]; 
     for i, w in enumerate(vis):
         w["o"].location.y += 1.8
-    return dict(cam=((.10 + .1 * q.d, Y - 8.6 + .3 * q.d, .52), (.25, Y, 2.55 - .2 * q.d), 1.5, 24), nums=[], ink=.8, shake=.05 * hit)
+    return dict(cam=((.10 + .1 * q.d, Y - 8.6 + .3 * q.d, .52), (.25, Y, 2.0 - .2 * q.d), 1.5, 24), nums=[], ink=.8, shake=.05 * hit)
 
 
 def old_road(q):

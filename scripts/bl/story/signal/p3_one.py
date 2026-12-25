@@ -4,7 +4,7 @@ B9 = CT[9]; HX = -.75; TAP = 6.08
 
 
 def build(need):
-    people(("laugh", "gasp")); hide(B9); build_arena(("laugh", "gasp"))
+    people(("laugh", "gasp"), ("laugh", "gasp")); hide(B9); build_arena(("laugh", "gasp"))
 
 
 def base(**k):
@@ -21,7 +21,7 @@ def meet(q):
 
 
 def laughing(q):
-    crowd_act(q.t, "laugh", 1.4); a = R(62); c = Vector((math.cos(a), math.sin(a), 0)); return base(cam=(tuple(c * (RAD - 2.6 + .4 * q.d) + up * 4.0), tuple(c * (RAD + 4.6) + up * 4.35), 2, 30), nums=[(o.matrix_world @ AR["laugh"][i][1], "{:,}".format((120, 300, 80, 640, 210, 55, 900, 420, 150)[j % 9]), j) for j, (o, i, _, row, *_r) in enumerate(AR["aud"]) if row < 6 and (o.location - c * (RAD + 3)).length < 5.5], ink=.7)
+    a = R(62); c = Vector((math.cos(a), math.sin(a), 0)); crowd_act(q.t, "laugh", 1.4, near=c * (RAD + 3.2) + up * 3); return base(cam=(tuple(c * (RAD - 1.7 + .4 * q.d) + up * 3.75), tuple(c * (RAD + 4.6) + up * 4.05), 2, 30), nums=[(o.matrix_world @ AR["laugh"][i][1], "{:,}".format((120, 300, 80, 640, 210, 55, 900, 420, 150)[j % 9]), j) for j, (o, i, _, row, *_r) in enumerate(AR["aud"]) if row < 6 and (o.location - c * (RAD + 3)).length < 5.5], ink=.7)
 
 
 def six(q):
@@ -35,7 +35,7 @@ def tap(q):
     """one finger on the chest"""
     t = q.t; crowd_act(t, "laugh", .4); a = t - TAP; z = 0 if a < 0 else 9 * a * a + 4.5 * a; guard(B9, (.22 + z, .02, .25 * min(1, max(0, a) * 4)), -90, t, low=0); 
     look(9, eyes="wide" if a > -.15 else "open", mouth="o" if a > -.15 else "frown", brows="up", look=(0, -.5)); stand_pose(hero, 0, (HX + .02, 0, 0), 90, headw=1.0, kind="wait"); f, s = P.fwd(90), P.side_r(90); sh = P.bone_w(hero, "upperarm01.R"); tgt = Vector((-.12, -.10, 1.34)); r_ = (sh + f * .15 - up * .34 + s * .05).lerp(tgt, ss(t, TAP - .38, TAP)) + (f * .05) * ss(t, TAP, TAP + .06)
-    P_ = hero.pose.bones; [setattr(P_["finger%d-%d.R" % (n, j)], "rotation_mode", P_["finger%d-%d.R" % (n, j)].rotation_mode) for n in (3,) for j in (1,)]; curl(hero, "R"); arms(hero, 90, (r_, sh + s * .5 - up * .6, f - up * .03, up * .5 - s * .8)); face(hero, eyes="calm", brows="calm", smile=.3, look=(.2, 0)); AR["dust"].at(a, (.25, 0, .1), 5, .8, (0, 60), life=.6); return base(cam=((-.32 + .25 * max(0, a), -2.15, 1.48), (-.05 + .6 * max(0, a), 0, 1.36), -2, 36), shake=.05 * math.exp(-a * 7) if a >= 0 else 0, wave=[Vector((-.05, -.1, 1.34)), a * 1.4] if a >= -.01 else None)
+    P_ = hero.pose.bones; [setattr(P_["finger%d-%d.R" % (n, j)], "rotation_mode", P_["finger%d-%d.R" % (n, j)].rotation_mode) for n in (3,) for j in (1,)]; curl(hero, "R"); arms(hero, 90, (r_, sh + s * .5 - up * .6, f - up * .03, up * .5 - s * .8)); face(hero, eyes="calm", brows="calm", smile=.3, look=(.2, 0)); AR["dust"].at(a, (.25, 0, .1), 5, .8, (0, 60), life=.6); return base(cam=((-.32 + .25 * max(0, a), -2.25, 1.50), (-.05 + .6 * max(0, a), 0, 1.45), -2, 33), shake=.05 * math.exp(-a * 7) if a >= 0 else 0, wave=[Vector((-.05, -.1, 1.34)), a * 1.4] if a >= -.01 else None)
 
 
 def curl(rig, sd):
@@ -70,7 +70,7 @@ def s_all():
 
 
 def silent(q):
-    crowd_act(q.t, "gasp", 0); a = R(118); c = Vector((math.cos(a), math.sin(a), 0)); return base(cam=(tuple(c * (RAD - 2.2 + .5 * q.d) + up * 3.9), tuple(c * (RAD + 4.6) + up * 4.25), -1.5, 31), ink=.7)
+    a = R(118); c = Vector((math.cos(a), math.sin(a), 0)); crowd_act(q.t, "gasp", 0, near=c * (RAD + 3.2) + up * 3); return base(cam=(tuple(c * (RAD - 2.2 + .5 * q.d) + up * 3.9), tuple(c * (RAD + 4.6) + up * 4.25), -1.5, 31), ink=.7)
 
 
 SHOTS = [(0, s_all, wide), (1.05, s_all, meet), (2.12, s_all, laughing), (3.80, s_all, six), (5.45, s_all, tap), (6.40, s_fly, flying), (7.72, s_all, silent)]; END = 9.0

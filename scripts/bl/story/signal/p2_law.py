@@ -55,7 +55,7 @@ def sheet_png(k):
             if i < 1:
                 d.text((90, y), a, font=fnt(52), fill="#8c2338", anchor="lm"); d.text((W - 90, y), b, font=fnt(52), fill="#8c2338", anchor="rm")
             else:
-                d.text((90, y), a, font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-BoldOblique.ttf", 72), fill="#34406a", anchor="lm"); d.text((W - 90, y), b, font=f, fill="#34406a", anchor="rm")
+                d.text((90, y), a, font=ImageFont.truetype("/usr/share/fonts/truetype/freefont/FreeSansBoldOblique.ttf", 72), fill="#34406a", anchor="lm"); d.text((W - 90, y), b, font=f, fill="#34406a", anchor="rm")
         d.line([(770, 230), (770, 1210)], fill="#a08a94", width=5); y = 290 + 4 * 165
         if k > 0:                                                            # a signature, then a big hand-drawn zero
             pts = [(100 + 470 * u, y - 8 + 34 * math.sin(u * 19) * (1 - .55 * u) - 34 * (u < .08)) for u in [j / 90 * min(1, k / .5) for j in range(91)]]; d.line(pts, fill="#d8304e", width=13, joint="curve")

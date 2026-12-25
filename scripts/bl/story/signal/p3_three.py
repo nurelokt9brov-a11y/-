@@ -28,6 +28,9 @@ def off(tr, *rk, wall=False):
         if wall is not None:
             for h in AR["half"]:
                 hid(h, wall)
+            broken(0)
+            if wall:
+                [setattr(o, "hide_render", True) for o in AR["whole"]]
     return f
 
 
@@ -77,7 +80,7 @@ def walls():
     """three brick walls in a row"""
     br, mo, dk = M("#b8604c", shade="#6c3454", blotch=.35, bscale=1.4), M("#d8b8a0", shade="#8c6c8a"), K.flat("wlhole", "#3a2036"); r = random.Random(8); G["wl"] = []
     for k in range(3):
-        x = 7 + 7.5 * k; L = []
+        x = 6.5 + 6.7 * k; L = []
         for i in range(11):
             for j in range(13):
                 y, z = -6 + j * 1.0 + (i % 2) * .5, .2 + i * .42; o = box("wl", (x, y, z), (.42, .96, .39), (br, mo, br, br)[(i * 5 + j * 3) % 4], bev=.03); dd = math.hypot(y - 0, z - 1.35); L.append((o, o.location.copy(), dd, Vector((r.uniform(.4, 1.2), (y) * .5 + r.uniform(-.3, .3), (z - 1.2) * .5 + r.uniform(0, .6))), r.uniform(-8, 8)))
