@@ -31,15 +31,29 @@ def make(sfx):
         out.append(crack * .9 + .55 * np.roll(wide, d) + .85 * fftconvolve(crack * .55 + wide, ir)[:N] + S[j])
     low = lp(body + .5 * crack, 170) + lp(M_pre, 170); top = [x - lp(x, 170) + (body - lp(body, 170)) * .8 + (M_pre - lp(M_pre, 170)) for x in out]
     a = np.maximum(0, t); low = np.tanh(nm(low) * 2.1) * np.where(t < 0, 1, .62 + .38 * np.exp(-a * 3)) * np.clip((5.2 - t) / 2.4, 0, 1); k = max(np.abs(x).max() for x in top); top = [np.tanh(x / k * 2.4) * np.exp(-np.maximum(0, a - .25) * 1.1) for x in top]
-    return low, top
+    # a phone plays nothing under 150 Hz: the weight must also be heard in the middle, so the low hit gets overtones and the fist a body of its own
+    bp = lambda x, a_, b_: sosfiltfilt(butter(2, (a_, b_), "bandpass", fs=SR, output="sos"), x); e = np.where(t < 0, 0, np.exp(-a * 2.6)); mid = [np.zeros(N), np.zeros(N)]; n = int(.7 * SR); tn = np.arange(n) / SR
+    growl = nm(bp(np.tanh(nm(lp(low, 95)) * 9), 130, 900)) * e; smack = np.zeros(N); put(smack, dr(bp(sp(from_hit(s("fist")), .62), 160, 3200), 5), 0, 1.0); put(smack, dr(bp(sp(from_hit(s("k_impact")), .85), 180, 2600), 5), 0, .9); put(smack, dr(bp(from_hit(s("k_drum")), 140, 1800), 4), .004, .8)
+    put(smack, np.tanh(3 * np.sin(2 * np.pi * np.cumsum(95 + 260 * np.exp(-tn * 26)) / SR)) * np.exp(-tn * 6), 0, .8); boom = np.zeros(N); put(boom, dr(bp(sp(from_hit(s("exp1")), .55), 150, 2400), 5), .03, 1.0); put(boom, dr(bp(sp(from_hit(s("exp2")), .5), 150, 2000), 5), .30, .9)
+    for j in (0, 1):
+        x = 1.0 * smack * np.exp(-a * 3.2) + .85 * np.roll(boom, int(.009 * SR) * j) * np.exp(-a * 1.3) + .55 * growl; mid[j] = np.tanh(nm(x) * 3.2) * np.where(t < 0, 0, 1) * np.clip((3.6 - t) / 2.2, 0, 1)
+    # the weight does not go out: a torn, heavy roar goes on for more than two seconds, swelling once more after the first shock
+    ph = 2 * np.pi * np.cumsum(38 + 34 * np.exp(-a * 2.2) + 1.5 * np.sin(2 * np.pi * 5.3 * a)) / SR; roar = np.tanh(3.2 * np.sin(ph) + 1.2 * np.sin(1.5 * ph + .7)); hold = np.where(t < 0, 0, 1) * np.minimum(1, .55 + a / .5) * np.clip((3.0 - t) / 1.9, 0, 1) ** 1.3; q = nm(lp(s("quake"), 900)); q = np.tile(q, int(np.ceil(N / len(q))))[:N]; fl = .72 + .28 * nm(lp(r.standard_normal(N), 9))
+    rough = nm(bp(np.tanh(nm(lp(low, 200)) * 6 + 1.5 * roar), 110, 1100)); air = nm(bp(np.tanh(3 * q + 1.5 * nm(bp(r.standard_normal(N), 180, 1600))), 170, 2600))
+    low = np.tanh(low * .85 + .75 * roar * hold); top = [np.tanh(.75 * x + 1.15 * m + hold * fl * (.50 * rough + .42 * np.roll(air, 3100 * j))) for j, (x, m) in enumerate(zip(top, mid))]; return low, top
 
 
-def push(m, blows, top=.86, sr=SR):
-    """the first third of a second of every blow is pressed dense and loud, as in the cinema; the rest keeps its shape. blows: (time, force)"""
-    t = np.arange(len(m)) / sr
+def push(m, blows, top=.86, sr=SR, voice=None):
+    """round every blow: a breath of silence just before it (only the narrator goes on), then a third of a second dense and loud, deep bass and all the rest pressed apart, so that the bass does not eat the room of what a phone can play. blows: (time, force)"""
+    t = np.arange(len(m)) / sr; v = 0 if voice is None else voice[:, None]; m = m - v
     for at, g in blows:
-        w = np.clip((t - at + .004) / .004, 0, 1) * np.clip((at + .85 - t) / .55, 0, 1); i = w > 0; k = 1 + 2.4 * g * w[i][:, None]; m[i] = (1 - w[i][:, None]) * m[i] + w[i][:, None] * top * np.tanh(m[i] * k / top)
-    return m
+        m *= (1 - (.93 if voice is not None else .6) * np.clip((t - at + .16) / .04, 0, 1) * np.clip((at - .002 - t) / .003, 0, 1))[:, None]
+        w = np.clip((t - at + .002) / .002, 0, 1) * np.clip((at + 2.6 - t) / 1.7, 0, 1); a, b = np.searchsorted(t, (max(0, at - .5), at + 3.2)); x = m[a:b]; d = sosfiltfilt(butter(2, 140, fs=sr, output="sos"), x, axis=0); w_ = w[a:b, None]; k = 1 + 4.6 * g * w_; E = np.exp(-np.maximum(0, t[a:b, None] - at) / .28); q = top * (.46 - .16 * E); p = top * (.62 + .50 * E); y = q * np.tanh(d * k / q) + p * np.tanh((x - d) * k * (1.5 + 1.5 * E) / p); m[a:b] = (1 - w_) * x + w_ * y
+    if voice is not None:                                                          # words that fall into the roll are let through
+        e = np.sqrt(np.convolve(voice ** 2, np.ones(3840) / 3840, "same")); e = np.convolve(np.clip((e - .02) / .06, 0, 1), np.ones(2400) / 2400, "same")
+        for at, g in blows:
+            m *= (1 - .50 * e * np.clip((t - at - .22) / .1, 0, 1) * np.clip((at + 3.0 - t) / .5, 0, 1))[:, None]
+    return m + v
 
 
 if __name__ == "__main__":

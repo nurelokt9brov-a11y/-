@@ -55,7 +55,7 @@ def might(at, g=1.0, k=0):
     """a mighty blow (blow_sound.py): the top steps back for the words after a quarter of a second, the low roll stays; no two alike"""
     MIGHT.append((at, g))
     B_ = np.load(SFX + "/blow.npz"); v = 1 + (0, -.07, .05, -.04)[k % 4]; q = np.arange(0, len(B_["low"]) - 1, v); lo, a, b = [np.interp(q, np.arange(len(B_["low"])), B_[n]) for n in ("low", "l", "r")]; h = float(B_["hit"]) / v; t = np.arange(len(q)) / SR - h
-    w = 1 - .62 * np.clip((t - .24) / .14, 0, 1); lo = lo * (1 - .30 * np.clip((t - .5) / .6, 0, 1)); s = max(0, int(-(at - h) * SR)); big((lo * .74)[s:], max(0, at - h), g)
+    w = 1 - .20 * np.clip((t - .3) / .5, 0, 1); s = max(0, int(-(at - h) * SR)); big((lo * .74)[s:], max(0, at - h), g)
     for c, x in enumerate((a, b)):
         i = int(max(0, at - h) * SR); x = (x * w)[s:]; n = min(len(x), N - i); HB[c][i:i + n] += x[:n] * .60 * g
 
@@ -139,4 +139,4 @@ for a, b, sd in ((FXL, L, 0), (FXR, R, 1)):
     wet = fftconvolve(F(a, 120, "highpass"), np.roll(ir, sd * 311))[:N]; x = a + .16 * wet; x = x - .62 * F(x, 95, "lowpass") + 1.1 * F(x, [260, 3200], "bandpass"); x = np.tanh(x * .55) * .30; out.append(v + x * (1 - (.55 - .30 * np.clip(loud, 0, 1)) * dk) + b * .50 * (1 - .50 * dk))
 st = np.stack([o + h * .95 for o, h in zip(out, HB)], 1); be = st - v[:, None]; print("PEAK %.2f" % np.abs(st).max(), " ".join("%d:%+.0f" % (s, 10 * np.log10((v[s * SR:(s + 1) * SR] ** 2).mean() + 1e-9) - 10 * np.log10((be[s * SR:(s + 1) * SR] ** 2).mean() + 1e-9)) for s in range(47))); from scipy.ndimage import maximum_filter1d, uniform_filter1d
 from blow_sound import push
-st = push(st, MIGHT); pk = maximum_filter1d(np.abs(st).max(1), 480); gr_ = uniform_filter1d(np.minimum(1, .89 / np.maximum(pk, 1e-6)), 480); st *= gr_[:, None]; W.write(OUT_, SR, (np.clip(st, -1, 1) * 32767).astype(np.int16))
+st = push(st, MIGHT, voice=v); pk = maximum_filter1d(np.abs(st).max(1), 480); gr_ = uniform_filter1d(np.minimum(1, .89 / np.maximum(pk, 1e-6)), 480); st *= gr_[:, None]; W.write(OUT_, SR, (np.clip(st, -1, 1) * 32767).astype(np.int16))
