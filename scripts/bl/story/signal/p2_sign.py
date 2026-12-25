@@ -40,7 +40,7 @@ def s1():
 
 def read(q):
     """slowly down the poster to the last line"""
-    e = ss(q.d, .30, .72); G_["step"](q.f); hide(hero); return dict(cam=((.10 - .06 * q.d, PY - 2.15 + .45 * e, PZ + .16 - .72 * e), (0, PY, PZ + .30 - 1.02 * e), 3 - 3 * e, 38 + 6 * e), nums=[], ink=.6)
+    e = ss(q.d, .30, .72); G_["step"](q.f); hide(hero); return dict(cam=((.10 - .06 * q.d, PY - 2.15 + .45 * e, PZ + .20 - .84 * e), (0, PY, PZ + .34 - 1.14 * e), 3 - 3 * e, 38 + 6 * e), nums=[], ink=.6)
 
 
 def s2():

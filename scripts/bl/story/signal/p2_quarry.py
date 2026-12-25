@@ -65,6 +65,30 @@ def build(need):
         if abs(x) > 3.4:
             rock("peb%d" % i, (x, y, .1), r.uniform(.12, .42), r.choice(st_), i, 2)
     G_["r1"] = rock("rock1", (0, 0, 0), .56, st_[2], 11); G_["r5"] = rock("rock5", (0, 0, 0), 1.0, st_[0], 21); G_["r10"] = rock("rock10", (0, 0, 0), 1.30, st_[1], 31); G_["dust"] = Rubble(34, M("#d6ccd6", shade="#9a8fb2"), .20, "dust", 3, True); G_["big"] = Rubble(60, M("#d0c4cc", shade="#8f84aa"), 1.15, "dustb", 8, True); G_["rub"] = Rubble(70, st_[0], .42, "rub", 4); G_["scan"] = Scanner(hero, "L", 1.0)
+    G_["wall"] = Rubble(64, M("#cfc3cf", shade="#8b80a8"), 3.2, "dustw", 12, True); G_["fly"] = Rubble(46, st_[1], 1.05, "fly", 9); pf = [puff("ring", 300 + j, M("#d6cad4", shade="#8f84ac")) for j in range(4)]; G_["ring"] = []
+    for i in range(64):
+        o = bpy.data.objects.new("ringp", pf[i % 4]); COL.objects.link(o); o.visible_shadow = False; o.hide_render = True; G_["ring"].append((o, 2 * math.pi * (i + r.uniform(-.4, .4)) / 64, r.uniform(.8, 1.35), r.uniform(.88, 1.06)))
+    ck = K.flat("crackm", "#1c1838"); G_["ck"] = []; rc = random.Random(77)
+    for j in range(15):                                                      # the floor bursts from his feet: jagged dark strips
+        a = R(-172 + 24 * j + rc.uniform(-6, 6)) + math.pi; ln = rc.uniform(8, 20); w0 = rc.uniform(.10, .26); n = int(ln / .55); p, dr, pts = Vector((0, 0)), a, []
+        for i in range(n):
+            pts.append(p.copy()); dr = a + rc.uniform(-.55, .55); p = p + Vector((math.cos(dr), math.sin(dr))) * .55
+        vs = []; [vs.extend([(c.x - math.sin(a) * w, c.y + math.cos(a) * w, 0), (c.x + math.sin(a) * w, c.y - math.cos(a) * w, 0)]) for i, c in enumerate(pts) for w in [w0 * (1 - i / n) ** .8 * rc.uniform(.5, 1.3) + .012]]
+        o = mesh("ckf", vs, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n - 1)], ck); o.location = (0, 13.9, .075); o.visible_shadow = False; o.hide_render = True; G_["ck"].append(o)
+
+
+def cracks(k):
+    for o in G_["ck"]:
+        o.hide_render = k <= 0; o.scale = (max(k, .001), max(k, .001), 1)
+
+
+def ring(t):
+    """a wall of dust running outwards over the whole pit and its terraces"""
+    d = 5 + 40 * (1 - math.exp(-max(0, t) * 1.35))
+    for o, a, z, v in G_["ring"]:
+        o.hide_render = t <= 0
+        if t > 0:
+            x, y = d * v * math.cos(a), 15 + d * v * math.sin(a); k = z * (1.0 + 2.2 * min(1, t * 1.3)); o.location = (x, y, height(x, y) + k * .5); o.scale = (k * 1.15, k * 1.15, k); o.rotation_euler = (0, 0, a + t)
 
 
 def tube_(a, b, m):
@@ -78,7 +102,7 @@ def base(**k):
 
 def s0(*rk):
     def f():
-        show(hero); [G_[k].off() for k in ("dust", "big", "rub")]
+        show(hero); [G_[k].off() for k in ("dust", "big", "rub", "wall", "fly")]; cracks(0); ring(0)
         for k in ("r1", "r5", "r10"):
             G_[k].hide_render = k not in rk
         for o, p, e, *_ in BL:
@@ -142,8 +166,8 @@ def lift10(q):
 
 def wind(q):
     """one step in front of the wall, one punch"""
-    t = q.t - HITQ; strike(hero, (.0, 13.75, 0), 180, t, (-.12, 14.72, 1.42)); face(hero, eyes="narrow" if t < -.25 else "open", brows="down", smile=0, look=(0, 0)); scan(False); G_["dust"].off(); crackit(t)
-    return base(cam=((-3.75 + .35 * q.d, 13.05 + .1 * q.d, 1.02), (-.05, 14.0, 1.42), 2.5, 28), shake=.07 * math.exp(-t * 6) if t >= 0 else 0, wave=[Vector((-.12, 14.7, 1.42)), t * 1.6] if t >= -.01 else None)
+    t = q.t - HITQ; strike(hero, (.0, 13.75, 0), 180, t, (-.12, 14.72, 1.42)); face(hero, eyes="narrow" if t < -.25 else "open", brows="down", smile=0, look=(0, 0)); scan(False); G_["dust"].at(t, (-.1, 14.6, 1.4), 9, 5, (-90, 100), life=.7) if t > 0 else G_["dust"].off(); crackit(t); cracks(.22 * ss(t, 0, .2))
+    return base(cam=((-3.75 + .35 * q.d, 13.05 + .1 * q.d, 1.02), (-.05, 14.0, 1.42), 2.5, 28), wave=[Vector((-.12, 14.7, 1.42)), t * 1.6] if t >= -.01 else None)
 
 
 def crackit(t):
@@ -152,13 +176,29 @@ def crackit(t):
         d = (p - Vector((-.1, 15, 1.4))).length; a = max(0, t - d * .018); j = min(a * 5, .5) if t > 0 else 0; o.location = p + Vector((v.x * .25, .9, v.z * .16)) * j; o.rotation_euler = (e.x + .05 * z * j, e.y + .04 * z * j, e.z + .03 * z * j)
 
 
+def fly_wall(t):
+    u = t + .10
+    for i, (o, p, e, v, z) in enumerate(BL):
+        d = p - Vector((-.1, 13.5, 1.4)); a = max(0, u - d.length * .016); sp = 46 / (1 + .10 * d.length); dr = Vector((d.x * .05 + v.x * .35, 1.0, .16 + .26 * v.z))
+        if i % 6 == 0 and p.z > 5 and abs(p.x) > 3:                          # some come back over his head
+            dr = Vector((d.x * .06 + v.x * .1, -.62, .30 + .2 * v.z))
+        o.location = p + dr * sp * a - up * 5.2 * a * a; o.rotation_euler = (e.x + z * a, e.y + z * .8 * a, e.z + z * .5 * a); o.hide_render = o.location.z < -3 or o.location.y < -9
+
+
+def still(t):
+    strike(hero, (.0, 13.75, 0), 180, max(0, t), (-.12, 14.72, 1.42), back=lambda x: Vector((-.12, 14.72, 1.42)) - up * .10 * ss(x, .8, 2.2)); scan(False)
+
+
 def gone(q):
-    """the whole wall flies away; behind it the sky and the lights of the city"""
-    t = q.t - HITQ; u = t + .10
-    for o, p, e, v, z in BL:
-        d = p - Vector((-.1, 13.5, 1.4)); a = max(0, u - d.length * .016); sp = 46 / (1 + .10 * d.length); dr = Vector((d.x * .05 + v.x * .35, 1.0, .16 + .26 * v.z)); o.location = p + dr * sp * a - up * 5.2 * a * a; o.rotation_euler = (e.x + z * a, e.y + z * .8 * a, e.z + z * .5 * a); o.hide_render = o.location.z < -3
-    strike(hero, (.0, 13.75, 0), 180, max(0, t), (-.12, 14.72, 1.42), back=lambda x: Vector((-.12, 14.72, 1.42)) - up * .10 * ss(x, .8, 2.2)); G_["dust"].off(); G_["big"].at(t - .05, (0, 16.2, .2), 21, 4.2, (90, 100), life=1.3); G_["rub"].at(t, (0, 15.2, 1.4), 11, 6, (90, 80), life=2.6); scan(False); k = max(0, 1 - t / .22)
-    return base(cam=((-2.3 + .35 * q.d, 5.9 - .9 * q.d, 1.35 + .35 * q.d), (.35, 17, 3.7 - .3 * q.d), 1.5, 22), shake=.10 * math.exp(-t * 2.2), flash=.0 if t < .05 else 0, wave=[Vector((-.1, 15, 1.4)), t], ink=.65)
+    """close behind him: the wall bursts, stones come back over his head, the floor breaks up to the camera"""
+    t = q.t - HITQ; fly_wall(t); still(t); G_["dust"].off(); G_["big"].at(t - .05, (0, 16.2, .2), 24, 5.0, (90, 100), life=2.6); G_["wall"].at(t - .02, (0, 21, .5), 40, 24, (90, 105), life=3.4); G_["rub"].at(t, (0, 15.2, 1.4), 13, 7, (90, 85), life=2.6); G_["fly"].at(t, (0, 16.5, 3.0), 15, 8, (-90, 88), life=2.6); cracks(.25 + .75 * ss(t, .1, .7)); w = Vector((-.1, 15, 3))
+    return base(cam=((-1.55 + .25 * q.d, 7.6 - .9 * q.d, .72 + .15 * q.d), (.55, 17, 4.0), 2.5, 21), wave=[Vector((-.1, 15, 1.4)), t], ink=.7, part=[w, .10 + .9 * t])
+
+
+def wide(q):
+    """from high above: the ring of dust runs over the whole quarry, where the mountain stood is a hole"""
+    t = q.t - HITQ; fly_wall(t); still(t); [G_[k].off() for k in ("dust", "fly", "rub")]; G_["big"].at(t - .05, (0, 17, .2), 24, 6, (90, 100), life=3.2); G_["wall"].at(t - .02, (0, 26, .5), 44, 34, (90, 180), life=4.5); cracks(1.0 + .25 * q.d); ring(t - .55)
+    return base(cam=((-6.5 + 1.0 * q.d, -13.5 - 1.6 * q.d, 13.5 + 1.2 * q.d), (.8, 24, 4.6), -3, 21), wave=[Vector((0, 16, 1)), (t - .95) * .55], ink=.55, part=[Vector((0, 30, 14)), .22 + .5 * max(0, t - 1.0)])
 
 
 def after():
@@ -178,4 +218,4 @@ def zero(q):
     t = q.t; h0 = -16 + 16 * ss(t, 25.25, 25.65); stand_pose(hero, 0, (0, 13.2, 0), 14, headw=1.0, kind="wrist", br=1.0 * math.sin(t * 2.4), hp=h0 * .9); f = P.fwd(14); s = P.side_r(14); scan(True, "0", up * .85 + f * .45 - s * .1); face(hero, eyes="closed" if q.n in (9, 10) else "open", brows="up" if t > 25.3 else "calm", smile=0, look=(0, -.5 if t < 25.2 else .1)); h = P.bone_w(hero, "head"); return base(cam=(h + f * 2.0 - s * (.95 - .12 * q.d) + up * .10, h - up * .02 + s * .12, -1.5, 34), nums=[(top(hero), "0", 10000)], pop=pop(t, 25.06))
 
 
-SHOTS = [(12.05, s0(), enter), (14.24, s0("r1"), push1), (16.0, s0("r1"), ball), (17.6, s0("r5"), push5), (19.18, s0("r10"), lift10), (20.1, s0(), wind), (21.22, s0(), gone), (23.5, after, wrist), (25.0, after, zero)]; END = 26.0
+SHOTS = [(12.05, s0(), enter), (14.24, s0("r1"), push1), (16.0, s0("r1"), ball), (17.6, s0("r5"), push5), (19.18, s0("r10"), lift10), (20.1, s0(), wind), (21.22, s0(), gone), (22.2, s0(), wide), (23.5, after, wrist), (25.0, after, zero)]; END = 26.0

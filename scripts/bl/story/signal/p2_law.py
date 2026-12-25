@@ -36,12 +36,30 @@ def news(i, big):
 
 
 def poster():
-    p = os.path.join(TMPD, "poster.png")
+    """the Champion from the belt up fills the sheet; the dark red band cuts him off, so he never floats"""
+    p = os.path.join(TMPD, "poster2.png")
     if not os.path.exists(p):
-        W, H = 900, 1280; im = Image.new("RGB", (W, H), "#f3dcae"); d = ImageDraw.Draw(im)
-        for k in range(24):                                                  # rays behind him
-            a = k * math.pi / 12; d.polygon([(450, 560), (450 + 1500 * math.cos(a), 560 + 1500 * math.sin(a)), (450 + 1500 * math.cos(a + .131), 560 + 1500 * math.sin(a + .131))], fill="#eebf6a")
-        c = Image.open(PIC + "1350.png").convert("RGB"); a = np.asarray(Image.open(PIC + "mask.png").convert("L").resize(c.size)); cut = Image.fromarray(a).filter(ImageFilter.GaussianBlur(1)); x0, x1 = 480, 1440; c2, m2 = c.crop((x0, 60, x1, 1080)), cut.crop((x0, 60, x1, 1080)); k = 860 / 1020; c2, m2 = c2.resize((int(960 * k), 860)), m2.resize((int(960 * k), 860)); im.paste(c2, (450 - c2.width // 2, 190), m2); d.rectangle([0, 0, W, 190], fill="#8c2338"); d.rectangle([0, 1000, W, H], fill="#8c2338"); d.rectangle([0, 188, W, 200], fill="#ffd564"); d.rectangle([0, 994, W, 1006], fill="#ffd564"); wrap(im, "TOURNAMENT", 98, 150, "#ffe9b0"); wrap(im, "THE WINNER CHANGES", 1078, 90, "#fff4dc"); wrap(im, "ONE LAW", 1190, 130, "#ffd564"); d.rectangle([10, 10, W - 11, H - 11], outline="#ffd564", width=8); im.save(p)
+        W, H = 1500, 2130; S_ = 2; im = Image.new("RGB", (W * S_, H * S_), "#f4c25a"); d = ImageDraw.Draw(im); cx, cy = 750 * S_, 900 * S_
+        for k in range(28):                                                  # rays behind him
+            a = k * math.pi / 14; d.polygon([(cx, cy), (cx + 6000 * math.cos(a), cy + 6000 * math.sin(a)), (cx + 6000 * math.cos(a + .112), cy + 6000 * math.sin(a + .112))], fill="#e8963c")
+        st = lambda r1, r2, c: d.polygon([(cx + (r1 if j % 2 == 0 else r2) * S_ * math.cos(-math.pi / 2 + j * math.pi / 5), cy + (r1 if j % 2 == 0 else r2) * S_ * math.sin(-math.pi / 2 + j * math.pi / 5)) for j in range(10)], fill=c)
+        st(735, 330, "#2a1c40"); st(690, 305, "#4a3a78"); im = im.resize((W, H), Image.LANCZOS)
+        c = Image.open(PIC + "poster.png").convert("RGB"); a = np.asarray(Image.open(PIC + "poster_mask.png").convert("L").resize(c.size, Image.BICUBIC).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1))); ys, xs = np.nonzero(a > 128); x0, x1, y0 = xs.min(), xs.max(), ys.min(); k = 1330 / (x1 - x0); c = c.resize((int(c.width * k), int(c.height * k)), Image.LANCZOS); m = Image.fromarray(a).resize(c.size, Image.LANCZOS); off = (int(750 - k * (x0 + x1) / 2), int(385 - k * y0))
+        sh = Image.new("L", (W, H), 0); sh.paste(m.point(lambda v: int(v * .45)), (off[0] + 26, off[1] + 30)); im.paste(Image.new("RGB", (W, H), "#4a1838"), (0, 0), sh.filter(ImageFilter.GaussianBlur(5))); im.paste(c, off, m); d = ImageDraw.Draw(im); y1 = 1560
+        for a_, b_ in ((0, 300), (y1, H)):
+            d.rectangle([0, a_, W, b_], fill="#8c2338")
+        for y in (300, y1):
+            d.rectangle([0, y - 14, W, y + 14], fill="#ffd564"); d.line([(0, y - 15), (W, y - 15)], fill="#4a1838", width=5); d.line([(0, y + 15), (W, y + 15)], fill="#4a1838", width=5)
+        def big(txt, y, size, col):
+            f = fnt(size)
+            while d.textlength(txt, font=f) > W - 170:
+                size -= 4; f = fnt(size)
+            d.text((W / 2 + 7, y + 9), txt, font=f, fill="#3a1028", anchor="mm"); d.text((W / 2, y), txt, font=f, fill=col, anchor="mm", stroke_width=5, stroke_fill="#3a1028")
+        big("TOURNAMENT", 160, 220, "#ffe9b0"); big("THE WINNER CHANGES", 1700, 150, "#fff4dc"); big("ONE LAW", 1920, 290, "#ffd564"); d.rectangle([22, 22, W - 23, H - 23], outline="#ffd564", width=12)
+        for x in (60, W - 60):                                               # pins
+            for y in (60, H - 60):
+                d.ellipse([x - 17, y - 17, x + 17, y + 17], fill="#d8d4e0", outline="#3a1028", width=5)
+        im.save(p)
     return p
 
 

@@ -98,8 +98,12 @@ def draw(pre, out):
         sky = sky + st_[..., None] * .8 * (1 - t); d = np.hypot(xx - mo[0] * W, yy - mo[1] * H) / W
         if mo[2] > 0:
             q = np.clip((.036 - d) * W * .7, 0, 1)[..., None]; cr = np.clip((np.hypot(xx - mo[0] * W + .010 * W, yy - mo[1] * H + .006 * W) / W - .009) * W, 0, 1)[..., None] * .08 + .92; sky = sky + np.exp(-(d / .12) ** 2)[..., None] * hx("#5a6ab8") * .75; sky = sky * (1 - q) + hx("#fff6d8") * cr * q
+    sk = SK; edge = 0
+    if m.get("part"):                                        # the blast tears the clouds apart
+        (px_, py_, _), pr_ = m["part"]; d = np.hypot(xx - px_ * W, (yy - py_ * H) * 1.25) / W; sk = SK - np.clip((pr_ - d) / .06 + .5, 0, 1) * .6; edge = (np.exp(-((d - pr_ - .03) / .035) ** 2) * np.clip((SK - .5) * 8, 0, 1) * .30)[..., None]
     for th, col in ((.56, "#3b4288"), (.64, "#4c529c")) if night else ((.52, "#fff1d8"), (.60, "#ffd9b8"), (.66, "#fff8ea")):
-        q = np.clip((SK - th) * 40, 0, 1)[..., None]; sky = sky * (1 - q) + hx(col) * q
+        q = np.clip((sk - th) * 40, 0, 1)[..., None]; sky = sky * (1 - q) + hx(col) * q
+    sky = sky + edge * hx("#aab4ff")
     g = np.where(z > 198, np.clip(img[..., 1] - np.maximum(img[..., 0], img[..., 2]), 0, 1), 0)[..., None]; img = (img - g * np.array([0, 1, 0])) + g * sky
     gr = m.get("grade")
     if not gr or gr == "city":

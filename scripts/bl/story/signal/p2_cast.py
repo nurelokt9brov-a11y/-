@@ -26,17 +26,32 @@ def build(need):
 G = {}
 
 
+VO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../../out/vo_power0/narr2.mp3")
+# the right and the left hand: (time, place from the shoulder: side, forward, up)
+HR = [(32.2, (.10, .46, -.50)), (32.42, (.16, .40, -.34)), (32.66, (.34, .42, -.06)), (32.84, (.22, .30, .16)), (32.95, (.08, .50, -.68)), (33.2, (.09, .49, -.66)), (33.38, (.16, .34, .10)), (33.52, (.24, .40, .14)), (33.66, (.12, .40, .12)), (33.86, (-.02, .16, .10)), (34.05, (.46, .46, .06)), (34.3, (.45, .46, .03)), (34.95, (.45, .47, .05))]
+HL = [(32.2, (.10, .46, -.50)), (32.9, (.10, .47, -.50)), (33.3, (.11, .46, -.50)), (33.75, (.12, .42, -.52)), (34.05, (.24, .06, -.58)), (34.95, (.24, .08, -.58))]
+
+
 def speech(q):
-    """he leans on the desk, then the finger says it"""
-    show(champ); t = q.t; pt = ss(t, 33.75, 34.05); hit = math.exp(-max(0, t - 34.05) * 9) * (t >= 34.05); cam = ((-.60 + .16 * q.d, -3.55 + .35 * q.d, 1.70), (.52, 0, 1.92 - .02 * q.d), -1.5, 31); f, s = champ_stand((-.12, 0, 0), 8, t, head=0 + 3 * math.sin(t * 2.1), tilt=4 + 5 * math.exp(-((t - 33.1) * 4) ** 2) + 4 * hit, point=pt, at=Vector((-.45, -3.4, 1.62)), low=6 * ss(t, 33.6, 34.05), gaze=Vector((-.4, -3.4, 1.7)) - P.bone_w(champ, "head"))
+    """he hammers it on the desk, shakes the finger, then throws them all out"""
+    if "env" not in G:
+        G["env"] = voice_env(VO, 32.2, 34.95)
+    show(champ); t = q.t; en = G["env"]; jaw = float(en[min(q.n, len(en) - 1)]); h1, h2 = [math.exp(-max(0, t - a) * 8) * (t >= a) for a in (32.95, 34.05)]; nod = 5 * jaw
+    lean = kf(t, [(32.2, 6), (32.8, -2), (32.95, 17), (33.3, 13), (33.8, 2), (34.05, 14), (34.95, 9)]); tw = kf(t, [(32.2, 0), (32.8, -12), (32.95, 8), (33.5, -4), (33.84, 16), (34.05, -20), (34.95, -16)]); hy = kf(t, [(32.2, -16), (32.55, 14), (32.95, 2), (33.4, -10), (33.8, 12), (34.05, -6), (34.4, 6), (34.95, 2)]); hr = kf(t, [(32.2, 3), (32.7, -7), (33.0, 2), (33.45, 8), (33.85, -4), (34.05, 6), (34.95, 3)])
+    pole = lambda sd: (.95, -.45, -.55); gz = Vector((-.45 if t < 34.1 else 1.2, -3.6, 1.75)) - P.bone_w(champ, "head"); wag = 6 * math.sin(t * 21) * ss(t, 33.38, 33.45) * (1 - ss(t, 33.7, 33.78)); hr_ = Vector(kf(t, HR)) + Vector((.05 * math.sin(t * 21) * (33.4 < t < 33.72), 0, 0))
+    champ_act((-.12 + .04 * math.sin(t * 2.6), -.22, 0), 8, t, jaw=2 + 15 * jaw, lean=lean, tw=tw, side=3 * math.sin(t * 2.6), hd=(4 + nod + 6 * h1 + 6 * h2, hy, hr + wag * .3), hands={"R": (tuple(hr_), (.9, -.3, -.7) if t < 33.9 else (.5, -.5, -.6)), "L": (kf(t, HL), (.95, -.45, -.5))}, aim_={"R": ((.92, .38, .10), (-.05, .15, 1))} if t > 33.97 else None, point=1 if t > 33.32 else 0, open_=1 if 32.5 < t < 32.87 else 0, brow=1.0 + .5 * jaw - 1.3 * (32.55 < t < 32.85), gaze=gz)
     for o, a in zip(G["t"], (32.95, 34.05)):
         k = pop(t, a); o.hide_render = k == 0; o.scale = (max(k, .01),) * 3
-    return dict(cam=cam, grade="hall", spot=[.42, .42, .62], lift=1.0, nums=[(ctop(), "9,999", 10000)], ink=.85, shake=.035 * math.exp(-(t - 34.05) * 6) if t >= 34.05 else 0)
+    z = ss(t, 34.0, 34.12); cam = ((-.60 + .22 * q.d + .10 * z, -3.55 + .30 * q.d + .05 * z, 1.66 - .12 * z), (.50 - .22 * z, 0, 1.93 + .06 * z), -1.5 - 2.0 * z, 31)
+    return dict(cam=cam, grade="hall", spot=[.42, .42, .62], lift=1.0, nums=[(ctop(), "9,999", 10000)], ink=.85, shake=.05 * h1 + .06 * h2)
 
 
 def portrait(q):
-    """plain picture for the screens; q.t only chooses the pose"""
-    show(champ); t = q.t; [setattr(o, "hide_render", True) for o in G["t"]]; pt = ss(q.t, 90.5, 91.0); champ_stand((0, 0, 0), 4, t, head=3 * math.sin(t * 2), tilt=5, point=pt, at=Vector((-.2, -3.4, 1.7)), gaze=Vector((0, -3.4, 1.7)) - P.bone_w(champ, "head")); return dict(cam=((0, -3.6, 1.62), (0, 0, 1.86), 0, 30), grade="hall", spot=[.5, .42, .75], lift=1.0, nums=[], ink=1.0)
+    """plain pictures: 90 = the screens, 91 = the big one for the poster (the fist to the viewer)"""
+    show(champ); t = q.t; [setattr(o, "hide_render", True) for o in G["t"]]
+    if t < 90.9:
+        champ_stand((0, 0, 0), 4, t, head=3 * math.sin(t * 2), tilt=5, gaze=Vector((0, -3.4, 1.7)) - P.bone_w(champ, "head")); return dict(cam=((0, -3.6, 1.62), (0, 0, 1.86), 0, 30), grade="hall", spot=[.5, .42, .75], lift=1.0, nums=[], ink=1.0)
+    [setattr(o, "hide_render", True) for o in G["pod"]]; champ_act((0, 0, 0), -6, 0, jaw=0, lean=6, tw=-14, hd=(4, 8, -4), hands={"R": ((.33, .10, .30), (.95, .0, -.25)), "L": ((.26, .02, -.50), (.9, -.7, -.2))}, brow=1.4, gaze=Vector((0, -3.0, 1.5)) - P.bone_w(champ, "head")); return dict(cam=((0, -2.95, 1.42), (.0, 0, 1.86), 0, 33), grade="hall", spot=[.5, .42, .95], lift=1.0, nums=[], ink=1.1)
 
 
 SHOTS = [(32.2, None, speech), (90, None, portrait)]; END = 92; FILM = 34.95                                                      # the pictures from 90 s on are only for the screens
