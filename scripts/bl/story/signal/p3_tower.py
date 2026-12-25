@@ -49,22 +49,22 @@ def lay(name, cx, cy, w, h, z, mat, rz=0.0):
     c, s = math.cos(R(rz)), math.sin(R(rz)); vs = [(cx + c * x - s * y, cy + s * x + c * y, z) for x, y in ((w / 2, h / 2), (-w / 2, h / 2), (-w / 2, -h / 2), (w / 2, -h / 2))]; o = mesh(name, vs, [(0, 1, 2, 3)], mat); uv = o.data.uv_layers.new(); [setattr(uv.data[i], "uv", q) for i, q in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]; o.visible_shadow = False; return o
 
 
-def turner(name, x0, w, h, cy, z, mat):
-    """a page that turns over from the right half to the left one (for the reader); turn(k), 0..1"""
-    n = 24; o = mesh(name, [(0, 0, 0)] * (2 * (n + 1)), [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], mat); uv = o.data.uv_layers.new()
+def turner(name, x0, w, h, cy, z, zl, mat, back):
+    """a page that turns over from the right half to the left one (for the reader); turn(k), 0..1; z, zl = its height before and after"""
+    n = 24; o2 = mesh(name + "b", [(0, 0, 0)] * (2 * (n + 1)), [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], back); o2.visible_shadow = False; o = mesh(name, [(0, 0, 0)] * (2 * (n + 1)), [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], mat); uv = o.data.uv_layers.new()
     for p in o.data.polygons:
         for li, vi in zip(p.loop_indices, p.vertices):
             uv.data[li].uv = ((vi // 2) / n, 1 - vi % 2)
     def turn(k):
-        a = math.pi * k; x, zz = x0, z
+        a = math.pi * k; x, zz = x0, z; lo = z + (zl - z) * k
         for i in range(n + 1):
             u = i / n; b = a + math.sin(math.pi * k) * .9 * (u - .35)
             if i:
                 x -= math.cos(b) * w / n; zz += math.sin(b) * w / n
             for s in (0, 1):
-                o.data.vertices[2 * i + s].co = (x, cy + (-h / 2 if s == 0 else h / 2), max(z, zz) + .0004 * i)
-        o.data.update(); return Vector((x, cy + h * .30, max(z, zz)))
-    return o, turn
+                c = Vector((x, cy + (-h / 2 if s == 0 else h / 2), max(lo, zz) + .00015 * i)); o.data.vertices[2 * i + s].co = c; o2.data.vertices[2 * i + s].co = c - Vector((math.sin(b), 0, math.cos(b))) * .0014
+        o.data.update(); o2.data.update(); return Vector((x, cy + h * .30, max(lo, zz)))
+    return o, turn, o2
 
 
 W, H = .56, .73; SP0 = .02                                                   # page size, the spine
@@ -87,9 +87,9 @@ def build(need):
     G["desk"] = [o for o in bpy.data.objects if o not in b0]; cv = K.paint("cov", "#a87846", "#6a4650", at=.2, blotch=.2); G["file"] = []
     if need & {2, 3, 4, 5}:
         f = G["file"]; z = DZ + .004; f.append(box("bk", (SP0 - W / 2 - .005, DY, z + .004), (W + .03, H + .03, .010), cv, bev=.003)); f.append(lay("pl", SP0 - W / 2, DY, W, H, z + .0125, flat_pic("pg_last", page("last"))))
-        mk = lambda nm, kd, i: turner(nm, SP0, W, H, DY, z + .016 + .003 * i, flat_pic("pg_" + kd, page(kd))); G["t2"] = mk("t2", "two", 0); G["t1"] = mk("t1", "one", 1); G["tc"] = mk("tc", "cover", 2); f += [G[k][0] for k in ("t1", "t2", "tc")]
+        mk = lambda nm, kd, i: turner(nm, SP0, W, H, DY, z + .016 + .003 * i, z + .022 - .003 * i, flat_pic("pg_" + kd, page(kd)), M("#c9a26c" if i == 2 else "#e2cfa8", shade="#7a6484")); G["t2"] = mk("t2", "two", 0); G["t1"] = mk("t1", "one", 1); G["tc"] = mk("tc", "cover", 2); f += [G[k][j] for k in ("t1", "t2", "tc") for j in (0, 2)]
         def onto(nm, src, box_, dy, tilt, i):
-            p = photo(src, nm, box_); return lay(nm, SP0 - W / 2 - .01, DY - .06 + dy, .46, .34, z + .0165 + .003 * i + .0012, flat_pic("m" + nm, p), tilt)
+            p = photo(src, nm, box_); return lay(nm, SP0 - W / 2 - .01, DY - .06 + dy, .46, .34, z + .0165 + .003 * i + .0055, flat_pic("m" + nm, p), tilt)
         G["ph1"] = onto("ph1", "1350w.png", (260, 60, 1660, 1068), .02, 4, 1); G["ph2"] = onto("ph2", "1365w.png", (380, 330, 1400, 1064), .02, -3, 0); f += [G["ph1"], G["ph2"]]
 
 
@@ -137,7 +137,7 @@ def grim(q):
 
 def top_view(q, d=0.0, near=0.0):
     """from over his shoulder, the file the right way up"""
-    return dict(cam=((SP0 - .16 - .05 * near, DY + .62 - .30 * near, DZ + 1.42 - .42 * near - .06 * q.d), (SP0 - .20 - .06 * near, DY + .03, DZ), 180, 34))
+    return dict(cam=((SP0 - .16 - .05 * near, DY + .62 - .30 * near, DZ + 1.42 - .42 * near - .06 * q.d), (SP0 - .20 - .06 * near, DY + .03, DZ), 0, 34), lampk=.32)
 
 
 def hand_at(p, k, t, tilt=22):
