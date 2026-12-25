@@ -30,11 +30,15 @@ def hero_eyes(k):
 
 def calm(t, pos, yaw, k=0.0, ring=0.0, cam=None, wind=(1.2, .5, .2), chin=2):
     """he stands with his feet on the rock, arms down, not afraid of anything. k = how much of the power is awake -> lines of light"""
-    leap(.05 + .12 * math.sin(t * 1.3) ** 2, pos, yaw, cock=1); f, s = P.fwd(yaw), P.side_r(yaw); br = math.sin(t * 2.1)
+    leap(.05 + .12 * math.sin(t * 1.3) ** 2, pos, yaw, cock=1.2); f, s = P.fwd(yaw), P.side_r(yaw); br = math.sin(t * 2.1)
     turnw("spine03", 3 + 1.2 * br, s); turnw("neck01", -2, s); turnw("head", chin, s)
     for sd, g in (("R", 1), ("L", -1)):
         turnw("upperarm01." + sd, -g * (6 + br), f); turnw("lowerarm01." + sd, 5, s); turnw("upperleg01." + sd, -g * 4, f)
-    bpy.context.view_layer.update(); lo = min(P.bone_w(hero, "toe1-1." + q).z for q in "LR"); hero.location.z += pos[2] + .03 - lo; bpy.context.view_layer.update(); hero_eyes(k); alive.dress(t + 3, wind, long=1.7, wide=1.5); L = []; r = random.Random(4)
+    bpy.context.view_layer.update(); lo = min(P.bone_w(hero, "toe1-1." + q).z for q in "LR"); hero.location.z += pos[2] + .03 - lo; bpy.context.view_layer.update(); hero_eyes(k); alive.dress(t + 3, wind, long=1.7, wide=1.5); return lights(k, ring, cam, f, s)
+
+
+def lights(k, ring, cam, f, s):
+    L = []; r = random.Random(4)
     if ring > 0:
         ch = P.bone_w(hero, "spine01", True) + up * .10 - f * .34; n = max(2, int(120 * min(1, ring))); L.append(([ch + s * math.cos(a) * .80 + up * math.sin(a) * 1.10 for a in [math.pi / 2 + 2 * math.pi * i / 120 for i in range(n + 1)]], .055, 1, 0))
     if k > 0:
@@ -48,7 +52,7 @@ def calm(t, pos, yaw, k=0.0, ring=0.0, cam=None, wind=(1.2, .5, .2), chin=2):
             L.append((pts[4:4 + int(21 * k)], .008, k, 1)); L += [(x, .004, .9 * k, 1) for x in q[1:]]
         hd = bpy.data.objects["kai_head"]; m = hd.matrix_world; R0 = max(v.co.length for v in hd.data.vertices)
         for g in (-1, 1):
-            e0 = -.06 * 180 - 180 * 8 / H3.FH; P_ = lambda u, v: m @ (alive._dir(g * 360 * (140 + u) / H3.FW, e0 - 180 * v / H3.FH) * R0 * 1.015); L.append(([P_(u, v) for u, v in ((-42, 10), (0, 6), (44, 0))], .014 * k, .9 * k, 1))
+            e0 = -.06 * 180 - 180 * 8 / H3.FH; P_ = lambda u, v: m @ (alive._dir(g * 360 * (140 + u) / H3.FW, e0 - 180 * v / H3.FH) * R0 * 1.015); L += [([P_(u0, v + 4), P_((u0 + u1) / 2, v), P_(u1, v - 5)], .0065, .8 * k, 1) for v, u0, u1 in ((-16, -14, 66), (-7, -36, 76), (2, -52, 78), (11, -52, 70), (20, -44, 62), (29, -26, 46))]
     return L
 
 
