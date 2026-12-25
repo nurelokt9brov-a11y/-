@@ -49,14 +49,11 @@ def zap(d, up=False, seed=3):
 
 
 def might(at, g=1.0, k=0):
-    """a mighty blow: the air is sucked in and crackles, a hard crack on the white picture, then the whole weight at once"""
-    # the deep air of a big film blow, made here: a low growl swells, a blink of silence, and after the blow the ground goes on rolling
-    d = .85; t = np.arange(int(d * SR)) / SR; sw = 2 * np.pi * np.cumsum(34 + 44 * (t / d) ** 2) / SR; r_ = np.random.default_rng(21 + k); gr = np.tanh(2.6 * np.sin(sw) + 1.1 * np.sin(2.01 * sw)) + .55 * nm(F(r_.standard_normal(len(t)), [60, 420], "bandpass")); big(nm(gr) * (t / d) ** 2.2 * np.clip((d - t) / .012, 0, 1), at - .06 - d, .55 * g)
-    d = 2.4; t = np.arange(int(d * SR)) / SR; sw = 2 * np.pi * np.cumsum(30 + 62 * np.exp(-t * 2.2)) / SR; gr = np.tanh(2.2 * np.sin(sw)) * (.8 + .2 * np.sin(2 * np.pi * 7.3 * t)) + .7 * nm(F(r_.standard_normal(len(t)), [45, 260], "bandpass")); big(nm(gr) * np.clip(t / .03, 0, 1) * np.exp(-t * 1.5) * np.clip((d - t) / .4, 0, 1), at + .05, .50 * g)
-    put(zap(.32, True, 5 + k), at - .32, .34 * g); d = .32; t = np.arange(int(d * SR)) / SR; put(nm(F(np.random.default_rng(8 + k).standard_normal(len(t)), [160, 3200], "bandpass") * (t / d) ** 3), at - d, .42 * g); big(snap(.2), at, .75 * g)
-    for x, dt, a, p in ((dr(rec("fist", .6), 4), 0, .85, 0), (dr(hb("h_boom", .75)), .05, 1.0, 0), (dr(hb("h_beam", .7)), .06, .65, 0), (dr(rec("exp1", .62), 3), .07, .95, -.2), (dr(sub(150, 26, 1.0, 2.6), 3), .05, 1.0, 0), (dr(hb("h_trem", .8)), .10, .5, .2)):
-        t = np.arange(len(x)) / SR; big(x * (.10 + .90 * np.exp(-np.maximum(0, t - .20) * 5)), at + dt, a * g, p)
-    big(zap(.95, False, 11 + k), at + .20, .30 * g, .15)
+    """a mighty blow (blow_sound.py): the top steps back for the words after a quarter of a second, the low roll stays; no two alike"""
+    B_ = np.load(SFX + "/blow.npz"); v = 1 + (0, -.07, .05, -.04)[k % 4]; q = np.arange(0, len(B_["low"]) - 1, v); lo, a, b = [np.interp(q, np.arange(len(B_["low"])), B_[n]) for n in ("low", "l", "r")]; h = float(B_["hit"]) / v; t = np.arange(len(q)) / SR - h
+    w = 1 - .62 * np.clip((t - .24) / .14, 0, 1); lo = lo * (1 - .30 * np.clip((t - .5) / .6, 0, 1)); s = max(0, int(-(at - h) * SR)); big((lo * .74)[s:], max(0, at - h), g)
+    for c, x in enumerate((a, b)):
+        i = int(max(0, at - h) * SR); x = (x * w)[s:]; n = min(len(x), N - i); HB[c][i:i + n] += x[:n] * .60 * g
 
 
 # the blows end here
@@ -91,11 +88,10 @@ for ch in (L, R):
     ch[i0:i1] *= np.linspace(1, 0, i1 - i0); ch[i1:int(23.4 * SR)] *= .15
 put(snap(.2), Q, .9); put(rec("fist", .72), Q, 1.3); put(rec("exp1", .8), Q, 1.6); put(rec("exp2", .65), Q + .05, 1.0, .3); put(sub(140, 28, 1.3, 2.8), Q, 1.5); put(rec("quake", .8), Q + .1, 1.0); put(rec("exp1", .6), Q + .35, .8, -.4); stones(Q + .1, 1.8, 46, .42, (.35, .8)); put(rumble(2.4, 420, 1.0, .1), Q, .6); put(rec("rock1", .9), 23.0, .16, -.5)
 W2 = 22.2
-big(dr(hb("h_boom", .75)), Q, 1.0); big(dr(rec("fist", .6), 4), Q, .9); big(dr(hb("h_beam", .7)), Q + .01, .7); big(dr(rec("exp1", .7), 3), Q + .02, .9, -.2); big(dr(sub(150, 30, 1.1, 2.6), 3), Q, .95); big(snap(.2), Q, .7); put(zap(.32, True), Q - .30, .45); big(zap(.95), Q + .20, .34, .15)
 big(dr(rec("exp2", .55), 3), W2, 1.0, .2); big(dr(rec("exp1", .5), 3), W2 + .04, .85, -.3); big(dr(sub(110, 24, .9, 3), 3), W2, 1.0); big(dr(hb("h_trem", .8)) * np.exp(-np.arange(len(dr(hb("h_trem", .8)))) / SR * .9), W2 + .05, .75); big(dr(hb("h_boom", .55)), W2, .8)
 for j in range(26):
     big(rec(("rock1", "rock2")[j % 2], .5 + .02 * j, hi=3600), Q + .35 + .075 * j + .03 * (j % 3), .30 - .006 * j, ((j * 7) % 13 - 6) / 8)
-e_ = np.ones(N); e_[int(Q * SR):] *= .11 + .89 * np.exp(-np.maximum(0, tt[int(Q * SR):] - Q - .12) * 7); e_[int((W2 - .12) * SR):] = 1; e_[int(W2 * SR):] *= np.exp(-np.maximum(0, tt[int(W2 * SR):] - 23.0) * 5.5) * (.13 + .87 * np.exp(-np.maximum(0, tt[int(W2 * SR):] - W2 - .16) * 6)); HB = [h * e_ for h in HB]
+e_ = np.ones(N); e_[int(Q * SR):] *= .11 + .89 * np.exp(-np.maximum(0, tt[int(Q * SR):] - Q - .12) * 7); e_[int((W2 - .12) * SR):] = 1; e_[int(W2 * SR):] *= np.exp(-np.maximum(0, tt[int(W2 * SR):] - 23.0) * 5.5) * (.13 + .87 * np.exp(-np.maximum(0, tt[int(W2 * SR):] - W2 - .16) * 6)); HB = [h * e_ * .7 for h in HB]; might(Q, 1.0, 1); might(W2, .85, 2)      # the wall: one blow, then the mountain comes down
 d = .75; t = T(d); put(nm(F(nz(d), [200, 2600], "bandpass") * (t / d) ** 4), Q - .80, .55)
 for k in range(9):
     put(nm(np.sin(2 * np.pi * (760 + 45 * (k % 5)) * T(.03)) * np.minimum(1, T(.03) / .004)), 23.96 + k * .105, .09, .15 * (-1) ** k)

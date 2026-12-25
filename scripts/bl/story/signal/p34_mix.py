@@ -116,5 +116,5 @@ for a in LOUD:
     for b in LOUD:
         hit_ *= 1 - np.clip((tt_ - b + .03) / .03, 0, 1) * np.clip((b + .30 - tt_) / .08, 0, 1)
     env = np.minimum(env, 1 - .68 * w * hit_)
-L *= env; R *= env; HB = [h * env for h in HB]
+L *= env; R *= env; HB = [h * (1 - .25 * (1 - env)) for h in HB]
 exec(TAIL)
