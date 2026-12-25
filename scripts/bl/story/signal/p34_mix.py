@@ -28,7 +28,13 @@ if PART == "3":
     bed("st_murmur", 0, 7.0, .050); bed("st_murmur", 9.0, 13.3, .035); put(rec("cheer", 1.0), .0, .38); number(1.30, 1.0, 1.2); one("p3_laugh", 2.10, .55, -.2, 4.2); one("p3_laugh2", 2.35, .45, .25, 3.6)
     for k in range(6):
         put(rec("whoosh", 1.25 + .05 * (k % 3)), 3.86 + .255 * k + .06, .55, (-.35, .35)[k % 2])
-    duck(5.55, 6.02, .35, .1); put(nm(sx("st_pop")), 6.08, .30); blow(6.10, .95); put(rec("whoosh", .7), 6.40, .8, -.2); put(rec("exp1", .95), 6.80, 1.1, .3); put(rec("rock1", 1.0), 6.86, .8, .3); put(sub(110, 34, 2.5, 1.6), 6.80, .9); stones(6.9, 1.0, 24, .30, (.3, .7)); LOUD.append(6.8); one("p3_cgasp", 7.70, .55); put(air * en, 7.6, .06)
+    
+    for j in range(5):                                                       # both run, one in each ear
+        put(dr(thud(), 2), 3.10 + j * .175, .55, -.8); put(dr(thud(), 2), 3.18 + j * .175, .60, .8)
+    for j in range(4):
+        put(dr(thud(), 2), 5.42 + j * .15, .75, -.7 + .15 * j); put(dr(thud(), 2), 5.49 + j * .15, .80, .7 - .15 * j)
+    put(rec("whoosh", .55), 3.05, .7, -.8); put(rec("whoosh", .50), 3.10, .7, .8); put(rec("whoosh", .6), 5.40, .9, -.7); put(rec("whoosh", .55), 5.42, .9, .7)
+    T1_ = 91 / 15; duck(5.98, 6.05, .5, .1); blow(T1_, 1.0, True); put(rec("whoosh", .7), 6.58, .8, -.2); put(rec("exp1", .95), 6.94, 1.1, .3); put(rec("rock1", 1.0), 7.0, .8, .3); put(sub(110, 34, 2.5, 1.6), 6.94, .9); stones(7.04, 1.0, 24, .30, (.3, .7)); LOUD.append(6.94); one("p3_cgasp", 7.70, .55); put(air * en, 7.6, .06)
     # second fight
     number(10.36, 1.0, 1.2); put(rec("cheer2", 1.0), 9.05, .30)
     for k in range(9):

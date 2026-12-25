@@ -18,7 +18,7 @@ D = SP + "/hits%s" % P; shutil.rmtree(D, ignore_errors=True); os.makedirs(D)
 def one(i):
     p = F[i // 2][0]
     m = hits.near(P, i / 30)
-    if hits.state(P, i / 30)[0] <= 0 and not m:
+    if hits.state(P, i / 30)[0] <= 0 and not m and not hits.rushing(P, i / 30):
         return p
     if m and -1e-6 < i / 30 - m[0] < hits.FIRE:                                            # the impact pictures are drawn from the last moment before it
         p = F[max(0, math.ceil(m[0] * 15 - 1e-6) - 1)][0]

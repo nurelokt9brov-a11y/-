@@ -1,10 +1,10 @@
 """Part 3, 0 - 9.0 s: first fight, the 500. Six punches into the air, one finger"""
 from arena import *
-B9 = CT[9]; HX = -.75; TAP = 6.08
+B9 = CT[9]; HX = -.75; TAP = 91 / 15
 
 
 def build(need):
-    people(("laugh", "gasp"), ("laugh", "gasp")); hide(B9); build_arena(("laugh", "gasp"))
+    people(("laugh", "gasp"), ("laugh", "gasp")); hide(B9); build_arena(("laugh", "gasp")); AR["dust2"] = Rubble(40, M("#f0dcc0", shade="#b89aa0"), .55, "dust", 9, True)
 
 
 def base(**k):
@@ -31,11 +31,52 @@ def six(q):
     arms(hero, 90, *[(P.bone_w(hero, "upperleg01." + c) + s * g * .13 + up * .06 - f * .10, P.bone_w(hero, "upperarm01." + c) + s * g * .5 - f * .6 - up * .3) for c, g in (("R", 1), ("L", -1))]); face(hero, eyes="calm", brows="calm", smile=0, look=(.2 * k, 0)); return base(cam=((-.25 + .2 * q.d, -3.5 + .2 * q.d, 1.32), (-.08, 0, 1.38), 1.5 - 3 * q.d, 32), whoosh=1)
 
 
+def sprint(rig, x, yaw, ph, y=0.0, headw=1.0, big=1.0, cock=0.0, lean=1.0):
+    """a real sprint: knees high, body thrown forward, both feet off the ground between the steps. ph counts strides, cock 0..1 = the right arm goes back for the blow"""
+    w = 2 * math.pi * ph; sn, cs = math.sin(w), math.cos(w); d = {}; P.fist(d, "L"); P.fist(d, "R")
+    for c, g in (("L", 1), ("R", -1)):
+        d["upperleg01__" + c] = (-24 - 50 * g * sn, 0, -5 * g); d["lowerleg01__" + c] = (26 + 78 * max(0, g * cs) + 14 * max(0, -g * sn), 0, 0); d["foot__" + c] = (-8 + 26 * max(0, -g * sn), 0, 0)
+    tw = 15 * sn * (1 - cock) - 24 * cock; d["spine05"] = (17 * lean, 0, -6 * sn); d["spine03"] = (12 * lean, 0, tw); d["spine02"] = (3, 0, tw * .7); d["neck01"] = (-9 * lean, 0, -tw * .6); d["head"] = (-15 * lean, 0, -tw * .9)
+    pose(rig, (x, y, 0), yaw, d, None, headw=headw); rig.location.z += (.05 + .07 * abs(cs)) * big; bpy.context.view_layer.update(); f, s = P.fwd(yaw), P.side_r(yaw); T_ = {}
+    for c, g in (("R", 1), ("L", -1)):
+        sh = P.bone_w(rig, "upperarm01." + c); k = g * sn; r_ = sh + (f * (.06 + .30 * k) - up * (.30 - .20 * k) + s * g * (.10 - .10 * max(0, k))) * big; po = sh + (-f * .9 - up * .5 + s * g * .35) * big
+        if c == "R" and cock:
+            r_ = r_.lerp(sh + (-f * .34 + up * .02 + s * .20) * big, cock); po = po.lerp(sh + (-f * 1.0 + up * .3 + s * .6) * big, cock)
+        T_[c] = (r_, po)
+    F.hand_ik(rig, T_); bpy.context.view_layer.update(); return f, s
+
+
+def trail(x, yaw, n, key):
+    """dust kicked up behind a runner, a fresh cloud with every step"""
+    f = P.fwd(yaw); b = (n % 4) / 15 + .05; AR[key].at(b, tuple(Vector((x, 0, .08)) - f * (.35 + 7.0 * b)), 3.4, 1.5, (math.degrees(math.atan2(-f.y, -f.x)), 50), life=.45)
+
+
+def charge(q, X0, X1, zoom):
+    """both of them run at each other, one from each side of the picture"""
+    t = q.t; crowd_act(t, "laugh", 1.2); k = q.u / q.len; k = k * (.75 + .25 * k); xs = X0 + (X1 - X0) * k; ck = ss(q.d, .45, .95) * zoom; sprint(hero, -xs, 90, .15 + q.u * 2.7, headw=1.0, cock=ck); sprint(B9, xs, -90, .60 + q.u * 2.5, cock=ck)
+    face(hero, eyes="calm", brows="down", smile=0, look=(.2, 0)); look(9, eyes="open", mouth="a", brows="down", look=(0, 0)); trail(-xs, 90, q.n, "dust"); trail(xs, -90, q.n + 2, "dust2"); return t, xs
+
+
+def rush1(q):
+    t, xs = charge(q, 3.9, 1.35, 0); return base(cam=((.8 - .7 * q.d, -7.6 + 1.7 * q.d, .85), (.0, 0, 1.40), 3 - 4 * q.d, 50), nums=[(top(hero), "0", 3), (top(B9), "500", 4)], shake=.035, ink=.75)
+
+
+def rush2(q):
+    t, xs = charge(q, 2.5, .92, 1); return base(cam=((-.15, -5.2 + 1.5 * q.d, .80), (-.05, 0, 1.28), -3 + 2 * q.d, 48), shake=.045, ink=.8)
+
+
 def tap(q):
-    """one finger on the chest"""
-    t = q.t; crowd_act(t, "laugh", .4); a = t - TAP; z = 0 if a < 0 else 9 * a * a + 4.5 * a; guard(B9, (.22, .02, 0), -90, t, low=0) if a < 0 else thrown(B9, .42 + z, .02, -90, a, 1.12, 50 * ss(a, .06, .34), seed=1)
-    look(9, eyes="closed" if a > .02 else "wide" if a > -.15 else "open", mouth="a" if a > .02 else "o" if a > -.15 else "frown", brows="up", look=(0, -.5)); stand_pose(hero, 0, (HX + .02, 0, 0), 90, headw=1.0, kind="wait"); f, s = P.fwd(90), P.side_r(90); sh = P.bone_w(hero, "upperarm01.R"); tgt = Vector((-.12, -.10, 1.34)); r_ = (sh + f * .15 - up * .34 + s * .05).lerp(tgt, ss(t, TAP - .38, TAP)) + (f * .05) * ss(t, TAP, TAP + .06)
-    P_ = hero.pose.bones; [setattr(P_["finger%d-%d.R" % (n, j)], "rotation_mode", P_["finger%d-%d.R" % (n, j)].rotation_mode) for n in (3,) for j in (1,)]; curl(hero, "R"); arms(hero, 90, (r_, sh + s * .5 - up * .6, f - up * .03, up * .5 - s * .8)); face(hero, eyes="calm", brows="calm", smile=.3, look=(.2, 0)); AR["dust"].at(a, (.25, 0, .1), 5, .8, (0, 60), life=.6); return base(cam=((-.32 + .25 * max(0, a), -2.25, 1.50), (-.05 + .6 * max(0, a), 0, 1.45), -2, 33), shake=.05 * math.exp(-a * 7) if a >= 0 else 0, wave=[Vector((-.05, -.1, 1.34)), a * 1.4] if a >= -.01 else None)
+    """they meet: his whole fist passes the head, one finger stops him"""
+    import punch
+    t = q.t; crowd_act(t, "laugh" if t < TAP + .1 else "gasp", .6); a = t - TAP; e = a if a < 0 else .22 * a if a < .27 else .06 + 1.25 * (a - .27)
+    b_, tw, ln, off = punch.body(min(a, .3) if a > -.03 else a * 1.6); P.fist(b_, "L"); f, s = P.fwd(90), P.side_r(90); hx = HX - .10 - 4.2 * max(0, -a); pose(hero, (hx + off * .4, 0, 0), 90, b_, None, headw=1.0)
+    if a < 0:
+        strike(B9, (.44 - 3.6 * a, .02, 0), -90, min(-.02, a * .9), (HX + .02, .30, 1.62), big=1.0); look(9, eyes="wide" if a > -.10 else "open", mouth="a", brows="down", look=(0, 0))
+    else:
+        thrown(B9, .36 + 9 * e * e + 4.5 * e, .02, -90, max(.03, e * 1.3), 1.10 + .5 * e, 46 * ss(e, .05, .34), seed=1); look(9, eyes="wide" if a < .27 else "closed", mouth="a", brows="up", look=(0, -.4))
+    sR, sL = P.bone_w(hero, "upperarm01.R"), P.bone_w(hero, "upperarm01.L"); tgt = Vector((-.10, -.10, 1.33)); r_ = (sR - f * .20 - up * .20 + s * .16).lerp(tgt, ss(a, -.21, 0)) + f * .06 * ss(a, 0, .3); curl(hero, "R"); l_ = sL + (f * .34 - up * .12).lerp(-f * .20 - up * .40 - s * .18, ss(a, -.18, .02)); arms(hero, 90, (r_, sR + s * .6 - up * .5, f - up * .02, up * .5 - s * .8), (l_, sL - f * 1.0 - s * .4 - up * .3))
+    face(hero, eyes="calm", brows="down" if a < .3 else "calm", smile=0, look=(.2, 0)); AR["dust"].at(a, (-.1, 0, .06), 7, 1.0, (0, 180), life=1.0); AR["dust2"].at(a - .03, (.1, .5, .06), 9, 2.2, (90, 150), life=1.2); AR["rub"].at(a, (.0, .1, .05), 3.6, 6, (0, 180), life=1.2)
+    ax = max(0, a - .27); return base(cam=((-.32 + .5 * ax, -3.35 - .9 * ax, 1.02), (-.05 + .8 * ax, 0, 1.36), -2 + 5 * max(0, a), 35), shake=.10 * math.exp(-a * 4) if a >= 0 else .03, ink=.8)
 
 
 def curl(rig, sd):
@@ -48,7 +89,7 @@ def curl(rig, sd):
 
 def flying(q):
     """the 500 leaves through the wall; nobody laughs any more"""
-    t = q.t; u = q.u; HITW = .40; crowd_act(t, "gasp" if u > HITW + .1 else "laugh", .2); x = -6 + 18.6 * min(1, u / HITW); stand_pose(hero, 1, (-6.6, 0, 0), 90, headw=1.0, kind="wait"); B9.hide_render = u > HITW
+    t = q.t; u = q.u; HITW = .34; crowd_act(t, "gasp" if u > HITW + .1 else "laugh", .2); x = -6 + 18.6 * min(1, u / HITW); stand_pose(hero, 1, (-6.6, 0, 0), 90, headw=1.0, kind="wait"); B9.hide_render = u > HITW
     for o in B9.children_recursive:
         o.hide_render = u > HITW + .02
     if u <= HITW + .02:
@@ -60,13 +101,13 @@ G = {}
 
 
 def s_fly():
-    show(hero, B9)
+    show(hero, B9); AR["dust2"].off()
     if "hole" not in G:                                                      # a broken dark opening in the wall
         r = random.Random(2); n = 18; o = mesh("hole", [(0, 0, 0)] + [(0, math.cos(2 * math.pi * i / n) * r.uniform(.9, 1.5), math.sin(2 * math.pi * i / n) * r.uniform(.75, 1.15)) for i in range(n)], [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)], K.flat("holem", "#2a1a30")); o.location = (12.90, 0, 1.25); G["hole"] = o
 
 
 def s_all():
-    show(hero, B9); "hole" in G and setattr(G["hole"], "hide_render", True); [AR[k].off() for k in ("dust", "rub")]
+    show(hero, B9); "hole" in G and setattr(G["hole"], "hide_render", True); [AR[k].off() for k in ("dust", "dust2", "rub")]
 
 
 def silent(q):
@@ -80,4 +121,4 @@ def silent(q):
     crowd_act(q.t, "gasp", 0, near=near); bpy.context.view_layer.update(); return base(cam=(tuple(c * (RAD - 2.2 + .5 * q.d) + up * 3.9), tuple(c * (RAD + 4.6) + up * 4.25), -1.5, 31), nums=[(o.matrix_world @ AR["gasp"][i][1], "{:,}".format((120, 300, 80, 640, 210, 55, 900, 420, 150)[j % 9]), j) for j, (o, i, _, row, *_r) in enumerate(AR["aud"]) if row < 6 and (o.location - c * (RAD + 3)).length < 6.5], ink=.7)
 
 
-SHOTS = [(0, s_all, wide), (1.05, s_all, meet), (2.12, s_all, laughing), (3.80, s_all, six), (5.45, s_all, tap), (6.40, s_fly, flying), (7.72, s_all, silent)]; END = 9.0
+SHOTS = [(0, s_all, wide), (1.05, s_all, meet), (2.12, s_all, laughing), (46 / 15, s_all, rush1), (3.80, s_all, six), (5.40, s_all, rush2), (5.867, s_all, tap), (6.60, s_fly, flying), (7.72, s_all, silent)]; END = 9.0

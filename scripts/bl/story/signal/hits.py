@@ -3,7 +3,7 @@ EV[part] = [(moment, force 0..1, how fast it calms down, impact pictures, centre
 import sys, os, math
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
-EV = {"1": [(46 / 30, .9, 2.4, "gold", .427, .38)], "2": [(15.05, .28, 7, 0, .4, .6), (18.33, .50, 4.5, 0, .4, .55), (19.78, .30, 6, 0, .45, .5), (8.16, .85, 2.3, "gold", .55, .46), (21.05, 1.0, 1.9, "gold", .362, .47), (22.2, .85, 1.7, 0, .5, .55), (32.95, .30, 7, 0, .4, .7), (34.05, .38, 6, 0, .4, .5), (38.75, .55, 4, 0, .5, .8)]}
+EV = {"3": [(91 / 15, .85, 2.3, "gold", .5, .42), (6.94, .7, 3.2, 0, .5, .5)], "1": [(46 / 30, .9, 2.4, "gold", .427, .38)], "2": [(15.05, .28, 7, 0, .4, .6), (18.33, .50, 4.5, 0, .4, .55), (19.78, .30, 6, 0, .45, .5), (8.16, .85, 2.3, "gold", .55, .46), (21.05, 1.0, 1.9, "gold", .362, .47), (22.2, .85, 1.7, 0, .5, .55), (32.95, .30, 7, 0, .4, .7), (34.05, .38, 6, 0, .4, .5), (38.75, .55, 4, 0, .5, .8)]}
 
 
 def wob(t, s):
@@ -143,9 +143,25 @@ def near(part, t):
     after = [e for e in b if t - e[0] > -1e-6]; return max(after, key=lambda e: e[0]) if after else (b[0] if b else None)
 
 
+RUSH = {"3": [(46 / 15, 3.80, .8), (5.40, 88 / 15, 1.0)]}                    # both fighters run in from the two sides: from, till, force
+
+
+def rushing(part, t):
+    return next((r for r in RUSH.get(part, []) if r[0] - 1e-6 <= t < r[1] - 1e-6), None)
+
+
+def rush(im, t, r):
+    """air torn on both sides: long thin wedges that shoot from the edges towards the middle, thicker the nearer the meeting"""
+    import random
+    W, H = im.size; k = (t - r[0]) / (r[1] - r[0]); sc = W / 1920; rn = random.Random(int(round(t * 30))); L = Image.new("L", (W, H), 0); D = Image.new("L", (W, H), 0); dl, dd = ImageDraw.Draw(L), ImageDraw.Draw(D)
+    for n in range(int(46 + 50 * k * r[2])):
+        y = rn.random() ** .8 * H if n % 2 else H - rn.random() ** .8 * H; e = abs(y / H - .5) * 2; l = W * rn.uniform(.06, .16 + .17 * e) * (.6 + .6 * k); h = sc * rn.uniform(1.5, 7 + 7 * k); s = rn.random() < .5; x0, x1 = (-5, l) if s else (W + 5, W - l); (dl if n % 4 else dd).polygon([(x0, y - h), (x0, y + h), (x1, y)], fill=int(rn.uniform(120, 235)))
+    a = np.asarray(im).astype(np.float32); d = np.asarray(D).astype(np.float32)[..., None] / 255; a = a * (1 - .75 * d); return Image.fromarray(np.clip(light(a, L, (255, 236, 200), 9 * sc), 0, 255).astype(np.uint8))
+
+
 def shot(im, part, t):
     """one picture of the film at the moment t"""
-    A, hit = state(part, t); m = near(part, t); W, H = im.size
+    A, hit = state(part, t); m = near(part, t); W, H = im.size; r_ = rushing(part, t); im = rush(im, t, r_) if r_ else im
     if m:
         im = mighty(im, max(0, t - m[0]) if t > m[0] - 1e-6 else t - m[0], m[1], m[4], m[5], m[3], int(m[0] * 10) % 89)
     if A <= 0:
