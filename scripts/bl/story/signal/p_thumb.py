@@ -20,4 +20,14 @@ def side_blow(q):
     bored(8, -4, (.6, .1)); h = P.bone_w(hero, "head"); blow(h + Vector((.235, .04, .12)), -14, reach=.79, back=.62, drop=-.03, head=-16, look=(-1, -.75, -.22)); return base(cam=(h + Vector((.06, -1.72, -.14)), h + Vector((.36, 0, .035)), -5, 32))
 
 
-SHOTS = [(0, s_(hero, champ), side_blow)]; END = 2
+def crossed(yaw, t=1.0, **a):
+    """he stands over the small one, arms folded, and looks down on him"""
+    champ_stand((0, CY0, 0), yaw, t, **a); f, s = P.fwd(yaw), P.side_r(yaw); sR, sL = P.bone_w(champ, "upperarm01.R"), P.bone_w(champ, "upperarm01.L"); c = (sR + sL) / 2
+    arms(champ, yaw, (c - s * .05 + f * .38 - up * .36, sR + s * .8 - up * .8 + f * .15, (-s + up * .35 - f * .12).normalized(), (up + f * .2).normalized()), (c + s * .15 + f * .31 - up * .40, sL - s * .7 - up * .8 + f * .25, (s + up * .15 - f * .1).normalized(), (up + f * .2).normalized())); return f, s
+
+
+def boss(q):
+    k = 42; crossed(k, head=4, tilt=19, low=6, wide=.6, gaze=Vector((1, -.6, -1.0)), brow=2.1, jaw=0); champ_eyes(Vector((1, -.72, -.5))); h = P.bone_w(champ, "head"); return base(cam=(h + Vector((.05, -3.0, -.75)), h + Vector((.05, 0, -.28)), 0, 50))
+
+
+SHOTS = [(0, s_(hero, champ), side_blow), (2, s_(champ), boss)]; END = 4
