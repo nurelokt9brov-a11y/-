@@ -71,6 +71,8 @@ def on_hips(rig, hip):
 def boxer(rig, pos, yaw, name, tc, headw=1.0, floor=0.0):
     """a recorded boxer in this body at the moment tc of his recording"""
     import runner
+    for c in "RL":
+        rig.pose.bones["wrist." + c].scale = (1, 1, 1)
     d = {}; [P.fist(d, c) for c in "LR"]; rig["floor"] = floor; pose(rig, tuple(pos), yaw, d, None, headw=headw, floor=floor); a, b, h = runner.clip(rig, name, tc); f, s = P.fwd(yaw), P.side_r(yaw); rig.location += f * a + s * b; bpy.context.view_layer.update(); on_hips(rig, h + floor); return f, s
 
 

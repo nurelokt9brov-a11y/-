@@ -91,7 +91,10 @@ def guard(rig, pos, yaw, t, headw=1.0, big=1.0, low=0.0, turn=0):
 def flurry_t(ph):
     """count of punches -> moment of the recording; n + .5 = the n-th fist is all the way out"""
     import runner
-    H_ = [h for h, _ in runner.CLIPS["six"]["hits"]]; k = [(-.5, 0)] + [(n + .5, h) for n, h in enumerate(H_)] + [(6.5, H_[-1] + .55)]
+    H_ = [h for h, _ in runner.CLIPS["six"]["hits"]]; k = [(-.5, 0)]
+    for n, h in enumerate(H_):
+        k += [(n + .22, h - .16), (n + .5, h - .005), (n + .75, h + .05)]                             # slow back, quick out, and the arm stays out for a moment
+    k.append((6.5, H_[-1] + .55))
     for (a, x), (b, y) in zip(k, k[1:]):
         if ph <= b:
             return x + (y - x) * max(0, (ph - a) / (b - a))
@@ -101,6 +104,9 @@ def flurry_t(ph):
 def flurry(rig, pos, yaw, ph, aim_=None, big=1.0, headw=1.0):
     """a real man hitting right, left, right with all his strength (recorded). -> the ways of both fists in the last moment"""
     W_ = {"R": [], "L": []}
-    for dt in (.45, .30, .15, 0):
+    for dt in (.24, .16, .08, 0):
         boxer(rig, pos, yaw, "six", flurry_t(ph - dt), headw, pos[2]); [W_[c].append(P.bone_w(rig, "wrist." + c, True)) for c in "RL"]
-    return W_
+    n = max(0, min(5, int(ph))); w = max(0, 1 - abs(ph - n - .6) / .34); sd = "R" if n % 2 == 0 else "L"
+    for c in "RL":
+        rig.pose.bones["wrist." + c].scale = (1 + .38 * w,) * 3 if c == sd else (1, 1, 1)                  # the hand that hits is drawn bigger, as a painter would do it
+    bpy.context.view_layer.update(); return W_

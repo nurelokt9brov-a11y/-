@@ -27,10 +27,10 @@ def laughing(q):
 
 def swings(q):
     """six real blows at a man who is never there: he slips under and beside every one of them"""
-    t = q.t; crowd_act(t); ph = (t - 3.84) / .26; W_ = flurry(B9, (.50, .02, 0), -90, ph); look(9, eyes="open", mouth="a" if ph % 1 > .15 else "frown", brows="down", look=(0, 0)); n = max(0, min(5, int(ph))); w = math.exp(-((ph - n - .46) / .26) ** 2); sd = -1 if n % 2 == 0 else 1; k = w * sd; lo = w * (.4 + .6 * (n in (2, 5)))
+    t = q.t; crowd_act(t); ph = (round(t * 15) - 58) / 4; n = max(0, min(5, int(ph))); w = math.exp(-((ph - n - .55) / .26) ** 2); W_ = flurry(B9, (.52 - .16 * w, .02, 0), -90, ph); look(9, eyes="open", mouth="a" if ph % 1 > .15 else "frown", brows="down", look=(0, 0)); sd = -1 if n % 2 == 0 else 1; k = w * sd; lo = w * (.4 + .6 * (n in (2, 5)))
     d = {"upperleg01__L": (-22 - 30 * lo, 0, -10), "lowerleg01__L": (36 + 44 * lo, 0, 0), "upperleg01__R": (-6 - 26 * lo, 0, 11), "lowerleg01__R": (32 + 40 * lo, 0, 0), "foot__R": (-14, 0, 0), "spine05": (6 + 9 * lo, 15 * k, 0), "spine03": (4 + 9 * lo, 17 * k, 9 * k), "spine01": (3, 9 * k, 5 * k), "neck01": (-2 - 5 * lo, -7 * k, 0), "head": (-4 - 6 * lo, -17 * k, -10 * k)}; [P.fist(d, c, .25) for c in "LR"]
-    pose(hero, (HX - .10 * w, -.03 - .07 * k, 0), 90, d, None, headw=1.0); f, s = P.fwd(90), P.side_r(90); arms(hero, 90, *[(P.bone_w(hero, "upperarm01." + c) + f * (.20 + .08 * w) - up * (.30 - .12 * w) + s * g * (.12 + .06 * w), P.bone_w(hero, "upperarm01." + c) + s * g * .6 - f * .5 - up * .5) for c, g in (("R", 1), ("L", -1))]); face(hero, eyes="calm", brows="calm", smile=.3, look=(.25 * k, 0))
-    return ph, n, w, [(W_["R" if n % 2 == 0 else "L"], .055, (255, 226, 196))] if w > .30 else []
+    pose(hero, (HX - .10 * w, -.03 - .07 * k, 0), 90, d, None, headw=1.0); f, s = P.fwd(90), P.side_r(90); arms(hero, 90, *[(P.bone_w(hero, "upperarm01." + c) - f * (.06 + .16 * w) - up * (.50 - .06 * w) + s * (g * .13 - .16 * k), P.bone_w(hero, "upperarm01." + c) + s * g * .5 - f * .8 - up * .3) for c, g in (("R", 1), ("L", -1))]); face(hero, eyes="calm", brows="calm", smile=.3, look=(.25 * k, 0))
+    return ph, n, w, [(W_["R" if n % 2 == 0 else "L"], .075, (255, 226, 196))] if .3 < ph - n < .62 else []
 
 
 def six_a(q):
@@ -50,6 +50,8 @@ def six_c(q):
 
 def sprint(rig, x, yaw, ph, run="09_01", cock=0.0, lean=0.0, y=0.0):
     """the run of a living human being (recorded), feet stand on the ground when his stood, both in the air when his were. cock 0..1 = the right arm goes back for the blow"""
+    for c in "RL":
+        rig.pose.bones["wrist." + c].scale = (1, 1, 1)
     d = {}; P.fist(d, "L", .75); P.fist(d, "R", .75 + .25 * cock); pose(rig, (x, y, 0), yaw, d, None, headw=1.0); z0 = rig.location.z; _, hip = runner.run(rig, run, ph); f, s = P.fwd(yaw), P.side_r(yaw)
     if lean:
         S.turn(rig, "spine05", Matrix.Rotation(R(lean), 3, -s)); S.turn(rig, "neck01", Matrix.Rotation(R(-lean * .7), 3, -s))
@@ -71,11 +73,16 @@ def charge(q, X0, X1, zoom):
     face(hero, eyes="calm", brows="down", smile=0, look=(.2, 0)); look(9, eyes="open", mouth="a", brows="down", look=(0, 0)); trail(-xs, 90, q.n, "dust"); trail(xs, -90, q.n + 2, "dust2"); return t, xs
 
 
+def wall(x, sg, D_, V):
+    """the sand he tore up: a wall that stands where he was and swells the longer ago it is"""
+    for i, (o, a, v, w, z, r_) in enumerate(AR["dust"].o):
+        s_ = .30 * math.floor(D_ / .30) - .30 * i * .62 + .1 * math.sin(i * 7.3); g = (D_ - s_) / V; k = .16 + .86 * (1 - math.exp(-g * 6)); o.hide_render = g < .035; o.scale = (k * (.75 + .5 * w),) * 3; o.location = (x + sg * (D_ - s_), (v - .6) * 1.1 * k, k * (.35 + 1.15 * w * (i % 3) / 2)); o.rotation_euler = (a, a * 2 + g * 2, r_)
+
+
 def dash(q, rig, sg, run, X0, X1, ph0):
     """one runner: his face fills the picture, then the camera is thrown back and there is the whole man, flying over the sand with a wall of dust behind him"""
-    t = q.t; crowd_act(t, "laugh", 1.2); D_ = (X0 - X1) * q.u / q.len; x = sg * (X0 - D_); yw = -90 * sg; sprint(rig, x, yw, ph0 + D_ / 1.25 / runner.stride(rig, run), run, lean=20); f = P.fwd(yw); hd = P.bone_w(rig, "head"); k = ss(q.n, .4, 4.6) ** .8; n = q.n
-    for key, m in (("dust", n), ("dust2", n + 2)):
-        b = (m % 4) / 15 + .10; AR[key].at(b, tuple(Vector((x, 0, .05)) - f * (.35 + 9.5 * b)), 7, 6.5, (math.degrees(math.atan2(-f.y, -f.x)), 75), life=.6)
+    t = q.t; crowd_act(t, "laugh", 1.2); D_ = (X0 - X1) * q.u / q.len; x = sg * (X0 - D_); yw = -90 * sg; sprint(rig, x, yw, ph0 + D_ / 1.25 / runner.stride(rig, run), run, lean=38); f = P.fwd(yw); hd = P.bone_w(rig, "head"); k = ss(q.n, .4, 4.6) ** .8; n = q.n
+    AR["dust2"].off(); wall(x, sg, D_ + 4, (X0 - X1) / q.len)
     near = hd + f * .16 + Vector((0, -.62, .06)); far = Vector((x, 0, 0)) - f * .15 + Vector((0, -4.5, .62)); tn, tf = hd + f * .10 + up * .07, Vector((x, 0, 1.02)) + f * .10; return base(cam=(near.lerp(far, k), tn.lerp(tf, k), sg * (4 - 9 * k), 26), shake=.02 + .02 * k, ink=.8)
 
 
