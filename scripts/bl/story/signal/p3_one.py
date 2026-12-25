@@ -1,5 +1,6 @@
 """Part 3, 0 - 9.0 s: first fight, the 500. Six punches into the air, one finger"""
 from arena import *
+import runner
 B9 = CT[9]; HX = -.75; TAP = 91 / 15
 
 
@@ -31,19 +32,15 @@ def six(q):
     arms(hero, 90, *[(P.bone_w(hero, "upperleg01." + c) + s * g * .13 + up * .06 - f * .10, P.bone_w(hero, "upperarm01." + c) + s * g * .5 - f * .6 - up * .3) for c, g in (("R", 1), ("L", -1))]); face(hero, eyes="calm", brows="calm", smile=0, look=(.2 * k, 0)); return base(cam=((-.25 + .2 * q.d, -3.5 + .2 * q.d, 1.32), (-.08, 0, 1.38), 1.5 - 3 * q.d, 32), whoosh=1)
 
 
-def sprint(rig, x, yaw, ph, y=0.0, headw=1.0, big=1.0, cock=0.0, lean=1.0):
-    """a real sprint: knees high, body thrown forward, both feet off the ground between the steps. ph counts strides, cock 0..1 = the right arm goes back for the blow"""
-    w = 2 * math.pi * ph; sn, cs = math.sin(w), math.cos(w); d = {}; P.fist(d, "L"); P.fist(d, "R")
-    for c, g in (("L", 1), ("R", -1)):
-        d["upperleg01__" + c] = (-24 - 50 * g * sn, 0, -5 * g); d["lowerleg01__" + c] = (26 + 78 * max(0, g * cs) + 14 * max(0, -g * sn), 0, 0); d["foot__" + c] = (-8 + 26 * max(0, -g * sn), 0, 0)
-    tw = 15 * sn * (1 - cock) - 24 * cock; d["spine05"] = (17 * lean, 0, -6 * sn); d["spine03"] = (12 * lean, 0, tw); d["spine02"] = (3, 0, tw * .7); d["neck01"] = (-9 * lean, 0, -tw * .6); d["head"] = (-15 * lean, 0, -tw * .9)
-    pose(rig, (x, y, 0), yaw, d, None, headw=headw); rig.location.z += (.05 + .07 * abs(cs)) * big; bpy.context.view_layer.update(); f, s = P.fwd(yaw), P.side_r(yaw); T_ = {}
-    for c, g in (("R", 1), ("L", -1)):
-        sh = P.bone_w(rig, "upperarm01." + c); k = g * sn; r_ = sh + (f * (.06 + .30 * k) - up * (.30 - .20 * k) + s * g * (.10 - .10 * max(0, k))) * big; po = sh + (-f * .9 - up * .5 + s * g * .35) * big
-        if c == "R" and cock:
-            r_ = r_.lerp(sh + (-f * .34 + up * .02 + s * .20) * big, cock); po = po.lerp(sh + (-f * 1.0 + up * .3 + s * .6) * big, cock)
-        T_[c] = (r_, po)
-    F.hand_ik(rig, T_); bpy.context.view_layer.update(); return f, s
+def sprint(rig, x, yaw, ph, run="09_01", cock=0.0, lean=0.0, y=0.0):
+    """the run of a living human being (recorded), feet stand on the ground when his stood, both in the air when his were. cock 0..1 = the right arm goes back for the blow"""
+    d = {}; P.fist(d, "L", .75); P.fist(d, "R", .75 + .25 * cock); pose(rig, (x, y, 0), yaw, d, None, headw=1.0); z0 = rig.location.z; _, hip = runner.run(rig, run, ph); f, s = P.fwd(yaw), P.side_r(yaw)
+    if lean:
+        S.turn(rig, "spine05", Matrix.Rotation(R(lean), 3, -s)); S.turn(rig, "neck01", Matrix.Rotation(R(-lean * .7), 3, -s))
+    bpy.context.view_layer.update(); mid = (P.bone_w(rig, "upperleg01.L") + P.bone_w(rig, "upperleg01.R")) / 2; rig.location.z += hip - mid.z; bpy.context.view_layer.update(); z = rig.location.z; S.ground(rig); rig.location.z = max(z, rig.location.z); bpy.context.view_layer.update()
+    if cock:
+        sh = P.bone_w(rig, "upperarm01.R"); w = P.bone_w(rig, "lowerarm02.R", True); F.hand_ik(rig, {"R": (w.lerp(sh - f * .30 - up * .06 + s * .20, cock), sh - f * 1.0 - up * .1 + s * .5)}); bpy.context.view_layer.update()
+    return f, s
 
 
 def trail(x, yaw, n, key):
@@ -53,7 +50,8 @@ def trail(x, yaw, n, key):
 
 def charge(q, X0, X1, zoom):
     """both of them run at each other, one from each side of the picture"""
-    t = q.t; crowd_act(t, "laugh", 1.2); k = q.u / q.len; k = k * (.75 + .25 * k); xs = X0 + (X1 - X0) * k; ck = ss(q.d, .45, .95) * zoom; sprint(hero, -xs, 90, .15 + q.u * 2.7, headw=1.0, cock=ck); sprint(B9, xs, -90, .60 + q.u * 2.5, cock=ck)
+    t = q.t; crowd_act(t, "laugh", 1.2); k = q.u / q.len; k = k * (.80 + .20 * k); D_ = (X0 - X1) * k; xs = X0 - D_; ck = ss(q.d, .35, .95) * zoom          # the stride follows the way run, so no foot slides
+    sprint(hero, -xs, 90, .10 + .35 * zoom + D_ / runner.stride(hero, "09_01"), "09_01", cock=.55 * ck, lean=6); sprint(B9, xs, -90, .62 + D_ / runner.stride(B9, "16_45"), "16_45", cock=ck, lean=9)
     face(hero, eyes="calm", brows="down", smile=0, look=(.2, 0)); look(9, eyes="open", mouth="a", brows="down", look=(0, 0)); trail(-xs, 90, q.n, "dust"); trail(xs, -90, q.n + 2, "dust2"); return t, xs
 
 
