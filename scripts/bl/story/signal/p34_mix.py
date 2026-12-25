@@ -110,4 +110,11 @@ def place(v):
     return o
 
 
+env = np.ones(N); tt_ = np.arange(N) / SR                                    # every blow is loud for a quarter of a second, then it leaves room for the words
+for a in LOUD:
+    w = np.clip((tt_ - a - .22) / .12, 0, 1) * np.clip((a + 2.0 - tt_) / .6, 0, 1); hit_ = np.ones(N)
+    for b in LOUD:
+        hit_ *= 1 - np.clip((tt_ - b + .03) / .03, 0, 1) * np.clip((b + .30 - tt_) / .08, 0, 1)
+    env = np.minimum(env, 1 - .68 * w * hit_)
+L *= env; R *= env; HB = [h * env for h in HB]
 exec(TAIL)
