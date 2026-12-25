@@ -120,6 +120,9 @@ def far_ring(off):
 
 def s_rush():
     s_all(); far_ring(True)
+    for o in bpy.data.objects:
+        if o.name.startswith(("ring", "wholer")):
+            o.location.z = .025                                              # clear of the sand, so that the line does not break into dashes from afar
 
 
 def s_all():
