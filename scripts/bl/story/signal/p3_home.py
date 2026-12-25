@@ -43,7 +43,7 @@ def shut_num(q):
 
 def come(q):
     """he steps in from the corridor, the room already waits"""
-    n = q.n; G_["door"].rotation_euler = (0, 0, R(78 + 2 * math.sin(q.t * 2))); walk_x = RS.XL - 1.15 + 1.44 / NP * n * .8; walk_pose(hero, n % NP / NP, "walk", (min(walk_x, RS.XL + .5), (DY0 + DY1) / 2, 0), 90, headw=1.0); face(hero, eyes="calm" if q.u < .7 else "open", brows="calm" if q.u < .7 else "up", smile=.6 if q.u < .6 else 0, look=(.2, 0)); return view(q, ((1.35 - .12 * q.d, -2.95, 1.30), (RS.XL + .2, -1.55, 1.22), 1.5, 27), shut_num(q))
+    n = q.n; G_["door"].rotation_euler = (0, 0, R(78 + 2 * math.sin(q.t * 2))); walk_x = RS.XL - 1.15 + 1.44 / NP * n * .8; walk_pose(hero, n % NP / NP, "walk", (min(walk_x, RS.XL + .5), (DY0 + DY1) / 2, 0), 90, headw=1.0); face(hero, eyes="calm" if q.u < .7 else "open", brows="calm" if q.u < .7 else "up", smile=.6 if q.u < .6 else 0, look=(.2, 0)); return view(q, ((1.35 - .12 * q.d, -2.95, 1.30), (RS.XL + .2, -1.55, 1.22), 1.5, 27), shut_num(q) if walk_x > RS.XL - .45 else [])
 
 
 from street_set import walk_pose, stand_pose, NPH as NP
@@ -51,7 +51,7 @@ from street_set import walk_pose, stand_pose, NPH as NP
 
 def door(q):
     """the door is open: his face"""
-    t = q.t; G_["door"].rotation_euler = (0, 0, R(82)); a = ss(q.u, .25, .55); stand_pose(hero, 0, (RS.XL + .35, (DY0 + DY1) / 2, 0), 72, headw=1.0, kind="wait", br=1.5 * math.sin(t * 3), hy=26 * math.sin(q.u * 3.4)); face(hero, eyes="open" if a < .5 else "wide", brows="up" if a < .5 else "sad", smile=0, look=(.6 * math.sin(q.u * 3.4), -.1)); h = P.bone_w(hero, "head")
+    t = q.t; G_["door"].rotation_euler = (0, 0, R(82)); a = ss(q.u, .25, .55); stand_pose(hero, 0, (RS.XL + .35, (DY0 + DY1) / 2, 0), 60, headw=1.0, kind="wait", br=1.5 * math.sin(t * 3), hy=26 * math.sin(q.u * 3.4)); face(hero, eyes="open" if a < .5 else "wide", brows="up" if a < .5 else "sad", smile=0, look=(.6 * math.sin(q.u * 3.4), -.1)); h = P.bone_w(hero, "head")
     if q.n == 0 or "h" not in G_:
         G_["h"] = h.copy()
     h = G_["h"]; return view(q, (h + Vector((1.62 - .15 * q.d, -.95 + .05 * q.d, .02)), h + Vector((0, .05, .10)), -1.5, 33), shut_num(q))
@@ -72,10 +72,10 @@ def fist(q):
     t = q.t; u = q.u; c = ss(t, 53.35, 53.7); hy = 14; d = {"upperleg01__L": (-88, 0, -10), "lowerleg01__L": (88, 0, 0), "upperleg01__R": (4, 0, 8), "lowerleg01__R": (92, 0, 0), "foot__R": (30, 0, 0), "spine05": (6, 0, 0), "spine03": (8 + 1.2 * math.sin(t * 3), 0, 0), "head": (20 - 24 * c, 0, 0)}; P.fist(d, "R", .55 + .45 * c); pose(hero, (.05, -.30, 0), hy, d, None, headw=1.0); S.ground(hero); bpy.context.view_layer.update(); f, s = P.fwd(hy), P.side_r(hy); sR, sL = P.bone_w(hero, "upperarm01.R"), P.bone_w(hero, "upperarm01.L"); kn = P.bone_w(hero, "lowerleg01.L"); w = sR + f * .34 - up * .20 - s * .16; arms(hero, hy, (w, sR + s * .5 - up * .7, (-s * .7 + up * .5 + f * .4), (up * .9 + f * .2)), (kn + up * .07 - f * .04, sL - s * .5 - up * .4, f * .8 - up * .5, s)); g_ = P.bone_w(hero, "finger3-1.R"); wipe("hmk"); ax = (up * .92 + s * .25 - f * .1).normalized(); q_ = ax.to_track_quat("Z", "Y").to_euler()
     for a, b, r0, r1, m in ((-.075, .045, .0125, .0125, M("#d8304e", shade="#8c2848")), (.045, .058, .0125, .006, M("#f3e8d4", shade="#a493a8")), (.058, .074, .005, .0025, K.flat("pink", "#d8304e"))):
         o = cyl("hmk", g_ - up * .02 + f * .015 + ax * (a + b) / 2, r0, b - a, m, n=18, r2=r1); o.rotation_euler = q_; o.pass_index = 5
-    [setattr(o, "hide_render", True) for o in G_["mk"]]; face(hero, eyes="closed" if 53.2 < t < 53.4 else "sad" if c < .5 else "open", brows="sad" if c < .5 else "down", smile=0, look=(0, -.5 * (1 - c))); h = P.bone_w(hero, "head")
+    [setattr(o, "hide_render", True) for o in G_["mk"]]; face(hero, eyes="closed" if 53.2 < t < 53.4 else "soft" if c < .5 else "open", brows="sad" if c < .5 else "down", smile=0, look=(0, -.5 * (1 - c))); h = P.bone_w(hero, "head")
     if q.n == 0 or "h3" not in G_:
         G_["h3"] = h.copy()
     h = G_["h3"]; return view(q, (h + Vector((-.62 + .10 * q.d, -1.75 + .35 * q.d, -.26)), h + Vector((-.03, -.05, -.05)), -2, 34), shut_num(q), shake=.004 * c)
 
 
-SHOTS = [(46.55, None, come), (48.3, lambda: show(hero), door), (49.55, None, gone), (50.95, None, marker), (52.75, lambda: show(hero), fist)]; END = 54.45
+SHOTS = [(46.55, lambda: show(hero), come), (48.3, lambda: show(hero), door), (49.55, None, gone), (50.95, None, marker), (52.75, lambda: show(hero), fist)]; END = 54.45
