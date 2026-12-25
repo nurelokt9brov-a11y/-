@@ -166,7 +166,7 @@ def lift10(q):
 
 def wind(q):
     """one step in front of the wall, one punch"""
-    t = q.t - HITQ; strike(hero, (.0, 13.75, 0), 180, t, (-.12, 14.72, 1.42)); face(hero, eyes="narrow" if t < -.25 else "open", brows="down", smile=0, look=(0, 0)); scan(False); G_["dust"].at(t, (-.1, 14.6, 1.4), 9, 5, (-90, 100), life=.7) if t > 0 else G_["dust"].off(); crackit(t); cracks(.22 * ss(t, 0, .2))
+    t = q.t - HITQ; strike(hero, (.0, 13.75, 0), 180, t, (-.12, 14.72, 1.42)); face(hero, eyes="narrow" if t < -.25 else "open", brows="down", smile=0, look=(0, 0)); scan(False); G_["dust"].off(); crackit(t); cracks(.22 * ss(t, 0, .2))
     return base(cam=((-3.75 + .35 * q.d, 13.05 + .1 * q.d, 1.02), (-.05, 14.0, 1.42), 2.5, 28), wave=[Vector((-.12, 14.7, 1.42)), t * 1.6] if t >= -.01 else None)
 
 

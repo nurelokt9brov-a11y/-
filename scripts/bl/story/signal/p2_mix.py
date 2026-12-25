@@ -57,6 +57,21 @@ d = .8; t = T(d); put(nm(F(nz(d), [90, 700], "bandpass") * (t / d) ** 2.5), 20.2
 for ch in (L, R):
     ch[i0:i1] *= np.linspace(1, 0, i1 - i0); ch[i1:int(23.4 * SR)] *= .15
 put(snap(.2), Q, .9); put(rec("fist", .72), Q, 1.3); put(rec("exp1", .8), Q, 1.6); put(rec("exp2", .65), Q + .05, 1.0, .3); put(sub(140, 28, 1.3, 2.8), Q, 1.5); put(rec("quake", .8), Q + .1, 1.0); put(rec("exp1", .6), Q + .35, .8, -.4); stones(Q + .1, 1.8, 46, .42, (.35, .8)); put(rumble(2.4, 420, 1.0, .1), Q, .6); put(rec("rock1", .9), 23.0, .16, -.5)
+# the big one has its own way to the ear, past the soft bus: it may be far louder than all the rest
+HB = [np.zeros(N), np.zeros(N)]
+
+
+def big(x, at, g, pan=0.0):
+    i = int(at * SR); n = min(len(x), N - i); HB[0][i:i + n] += x[:n] * g * np.sqrt((1 - pan) / 2) * 1.414; HB[1][i:i + n] += x[:n] * g * np.sqrt((1 + pan) / 2) * 1.414
+
+
+dr = lambda x, k=2.5: nm(np.tanh(nm(x) * k)); W2 = 22.2; hb = lambda n, sp: nm(np.interp(np.arange(0, len(sx(n)) - 1, sp), np.arange(len(sx(n))), sx(n)))
+big(dr(hb("h_boom", .75)), Q, 1.0); big(dr(rec("fist", .6), 4), Q, .9); big(dr(hb("h_beam", .7)), Q + .01, .7); big(dr(rec("exp1", .7), 3), Q + .02, .9, -.2); big(dr(sub(150, 30, 1.1, 2.6), 3), Q, .95); big(snap(.2), Q, .7)
+big(dr(rec("exp2", .55), 3), W2, 1.0, .2); big(dr(rec("exp1", .5), 3), W2 + .04, .85, -.3); big(dr(sub(110, 24, .9, 3), 3), W2, 1.0); big(dr(hb("h_trem", .8)) * np.exp(-np.arange(len(dr(hb("h_trem", .8)))) / SR * .9), W2 + .05, .75); big(dr(hb("h_boom", .55)), W2, .8)
+for j in range(26):
+    big(rec(("rock1", "rock2")[j % 2], .5 + .02 * j, hi=3600), Q + .35 + .075 * j + .03 * (j % 3), .30 - .006 * j, ((j * 7) % 13 - 6) / 8)
+e_ = np.ones(N); e_[int(Q * SR):] *= .11 + .89 * np.exp(-np.maximum(0, tt[int(Q * SR):] - Q - .12) * 7); e_[int((W2 - .12) * SR):] = 1; e_[int(W2 * SR):] *= np.exp(-np.maximum(0, tt[int(W2 * SR):] - 23.0) * 5.5) * (.13 + .87 * np.exp(-np.maximum(0, tt[int(W2 * SR):] - W2 - .16) * 6)); HB = [h * e_ for h in HB]
+d = .75; t = T(d); put(nm(F(nz(d), [200, 2600], "bandpass") * (t / d) ** 4), Q - .80, .55)
 for k in range(9):
     put(nm(np.sin(2 * np.pi * (760 + 45 * (k % 5)) * T(.03)) * np.minimum(1, T(.03) / .004)), 23.96 + k * .105, .09, .15 * (-1) ** k)
 number(24.94, zero=True, g=1.0)
@@ -97,4 +112,5 @@ pad((53, 60, 65, 69), 26.0, 28.7, .013, 1400); pad((50, 57, 60, 65), 28.6, 30.1,
 v = load(VO); v = np.pad(v[:N], (0, max(0, N - len(v)))); f_ = v[np.abs(v) > .02]; v *= .16 / np.sqrt((f_ ** 2).mean()); en_ = np.convolve(np.abs(v), np.ones(5760) / 5760, "same"); dk = np.clip(en_ / .06, 0, 1); ir = nz(.9) * np.exp(-T(.9) * 7); ir = F(ir, [150, 3500], "bandpass"); ir /= np.sqrt((ir ** 2).sum()); loud = sum(np.exp(-np.maximum(0, tt - a) * 1.4) * (tt >= a - .02) for a in (H_, Q, 38.75)); out = []
 for a, b, sd in ((FXL, L, 0), (FXR, R, 1)):
     wet = fftconvolve(F(a, 120, "highpass"), np.roll(ir, sd * 311))[:N]; x = a + .16 * wet; x = x - .62 * F(x, 95, "lowpass") + 1.1 * F(x, [260, 3200], "bandpass"); x = np.tanh(x * .55) * .30; out.append(v + x * (1 - (.55 - .30 * np.clip(loud, 0, 1)) * dk) + b * .50 * (1 - .50 * dk))
-st = np.stack(out, 1); be = st - v[:, None]; print("PEAK %.2f" % np.abs(st).max(), " ".join("%d:%+.0f" % (s, 10 * np.log10((v[s * SR:(s + 1) * SR] ** 2).mean() + 1e-9) - 10 * np.log10((be[s * SR:(s + 1) * SR] ** 2).mean() + 1e-9)) for s in range(47))); st *= min(1, .97 / np.abs(st).max()); W.write(OUT_, SR, (np.clip(st, -1, 1) * 32767).astype(np.int16))
+st = np.stack([o + h * .95 for o, h in zip(out, HB)], 1); be = st - v[:, None]; print("PEAK %.2f" % np.abs(st).max(), " ".join("%d:%+.0f" % (s, 10 * np.log10((v[s * SR:(s + 1) * SR] ** 2).mean() + 1e-9) - 10 * np.log10((be[s * SR:(s + 1) * SR] ** 2).mean() + 1e-9)) for s in range(47))); from scipy.ndimage import maximum_filter1d, uniform_filter1d
+pk = maximum_filter1d(np.abs(st).max(1), 480); gr_ = uniform_filter1d(np.minimum(1, .89 / np.maximum(pk, 1e-6)), 480); st *= gr_[:, None]; W.write(OUT_, SR, (np.clip(st, -1, 1) * 32767).astype(np.int16))

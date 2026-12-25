@@ -1,5 +1,6 @@
 """python3 join_part.py <2|3|4> <scratch> <sound.wav> <out.mp4> : all drawings of a part in their order (15 a second, shown twice), with sound; stops if one is missing or broken"""
-import sys, os, glob, subprocess
+import sys, os, glob, subprocess, shutil, hits
+from multiprocessing import Pool
 from PIL import Image
 P, SP, WAV, OUT = sys.argv[1:5]; F = {}
 for p in glob.glob("%s/fr_p%s_*/[0-9]*.png" % (SP, P)):
@@ -11,5 +12,23 @@ if miss or twice:
     sys.exit("MISSING %d: %s  TWICE %s" % (len(miss), miss[:40], twice[:20]))
 for i in range(n):
     Image.open(F[i][0]).verify()
-L = SP + "/film%s.txt" % P; open(L, "w").write("".join("file '%s'\nduration 0.0666666667\n" % F[i][0] for i in range(n)) + "file '%s'\n" % F[n - 1][0])
+D = SP + "/hits%s" % P; shutil.rmtree(D, ignore_errors=True); os.makedirs(D)
+
+
+def one(i):
+    p = F[i // 2][0]
+    if hits.state(P, i / 30)[0] <= 0:
+        return p
+    h = hits.state(P, i / 30)[1]
+    if h and h[2] and h[0] < .06:                                            # the impact pictures are drawn from the last moment before it
+        p = F[i // 2 - 1][0]
+    o = "%s/%05d.jpg" % (D, i); hits.shot(Image.open(p).convert("RGB"), P, i / 30).save(o, quality=96, subsampling=0); return o
+
+
+with Pool(3) as pool:
+    G = pool.map(one, range(n * 2), chunksize=8)
+L = SP + "/film%s" % P; shutil.rmtree(L, ignore_errors=True); os.makedirs(L)
+for i, p in enumerate(G):                                                    # one kind of picture for ffmpeg: jpg copies would lose colour, so links with one name each
+    os.symlink(p, "%s/%05d%s" % (L, i, os.path.splitext(p)[1]))
+open(L + ".txt", "w").write("".join("file '%s/%05d%s'\nduration 0.0333333333\n" % (L, i, os.path.splitext(p)[1]) for i, p in enumerate(G))); L += ".txt"
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", L, "-i", WAV, "-map", "0:v", "-map", "1:a", "-vf", "fps=30,scale=1920:1080:flags=lanczos,format=yuv420p", "-frames:v", str(n * 2), "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-threads", "2", "-af", "apad", "-t", "%.4f" % (n / 15), "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-movflags", "+faststart", OUT], check=True); print("FILM", OUT, n)
