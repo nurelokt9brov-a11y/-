@@ -50,6 +50,9 @@ def zap(d, up=False, seed=3):
 
 def might(at, g=1.0, k=0):
     """a mighty blow: the air is sucked in and crackles, a hard crack on the white picture, then the whole weight at once"""
+    # the deep air of a big film blow, made here: a low growl swells, a blink of silence, and after the blow the ground goes on rolling
+    d = .85; t = np.arange(int(d * SR)) / SR; sw = 2 * np.pi * np.cumsum(34 + 44 * (t / d) ** 2) / SR; r_ = np.random.default_rng(21 + k); gr = np.tanh(2.6 * np.sin(sw) + 1.1 * np.sin(2.01 * sw)) + .55 * nm(F(r_.standard_normal(len(t)), [60, 420], "bandpass")); big(nm(gr) * (t / d) ** 2.2 * np.clip((d - t) / .012, 0, 1), at - .06 - d, .55 * g)
+    d = 2.4; t = np.arange(int(d * SR)) / SR; sw = 2 * np.pi * np.cumsum(30 + 62 * np.exp(-t * 2.2)) / SR; gr = np.tanh(2.2 * np.sin(sw)) * (.8 + .2 * np.sin(2 * np.pi * 7.3 * t)) + .7 * nm(F(r_.standard_normal(len(t)), [45, 260], "bandpass")); big(nm(gr) * np.clip(t / .03, 0, 1) * np.exp(-t * 1.5) * np.clip((d - t) / .4, 0, 1), at + .05, .50 * g)
     put(zap(.32, True, 5 + k), at - .32, .34 * g); d = .32; t = np.arange(int(d * SR)) / SR; put(nm(F(np.random.default_rng(8 + k).standard_normal(len(t)), [160, 3200], "bandpass") * (t / d) ** 3), at - d, .42 * g); big(snap(.2), at, .75 * g)
     for x, dt, a, p in ((dr(rec("fist", .6), 4), 0, .85, 0), (dr(hb("h_boom", .75)), .05, 1.0, 0), (dr(hb("h_beam", .7)), .06, .65, 0), (dr(rec("exp1", .62), 3), .07, .95, -.2), (dr(sub(150, 26, 1.0, 2.6), 3), .05, 1.0, 0), (dr(hb("h_trem", .8)), .10, .5, .2)):
         t = np.arange(len(x)) / SR; big(x * (.10 + .90 * np.exp(-np.maximum(0, t - .20) * 5)), at + dt, a * g, p)

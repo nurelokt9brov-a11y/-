@@ -24,7 +24,7 @@ def state(part, t):
 
 
 # ---- a mighty blow: the light gathers, one white ink picture, torn fire in flat colours, rings and lightning in the dark, then the world again
-PRE = .30; INK = .067; FIRE = .233; DARK = .367; TAIL = 1.15
+PRE = .50; INK = .067; FIRE = .233; DARK = .367; TAIL = 1.15
 PAL = {"gold": ((255, 214, 40), (226, 44, 10), (70, 190, 255)), "violet": ((214, 120, 255), (120, 16, 190), (255, 90, 160))}
 _C = {}
 
@@ -72,6 +72,24 @@ def light(im, core, col, rad):
     c = np.asarray(core).astype(np.float32)[..., None] / 255; im = im + np.minimum(g, 1.1)[..., None] * np.array(col, np.float32); return im * (1 - c) + 255 * c
 
 
+def flare(a, X, Y, k, col, sc):
+    """a long thin bar of light through the point, over the whole width, with a hot core"""
+    H, W = a.shape[:2]; dy = np.abs(np.arange(H) - Y)[:, None] / sc; dx = np.abs(np.arange(W) - X)[None] / sc; b = np.exp(-dy / (5 + 9 * k)) * np.exp(-dx / (820 * k + 60)) + .40 * np.exp(-dy / (34 * k + 4)) * np.exp(-dx / (380 * k + 40)); w = np.exp(-dy / 3.2) * np.exp(-dx / (460 * k + 30))
+    return a + (np.clip(b, 0, 1.3) * k)[..., None] * np.array(col, np.float32) + (w * k * 255)[..., None]
+
+
+def swirl(a, X, Y, e, seed, u, c1, c2, sc):
+    """sparks that run round and into the fist: a turning ring with a dark heart"""
+    import random
+    H, W = a.shape[:2]; r = random.Random(seed); L = [Image.new("L", (W, H), 0) for _ in range(2)]; D = [ImageDraw.Draw(m) for m in L]
+    for n in range(int(90 + 240 * e)):
+        z, r0, a0, w = r.uniform(.3, 1), r.uniform(.4, 1) ** 1.5, r.uniform(0, 6.283), r.uniform(6, 11); p = (r.random() - u * r.uniform(1.4, 2.6)) % 1; P_ = []
+        for j in range(5):
+            q = min(1, p + j * .05); R_ = sc * (80 + 300 * r0 * q ** 1.5) * (.45 + .55 * e); t = a0 + u * w + 2.6 * (1 - q); P_.append((X + R_ * math.cos(t), Y + R_ * .92 * math.sin(t)))
+        D[n % 3 == 0].line(P_, fill=int(255 * min(1, e * 1.5) * z * (1 - p * .6)), width=max(1, int(sc * 6.5 * z * (1 - .5 * p))))
+    dy, dx = np.ogrid[:H, :W]; d = np.hypot(dx - X, dy - Y) / sc; a = a * (1 - .85 * e * np.exp(-(d / 74) ** 4))[..., None]; a = light(a, L[0], c2, 20 * sc); return light(a, L[1], c1, 30 * sc)
+
+
 def mighty(im, u, f, x, y, pal, seed, figures=None):
     """im = the drawing of this moment, u = seconds from the blow"""
     import random
@@ -82,7 +100,7 @@ def mighty(im, u, f, x, y, pal, seed, figures=None):
             r = ((1 - (u / PRE + 1 + n / 3) % 1) * .34 + .015) * W; b = rnd.uniform(0, 360); [d.arc([X - r, Y - r, X + r, Y + r], b + j * 120, b + j * 120 + 78 * e, fill=int(255 * e), width=max(1, int(7 * sc * e))) for j in range(3)]
         for n in range(int(2 + 5 * e)):
             an = rnd.uniform(0, 6.28); r = W * rnd.uniform(.05, .10 + .16 * e); bolt(d, rnd, (X, Y), (X + r * math.cos(an), Y + r * math.sin(an)), 7 * sc, 255, 1)
-        r = 34 * sc * e * f; d.ellipse([X - r, Y - r, X + r, Y + r], fill=255); return Image.fromarray(np.clip(light(a, core, c1, 46 * sc), 0, 255).astype(np.uint8))
+        g_ = a.mean(-1, keepdims=True); a = a + (g_ * np.array(c2, np.float32) / 150 - a) * (.55 * e * np.clip(D * 3, 0, 1))[..., None]; a = swirl(a, X, Y, e * f, seed, u, c1, c2, sc); return Image.fromarray(np.clip(flare(light(a, core, c1, 46 * sc), X, Y, .75 * e * f, c3, sc), 0, 255).astype(np.uint8))
     tear = smp(field(seed + 3), A, np.clip(np.log(D * 9 + .12) * .20 + .45 - u * .9, 0, 1)); fine = smp(field(seed + 5, 512, 256, (16, 32, 64)), A, np.clip(D * .9, 0, 1) ** .5 * .99)
     if u < INK - .001:                                                       # white paper: only the ink of the last drawing, a broken ring, drops
         g = np.asarray(im.convert("L").filter(ImageFilter.GaussianBlur(1.2 * sc))).astype(np.float32); gx = np.abs(np.roll(g, 2, 1) - np.roll(g, -2, 1)) + np.abs(np.roll(g, 2, 0) - np.roll(g, -2, 0)); ink = np.clip((gx - 44) / 30, 0, 1) * (D < .34 + .2 * tear) + (g < 38) * (D < .36 + .16 * fine) * 1.0; R0 = .20 + .5 * u / INK * .3
@@ -111,7 +129,7 @@ def mighty(im, u, f, x, y, pal, seed, figures=None):
             b = (seed * 40 + n * 77) % 360; [d.arc([X - r, Y - r, X + r, Y + r], b + j * 90 + 9 * j, b + j * 90 + 88 - 16 * n + 6 * j, fill=int(255 * min(1, s * 1.3)), width=max(1, int(wd * (.35 + .65 * ((j + n) % 2))))) for j in range(4)]
     for n in range(int(9 * s)):
         an = rnd.uniform(0, 6.28); r0 = W * .03; r = W * rnd.uniform(.18, .55) * (.5 + s * .6); bolt(d, rnd, (X + r0 * math.cos(an), Y + r0 * math.sin(an)), (X + r * math.cos(an), Y + r * math.sin(an)), 11 * sc * (.4 + s), 255)
-    a = light(a, core, np.array(c3) * min(1, .3 + s), 40 * sc); sp = Image.new("L", (W, H), 0); d = ImageDraw.Draw(sp); r2 = random.Random(seed)
+    a = flare(light(a, core, np.array(c3) * min(1, .3 + s), 40 * sc), X, Y, min(1, 1.25 * s), c3, sc); sp = Image.new("L", (W, H), 0); d = ImageDraw.Draw(sp); r2 = random.Random(seed)
     for n in range(int(150 * f)):                                            # splinters fly straight out and fall
         an, v0, z = r2.uniform(0, 6.28), r2.uniform(.12, 1.25), r2.uniform(.4, 1.0); e = (1 - math.exp(-(u) * 3.2)) / 3.2; e2 = (1 - math.exp(-(u - .035) * 3.2)) / 3.2; w = (1 - u / TAIL) * z
         if w > .05:

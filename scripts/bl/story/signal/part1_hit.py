@@ -3,7 +3,7 @@ import sys, os, subprocess, shutil
 import numpy as np
 from PIL import Image, ImageFilter
 import hits
-SRC, SFX, WD, OUT = sys.argv[1:5]; HIT, FPS = 46, 30; D = WD + "/p1hit"; os.makedirs(D, exist_ok=True); A_, B_ = HIT - 10, HIT + 60
+SRC, SFX, WD, OUT = sys.argv[1:5]; HIT, FPS = 46, 30; D = WD + "/p1hit"; os.makedirs(D, exist_ok=True); A_, B_ = HIT - 16, HIT + 60
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", SRC, "-vf", "select='between(n,%d,%d)'" % (A_, B_), "-vsync", "0", "-start_number", str(A_), D + "/s%05d.png"], check=True)
 ink = Image.open(D + "/s%05d.png" % HIT).convert("RGB"); a = np.asarray(ink.filter(ImageFilter.GaussianBlur(1))).astype(int); from scipy import ndimage as nd
 white = (a.min(-1) > 232); dark = a.max(-1) < 92; W, H = ink.size; X, Y = np.meshgrid(np.arange(W) / W, np.arange(H) / H)
