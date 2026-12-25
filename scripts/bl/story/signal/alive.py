@@ -39,7 +39,7 @@ def _locks():
 LK = _locks()
 
 
-def warm(k=(1.0, .84, .72)):
+def warm(k=(1.0, .75, .50)):
     """living skin instead of white"""
     for n in ("he_skin", "he_face"):
         t = bpy.data.materials[n].node_tree

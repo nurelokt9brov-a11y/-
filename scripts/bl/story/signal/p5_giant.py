@@ -75,6 +75,8 @@ def leap(t, pos, yaw, cock=1.0, blend=None):
     """a recorded jump: t seconds into it (deepest crouch .93, off the ground 1.25, highest 1.6); pos = under his feet while he stands"""
     hbase(yaw + 180, cock); u = min(max(0, t * 60), len(JUMP) - 1.01); i = int(u); f = u - i; A, B = JUMP[i], JUMP[i + 1]
     for n, v in A["q"].items():
+        if n.startswith("finger"):                                            # the fists stay fists
+            continue
         b = hero.pose.bones[n]; b.matrix_basis = Matrix.Translation(b.location) @ Quaternion(v).slerp(Quaternion(B["q"][n]), f).to_matrix().to_4x4() @ Matrix.Diagonal(b.scale).to_4x4()
     z = A["off"][2] * (1 - f) + B["off"][2] * f; hero.location = Vector(pos) + up * ((z + .10) if t < 1.2 else .10 + .04); bpy.context.view_layer.update()
     if t < 1.2:                                                              # feet stay on the rock while he bends
