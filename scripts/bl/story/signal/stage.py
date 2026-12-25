@@ -92,17 +92,38 @@ def arms(rig, yaw, R_=None, L_=None):
     bpy.context.view_layer.update()
 
 
+def puff(name, seed, mat, n=22):
+    """a curly ball of dust: every point lies on the outermost of n little spheres"""
+    r = random.Random(seed); L = [(Vector((0, 0, 0)), .62)]
+    for i in range(n):
+        z = 1 - 2 * (i + .5) / n; a = i * 2.39996 + r.uniform(-.3, .3); d = Vector((math.sqrt(1 - z * z) * math.cos(a), math.sqrt(1 - z * z) * math.sin(a), z)); L.append((d * r.uniform(.50, .66), r.uniform(.30, .44)))
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=5, radius=1)
+    for v in bm.verts:
+        d = v.co.normalized(); b = .3
+        for c, q in L:
+            k = c.dot(d); w = k * k - c.length_squared + q * q
+            if w > 0:
+                b = max(b, k + math.sqrt(w))
+        v.co = d * b
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mat); [setattr(p, "use_smooth", True) for p in me.polygons]; return me
+
+
 class Rubble:
     """stones or dust balls thrown from a point; the same every time"""
     def __init__(s, n, mat, size, name="rub", seed=1, flat=False):
         r = random.Random(seed); s.o = []; s.r = r; s.flat = flat
+        PF = [puff(name, seed * 10 + j, mat) for j in range(4)] if flat else []
         for i in range(n):
-            bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1 if not flat else 3, radius=1)
-            for v in bm.verts:
-                v.co *= 1 + (r.uniform(-.28, .22) if not flat else .10 * math.sin(3 * v.co.x + i) * math.cos(3 * v.co.z + 2 * v.co.y))
-            me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mat); o = bpy.data.objects.new(name, me); COL.objects.link(o); o.hide_render = True
             if flat:
-                o.visible_shadow = False; [setattr(p, "use_smooth", True) for p in me.polygons]
+                me = PF[i % 4]
+            else:
+                bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1)
+                for v in bm.verts:
+                    v.co *= 1 + r.uniform(-.28, .22)
+                me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mat)
+            o = bpy.data.objects.new(name, me); COL.objects.link(o); o.hide_render = True
+            if flat:
+                o.visible_shadow = False
             a = r.uniform(0, 2 * math.pi); s.o.append((o, a, r.uniform(.25, 1), r.uniform(.4, 1), size * r.uniform(.4, 1) ** 1.6, r.uniform(-9, 9)))
 
     def at(s, t, p, speed=5, lift=5, arc=None, floor=0.0, life=1.6):

@@ -37,15 +37,16 @@ def build(need):
     for sg in (-1, 1):
         o = bpy.data.objects.new("s", ST.grab(lambda: side(sg), "side%d" % sg)); COL.objects.link(o)
     def cliff():                                                             # the wall that will be gone
-        z = 0; k = 0
+        z = 0; below = [(-99, 99)]
         while z < 15:
-            h = r.uniform(1.5, 2.3); x = -13.5 + r.uniform(-1, 0)
+            h = r.uniform(1.5, 2.3); x = -13.5 + r.uniform(-1, 0); row = []
             while x < 13.5:
                 w = r.uniform(1.3, 4.0)
-                if z > 9 and r.random() < (z - 8) * .11:
+                if r.random() < (z - 8) * .11 * (z > 9) or sum(max(0, min(x + w, b) - max(x, a)) for a, b in below) < .93 * w:      # nothing may hang in the air
                     x += w; continue
+                row.append((x, x + w))
                 o = box("cliff", (x + w / 2, 17.2 + .28 * z + r.uniform(-.55, .55) * (z > 3), z + h / 2), (w - .05, 4.4, h - .05), r.choice(st_), (R(r.uniform(-1.5, 1.5)), 0, R(r.uniform(-2, 2))), bev=.09); BL.append((o, o.location.copy(), o.rotation_euler.copy(), Vector((r.uniform(-1, 1), r.uniform(.1, 1), r.uniform(.1, 1))), r.uniform(-4, 4))); x += w
-            z += h
+            z += h; below = row
     cliff(); hill = M("#6d6486", shade="#433c62", blotch=.4, bscale=.1)
     for i, (x, y, w, h) in enumerate(((-52, 95, 40, 17), (46, 100, 46, 21), (0, 120, 60, 10), (-20, 112, 30, 13), (22, 116, 34, 12))):                       # far hills and the lights of the city behind the cliff
         o = S.cloud("hill%d" % i, (x, y, -6), w * .42, 9, hill, random.Random(i), .5, (1.2, .3, .15)); noshadow(o)
@@ -63,7 +64,7 @@ def build(need):
         x, y = r.uniform(-9, 9), r.uniform(-12, 14)
         if abs(x) > 3.4:
             rock("peb%d" % i, (x, y, .1), r.uniform(.12, .42), r.choice(st_), i, 2)
-    G_["r1"] = rock("rock1", (0, 0, 0), .56, st_[2], 11); G_["r5"] = rock("rock5", (0, 0, 0), 1.0, st_[0], 21); G_["r10"] = rock("rock10", (0, 0, 0), 1.30, st_[1], 31); G_["dust"] = Rubble(34, M("#d6ccd6", shade="#9a8fb2"), .20, "dust", 3, True); G_["big"] = Rubble(90, M("#d0c4cc", shade="#8f84aa"), 1.15, "dustb", 8, True); G_["rub"] = Rubble(70, st_[0], .42, "rub", 4); G_["scan"] = Scanner(hero, "L", 1.0)
+    G_["r1"] = rock("rock1", (0, 0, 0), .56, st_[2], 11); G_["r5"] = rock("rock5", (0, 0, 0), 1.0, st_[0], 21); G_["r10"] = rock("rock10", (0, 0, 0), 1.30, st_[1], 31); G_["dust"] = Rubble(34, M("#d6ccd6", shade="#9a8fb2"), .20, "dust", 3, True); G_["big"] = Rubble(60, M("#d0c4cc", shade="#8f84aa"), 1.15, "dustb", 8, True); G_["rub"] = Rubble(70, st_[0], .42, "rub", 4); G_["scan"] = Scanner(hero, "L", 1.0)
 
 
 def tube_(a, b, m):
@@ -94,7 +95,7 @@ def scan(show_, txt="0", out=None, col="#ff5a4a"):
 
 def enter(q):
     """alone between the cut walls"""
-    n = q.n; walk_pose(hero, n % NPH / NPH, "walk", (.4, -7.4 + 1.44 / NPH * n, 0), 180, headw=1.0); face(hero, eyes="calm", brows="calm", smile=0, look=(0, 0)); scan(False)
+    n = q.n; walk_pose(hero, n % NPH / NPH, "walk", (.4, -5.2 + 1.44 / NPH * n, 0), 180, headw=1.0); face(hero, eyes="calm", brows="calm", smile=0, look=(0, 0)); scan(False)
     return base(cam=((-3.6 + .5 * q.d, -15.4 + 1.2 * q.d, 4.6 - .5 * q.d), (.6, 8, 4.3 - .4 * q.d), -1.5, 23), nums=[(top(hero), "0", 3)], ink=.55)
 
 
