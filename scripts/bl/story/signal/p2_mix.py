@@ -27,6 +27,16 @@ def number(at, hi=1.0, g=1.0, zero=False):
         n = int(len(dg) / hi); put(np.interp(np.linspace(0, len(dg) - 1, n), np.arange(len(dg)), dg), at + .03, .22 * g)
 
 
+# the big one has its own way to the ear, past the soft bus: it may be far louder than all the rest
+HB = [np.zeros(N), np.zeros(N)]
+
+
+def big(x, at, g, pan=0.0):
+    i = int(at * SR); n = min(len(x), N - i); HB[0][i:i + n] += x[:n] * g * np.sqrt((1 - pan) / 2) * 1.414; HB[1][i:i + n] += x[:n] * g * np.sqrt((1 + pan) / 2) * 1.414
+
+
+
+
 # street, boxes, Rex
 for n, g, p in (("st_city", .030, -.2), ("st_murmur", .026, .2), ("st_feet", .026, 0)):
     bed(n, 0, 11.95, g, p)
@@ -57,14 +67,6 @@ d = .8; t = T(d); put(nm(F(nz(d), [90, 700], "bandpass") * (t / d) ** 2.5), 20.2
 for ch in (L, R):
     ch[i0:i1] *= np.linspace(1, 0, i1 - i0); ch[i1:int(23.4 * SR)] *= .15
 put(snap(.2), Q, .9); put(rec("fist", .72), Q, 1.3); put(rec("exp1", .8), Q, 1.6); put(rec("exp2", .65), Q + .05, 1.0, .3); put(sub(140, 28, 1.3, 2.8), Q, 1.5); put(rec("quake", .8), Q + .1, 1.0); put(rec("exp1", .6), Q + .35, .8, -.4); stones(Q + .1, 1.8, 46, .42, (.35, .8)); put(rumble(2.4, 420, 1.0, .1), Q, .6); put(rec("rock1", .9), 23.0, .16, -.5)
-# the big one has its own way to the ear, past the soft bus: it may be far louder than all the rest
-HB = [np.zeros(N), np.zeros(N)]
-
-
-def big(x, at, g, pan=0.0):
-    i = int(at * SR); n = min(len(x), N - i); HB[0][i:i + n] += x[:n] * g * np.sqrt((1 - pan) / 2) * 1.414; HB[1][i:i + n] += x[:n] * g * np.sqrt((1 + pan) / 2) * 1.414
-
-
 dr = lambda x, k=2.5: nm(np.tanh(nm(x) * k)); W2 = 22.2; hb = lambda n, sp: nm(np.interp(np.arange(0, len(sx(n)) - 1, sp), np.arange(len(sx(n))), sx(n)))
 big(dr(hb("h_boom", .75)), Q, 1.0); big(dr(rec("fist", .6), 4), Q, .9); big(dr(hb("h_beam", .7)), Q + .01, .7); big(dr(rec("exp1", .7), 3), Q + .02, .9, -.2); big(dr(sub(150, 30, 1.1, 2.6), 3), Q, .95); big(snap(.2), Q, .7)
 big(dr(rec("exp2", .55), 3), W2, 1.0, .2); big(dr(rec("exp1", .5), 3), W2 + .04, .85, -.3); big(dr(sub(110, 24, .9, 3), 3), W2, 1.0); big(dr(hb("h_trem", .8)) * np.exp(-np.arange(len(dr(hb("h_trem", .8)))) / SR * .9), W2 + .05, .75); big(dr(hb("h_boom", .55)), W2, .8)
