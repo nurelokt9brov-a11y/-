@@ -82,7 +82,7 @@ def broken(k):
 
 def guard(rig, pos, yaw, t, headw=1.0, big=1.0, low=0.0, turn=0):
     """a fighter bouncing on his toes, fists up"""
-    b = .5 + .5 * math.sin(t * 9); d = {}; [P.fist(d, q) for q in "LR"]; d.update({"upperleg01__L": (-30 - 7 * b - low, 0, -8), "lowerleg01__L": (38 + 12 * b + low, 0, 0), "upperleg01__R": (8 - 5 * b - low * .3, 0, 10), "lowerleg01__R": (28 + 12 * b + low, 0, 0), "foot__R": (-10, 0, 0), "foot__L": (-6, 0, 0), "spine05": (9 + low * .3, 0, 0), "spine03": (7, 0, -10), "head": (-8, 0, 8)}); pose(rig, pos, yaw, d, None, headw=headw, floor=pos[2]); f, s = P.fwd(yaw), P.side_r(yaw); F.hand_ik(rig, {sd: (P.bone_w(rig, "upperarm01." + sd) + (f * (.27 if sd == "R" else .38) + up * (.02 + .03 * b) - s * g * .055) * big, P.bone_w(rig, "upperarm01." + sd) + (s * g * .12 - up * 1.0 + f * .1) * big) for sd, g in (("R", 1), ("L", -1))}); 
+    b = .5 + .5 * math.sin(t * 9); d = {}; [P.fist(d, q) for q in "LR"]; d.update({"upperleg01__L": (-30 - 7 * b - low, 0, -8), "lowerleg01__L": (38 + 12 * b + low, 0, 0), "upperleg01__R": (8 - 5 * b - low * .3, 0, 10), "lowerleg01__R": (28 + 12 * b + low, 0, 0), "foot__R": (-10, 0, 0), "foot__L": (-6, 0, 0), "spine05": (9 + low * .3, 0, 0), "spine03": (7, 0, -10), "head": (-8, 0, 8)}); pose(rig, pos, yaw, d, None, headw=headw, floor=pos[2]); f, s = P.fwd(yaw), P.side_r(yaw); F.hand_ik(rig, {sd: (P.bone_w(rig, "upperarm01." + sd) + (f * (.27 if sd == "R" else .38) + up * (-.045 + .03 * b) - s * g * .055) * big, P.bone_w(rig, "upperarm01." + sd) + (s * g * .12 - up * 1.0 + f * .1) * big) for sd, g in (("R", 1), ("L", -1))}); 
     if turn:
         S.turn(rig, "head", Matrix.Rotation(R(turn), 3, "Z"))
     bpy.context.view_layer.update(); return f, s

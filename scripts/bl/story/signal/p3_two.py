@@ -4,6 +4,10 @@ V9 = CT[10]; HIT_ = 18.42; G = {}
 
 
 def build(need):
+    sk = next(o for o in V9.children_recursive if o.name.startswith("ct10_skin") and "suit" not in o.name); sk.data.materials.append(M("#3a3448", shade="#241e38")); n = len(sk.data.materials) - 1        # a dark sports shirt under the jersey, down to the waist
+    for p in sk.data.polygons:
+        if .78 < p.center.z < 1.13 and abs(p.center.x) < .165:
+            p.material_index = n
     people(("flat", "gasp")); build_arena(("flat", "gasp")); G["st"] = []
     for i in range(16):                                                      # streaks of her path round him
         o = mesh("streak", [(0, 0, 0)] * 40, [(2 * j, 2 * j + 1, 2 * j + 3, 2 * j + 2) for j in range(19)], (K.flat("stk1", "#f4ecff"), K.flat("stk2", "#8f7ae0"), K.flat("stk3", "#5a8ae8"))[i % 3]); o.visible_shadow = False; G["st"].append(o)
