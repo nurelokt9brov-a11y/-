@@ -34,6 +34,14 @@ def make(sfx):
     return low, top
 
 
+def push(m, blows, top=.86, sr=SR):
+    """the first third of a second of every blow is pressed dense and loud, as in the cinema; the rest keeps its shape. blows: (time, force)"""
+    t = np.arange(len(m)) / sr
+    for at, g in blows:
+        w = np.clip((t - at + .004) / .004, 0, 1) * np.clip((at + .85 - t) / .55, 0, 1); i = w > 0; k = 1 + 2.4 * g * w[i][:, None]; m[i] = (1 - w[i][:, None]) * m[i] + w[i][:, None] * top * np.tanh(m[i] * k / top)
+    return m
+
+
 if __name__ == "__main__":
     low, top = make(sys.argv[1]); np.savez(sys.argv[2], low=low, l=top[0], r=top[1], hit=HIT)
     if len(sys.argv) > 3:
