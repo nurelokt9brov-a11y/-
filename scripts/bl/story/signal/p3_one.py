@@ -45,22 +45,22 @@ def sprint(rig, x, yaw, ph, run="09_01", cock=0.0, lean=0.0, y=0.0):
 
 def trail(x, yaw, n, key):
     """dust kicked up behind a runner, a fresh cloud with every step"""
-    f = P.fwd(yaw); b = (n % 4) / 15 + .14; AR[key].at(b, tuple(Vector((x, 0, .05)) - f * (.10 + 5.5 * b)), 8.5, 3.0, (math.degrees(math.atan2(-f.y, -f.x)), 50), life=.45)
+    f = P.fwd(yaw); b = (n % 4) / 15 + .14; AR[key].at(b, tuple(Vector((x, 0, .05)) - f * (.10 + 10.0 * b)), 10, 3.4, (math.degrees(math.atan2(-f.y, -f.x)), 50), life=.45)
 
 
 def charge(q, X0, X1, zoom):
     """both of them run at each other, one from each side of the picture"""
-    t = q.t; crowd_act(t, "laugh", 1.2); k = q.u / q.len; k = k * (.80 + .20 * k); D_ = (X0 - X1) * k; xs = X0 - D_; ck = ss(q.d, .35, .95) * zoom          # the stride follows the way run, so no foot slides
-    sprint(hero, -xs, 90, .10 + .35 * zoom + D_ / runner.stride(hero, "09_01"), "09_01", cock=.55 * ck, lean=15); sprint(B9, xs, -90, .62 + D_ / runner.stride(B9, "16_45"), "16_45", cock=ck, lean=17)
+    t = q.t; crowd_act(t, "laugh", 1.2); k = q.u / q.len; k = k * (.80 + .20 * k); D_ = (X0 - X1) * k; xs = X0 - D_; ck = ss(q.d, .35, .95) * zoom          # sprinters: 10 metres a second, long leaps between the steps
+    sprint(hero, -xs, 90, .10 + .35 * zoom + D_ / 1.25 / runner.stride(hero, "09_01"), "09_01", cock=.55 * ck, lean=15); sprint(B9, xs, -90, .62 + D_ / 1.25 / runner.stride(B9, "16_45"), "16_45", cock=ck, lean=17)
     face(hero, eyes="calm", brows="down", smile=0, look=(.2, 0)); look(9, eyes="open", mouth="a", brows="down", look=(0, 0)); trail(-xs, 90, q.n, "dust"); trail(xs, -90, q.n + 2, "dust2"); return t, xs
 
 
 def rush1(q):
-    t, xs = charge(q, 3.75, 1.0, 0); return base(cam=((.8 - .7 * q.d, -6.7 + 1.9 * q.d, .80), (.0, 0, 1.40), 3 - 4 * q.d, 27), nums=[(top(hero), "0", 3), (top(B9), "500", 4)], shake=.035, ink=.75)
+    t, xs = charge(q, 8.4, 1.15, 0); return base(cam=((.8 - .7 * q.d, -11.0 + 6.2 * ss(q.d, -.1, 1), 1.0 - .25 * q.d), (.0, 0, 1.40), 3 - 4 * q.d, 27), nums=[(top(hero), "0", 3), (top(B9), "500", 4)], shake=.035, ink=.75)
 
 
 def rush2(q):
-    t, xs = charge(q, 2.5, .92, 1); return base(cam=((-.15, -4.5 + 1.1 * q.d, .80), (-.05, 0, 1.28), -3 + 2 * q.d, 27), shake=.045, ink=.8)
+    t, xs = charge(q, 5.2, .92, 1); return base(cam=((-.15, -7.2 + 3.7 * ss(q.d, -.1, 1), .80), (-.05, 0, 1.28), -3 + 2 * q.d, 27), shake=.045, ink=.8)
 
 
 def tap(q):

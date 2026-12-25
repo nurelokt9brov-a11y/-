@@ -165,9 +165,9 @@ def rush(im, t, r):
     """air torn on both sides: long thin wedges that shoot from the edges towards the middle, thicker the nearer the meeting"""
     import random
     W, H = im.size; k = (t - r[0]) / (r[1] - r[0]); sc = W / 1920; rn = random.Random(int(round(t * 30))); L = Image.new("L", (W, H), 0); D = Image.new("L", (W, H), 0); dl, dd = ImageDraw.Draw(L), ImageDraw.Draw(D)
-    for n in range(int(46 + 50 * k * r[2])):
+    for n in range(int(70 + 90 * k * r[2])):
         y = rn.random() ** .8 * H if n % 2 else H - rn.random() ** .8 * H; e = abs(y / H - .5) * 2; l = W * rn.uniform(.06, .16 + .17 * e) * (.6 + .6 * k); h = sc * rn.uniform(1.5, 7 + 7 * k); s = rn.random() < .5; x0, x1 = (-5, l) if s else (W + 5, W - l); (dl if n % 4 else dd).polygon([(x0, y - h), (x0, y + h), (x1, y)], fill=int(rn.uniform(120, 235)))
-    a = np.asarray(im).astype(np.float32); d = np.asarray(D).astype(np.float32)[..., None] / 255; a = a * (1 - .75 * d); return Image.fromarray(np.clip(light(a, L, (255, 236, 200), 9 * sc), 0, 255).astype(np.uint8))
+    a = np.asarray(im).astype(np.float32); b = np.mean([np.roll(a, int(sc * o), 1) for o in (-54, -36, -18, 0, 18, 36, 54)], 0); e = np.clip((np.abs(np.linspace(-1, 1, W)) - .42 + .1 * k) * 2.2, 0, .85)[None, :, None]; yy = np.clip((np.abs(np.linspace(-1, 1, H) + .05) - .30) * 3, .0, 1)[:, None, None]; e = e * (.45 + .55 * yy); a = a * (1 - e) + b * e; d = np.asarray(D).astype(np.float32)[..., None] / 255; a = a * (1 - .75 * d); return Image.fromarray(np.clip(light(a, L, (255, 236, 200), 9 * sc), 0, 255).astype(np.uint8))
 
 
 def shot(im, part, t, figures=None):
