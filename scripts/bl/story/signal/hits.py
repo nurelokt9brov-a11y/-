@@ -3,7 +3,7 @@ EV[part] = [(moment, force 0..1, how fast it calms down, impact pictures, centre
 import sys, os, math
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
-EV = {"2": [(15.05, .28, 7, 0, .4, .6), (18.33, .50, 4.5, 0, .4, .55), (19.78, .30, 6, 0, .45, .5), (8.16, .32, 6, 0, .52, .5), (21.05, 1.0, 1.9, "gold", .362, .47), (22.2, .85, 1.7, 0, .5, .55), (32.95, .30, 7, 0, .4, .7), (34.05, .38, 6, 0, .4, .5), (38.75, .55, 4, 0, .5, .8)]}
+EV = {"1": [(46 / 30, .9, 2.4, "gold", .427, .38)], "2": [(15.05, .28, 7, 0, .4, .6), (18.33, .50, 4.5, 0, .4, .55), (19.78, .30, 6, 0, .45, .5), (8.16, .32, 6, 0, .52, .5), (21.05, 1.0, 1.9, "gold", .362, .47), (22.2, .85, 1.7, 0, .5, .55), (32.95, .30, 7, 0, .4, .7), (34.05, .38, 6, 0, .4, .5), (38.75, .55, 4, 0, .5, .8)]}
 
 
 def wob(t, s):
@@ -72,7 +72,7 @@ def light(im, core, col, rad):
     c = np.asarray(core).astype(np.float32)[..., None] / 255; im = im + np.minimum(g, 1.1)[..., None] * np.array(col, np.float32); return im * (1 - c) + 255 * c
 
 
-def mighty(im, u, f, x, y, pal, seed):
+def mighty(im, u, f, x, y, pal, seed, figures=None):
     """im = the drawing of this moment, u = seconds from the blow"""
     import random
     c1, c2, c3 = PAL[pal]; W, H = im.size; A, D = polar(W, H, x, y); X, Y = x * W, y * H; k30 = int(round(u * 30)); rnd = random.Random(seed * 97 + k30 // 2); a = np.asarray(im).astype(np.float32); core = Image.new("L", (W, H), 0); d = ImageDraw.Draw(core); sc = W / 1920
@@ -91,6 +91,8 @@ def mighty(im, u, f, x, y, pal, seed):
         q = (u - INK) / (FIRE - INK); R_ = (.24 + .20 * q) * (.6 + .4 * f); n0 = A * 26 + 1.1 * smp(field(seed + 7), A, 0 * D + .3); tri = np.abs(n0 % 1 - .5) * 2; ln = smp(field(seed + 11, 720, 8, (26,)), A, 0 * D + .5); n1 = A * 61 + 2 * ln; tr2 = np.abs(n1 % 1 - .5) * 2
         rim = R_ * (.62 + 1.5 * ln * (1 - tri) ** 1.5 + .35 * (1 - tr2) ** 2 + .30 * (tear - .5) + .10 * (fine - .5)); v = D / rim; o = np.empty_like(a); o[:] = (16, 8, 22); an = np.abs((A * 90 + 3 * ln) % 1 - .5); o[(an < .16 * np.clip(D * 2 - .2, 0, 1)) & (ln > .42)] = c2
         o[v < 1.50] = c2; o[v < 1.16] = c1; o[v < .84] = (255, 253, 240); o[(np.abs(D - R_ * 1.9) < .010 + .012 * fine) & (tear > .38)] = (255, 253, 240)
+        if figures is not None:                                              # the figures are known: a ready mask
+            o[np.asarray(figures.filter(ImageFilter.MaxFilter(9))) > 128] = c1; o[np.asarray(figures) > 128] = (10, 6, 16); return Image.fromarray(o.astype(np.uint8)).filter(ImageFilter.GaussianBlur(.8 * sc))
         p = np.asarray(im.filter(ImageFilter.GaussianBlur(1.5 * sc))).astype(np.float32); g = p.mean(-1); m = (((g < 54) | (p[..., 2] - p[..., 0] > 62) | (g > 122)) & (D < .36)).astype(np.uint8) * 255; M_ = Image.fromarray(m).resize((W // 4, H // 4), Image.BILINEAR).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)); m = np.asarray(M_) > 127
         from scipy import ndimage as nd
         L_, cnt = nd.label(m); DQ = np.asarray(Image.fromarray(D.astype(np.float32)).resize((W // 4, H // 4))); sz = nd.sum(m, L_, range(1, cnt + 1)) if cnt else []; keep = np.zeros_like(m)

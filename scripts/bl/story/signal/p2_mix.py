@@ -56,6 +56,7 @@ def might(at, g=1.0, k=0):
     big(zap(.95, False, 11 + k), at + .20, .30 * g, .15)
 
 
+# the blows end here
 # street, boxes, Rex
 for n, g, p in (("st_city", .030, -.2), ("st_murmur", .026, .2), ("st_feet", .026, 0)):
     bed(n, 0, 11.95, g, p)
