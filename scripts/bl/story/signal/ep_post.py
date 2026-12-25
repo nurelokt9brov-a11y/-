@@ -25,7 +25,7 @@ def crowd_nums(im, m, z):
             r = .17 * ppm / zz; F_.append((x * W - r, y * H - r, x * W + r, y * H + r))
     for x, y, zz, t, fx_, fy, idx in m["nums"]:
         if idx >= 10000:                                                     # the person the shot is about: a big number, always drawn
-            sB = min(max(.30 * ppm / zz, 60), 170) * m.get("pop", 1); F_.append((x * W - .1 * ppm / zz, y * H, x * W + .1 * ppm / zz, y * H + .27 * ppm / zz)); BIG.append((sB, (x * W, y * H - .04 * ppm / zz), t, zz, (x * W - sB * .32 * len(t), y * H - sB, x * W + sB * .32 * len(t), y * H))) if sB > 8 else None; continue
+            sB = min(max(.30 * ppm / zz, 60), 170) * m.get("pop", 1); F_.append((x * W - .1 * ppm / zz, y * H, x * W + .1 * ppm / zz, y * H + .27 * ppm / zz)); by = y * H - .04 * ppm / zz; by = max(by, min(sB * .84 + 12, by + .55 * sB)); BIG.append((sB, (x * W, by), t, zz, (x * W - sB * .32 * len(t), y * H - sB, x * W + sB * .32 * len(t), y * H))) if sB > 8 else None; continue
         if zz < .3 or not (-.02 < x < 1.02 and 0 < fy < 1.05):
             continue
         a, b = int(min(max(fx_ * W, 0), W - 1)), int(min(max(fy * H, 0), H - 1)); r = .10 * ppm / zz; q = int(max(1, r * .7)); seen = np.mean(np.abs(z[max(0, b - q):b + q + 1, max(0, a - q):a + q + 1] - zz) < .45)
@@ -56,7 +56,7 @@ def crowd_nums(im, m, z):
     if lay and old is None:
         json.dump(new, open(lay + ".tmp", "w")); os.replace(lay + ".tmp", lay)
     for s, c, t, zz, _ in sorted(B_, key=lambda q: -q[3]):
-        v = int(t.replace(",", "")); col = "#ff5a5a" if t == "0" else next(k for n, k in TIERS if v < n); d.text((c[0], c[1]), t, font=ImageFont.truetype(FB, int(s)), fill=col, anchor="ms", stroke_width=max(2, int(s * .13)), stroke_fill="#1c1026")
+        v = int(t.replace(",", "")) if t != "∞" else 0; col = "#ff5a5a" if t == "0" else "#ffd564" if t == "∞" else next(k for n, k in TIERS if v < n); d.text((c[0], c[1]), t, font=ImageFont.truetype(FB, int(s)), fill=col, anchor="ms", stroke_width=max(2, int(s * .13)), stroke_fill="#1c1026")
     print("NUMS", len(B_), "of", len(L), "visible")
 
 
@@ -145,7 +145,7 @@ def draw(pre, out):
     for x, y, zz, txt, col, s_ in m["labels"]:
         if zz > 0:
             label(im, x * W, y * H, txt, col, s_)
-    im.save(out)
+    im.save(out, compress_level=3)
 
 
 if __name__ == "__main__":

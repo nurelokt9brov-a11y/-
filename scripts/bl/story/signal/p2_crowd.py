@@ -3,7 +3,7 @@ from p2_law import *
 
 
 def build(need):
-    common(); wipe("banner", "wire"); fr_, dk = M("#4a4866", shade="#2c2a4c"), M("#3a3a58", shade="#24223e"); y = 21; box("frm", (0, y + .25, 7.0), (11.4, .5, 6.7), fr_, bev=.08); [box("leg", (sg * 5.0, y + .3, 2.0), (.45, .45, 4.0), dk) for sg in (-1, 1)]; [box("leg2", (sg * 5.0, y + .3, .2), (1.1, 1.1, .5), dk, bev=.05) for sg in (-1, 1)]; G_["m"] = pic_mat("news", news(0, "")); s = pic_panel("scr", 10.7, 6.02, G_["m"]); s.location = (0, y - .03, 7.0); [box("lampb", (x, y - .2, 10.45), (.5, .5, .18), dk) for x in (-4, -1.3, 1.3, 4)]
+    common(); wipe("banner", "wire", "bt"); fr_, dk = M("#4a4866", shade="#2c2a4c"), M("#3a3a58", shade="#24223e"); y = 21; box("frm", (0, y + .25, 7.0), (11.4, .5, 6.7), fr_, bev=.08); [box("leg", (sg * 5.0, y + .3, 2.0), (.45, .45, 4.0), dk) for sg in (-1, 1)]; [box("leg2", (sg * 5.0, y + .3, .2), (1.1, 1.1, .5), dk, bev=.05) for sg in (-1, 1)]; G_["m"] = pic_mat("news", news(0, "")); s = pic_panel("scr", 10.7, 6.02, G_["m"]); s.location = (0, y - .03, 7.0); [box("lampb", (x, y - .2, 10.45), (.5, .5, .18), dk) for x in (-4, -1.3, 1.3, 4)]
     G_["pe"] = stander(-15); people(G_["pe"], 7, 92, (-6.2, 6.2), (-8.6, 17), lambda x, y: 180 + math.degrees(math.atan2(-x, 21 - y)) * -1, gap=.86)
 
 

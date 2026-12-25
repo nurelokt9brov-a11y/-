@@ -141,7 +141,7 @@ class Rubble:
 
 
 if __name__ == "__main__":
-    sys.modules["stage"] = sys.modules["__main__"]; tuck(hero, ("shirt",), .035); tuck(hero, ("pant",)); cam_new(); show(); m = importlib.import_module(MOD); TS_ = [s[0] for s in m.SHOTS]; f0, f1 = int(round(TS_[0] * FPS)), int(round(m.END * FPS)); of = lambda f: max(i for i, t in enumerate(TS_) if f >= int(round(t * FPS)))
+    sys.modules["stage"] = sys.modules["__main__"]; tuck(hero, ("shirt",), .035); tuck(hero, ("pant",)); cam_new(); show(); m = importlib.import_module(MOD); TS_ = [s[0] for s in m.SHOTS]; f0, f1 = int(round(TS_[0] * FPS)), int(round(getattr(m, "FILM", m.END) * FPS)); of = lambda f: max(i for i, t in enumerate(TS_) if f >= int(round(t * FPS)))
     if MODE == "still":
         todo = [int(round(float(t) * FPS)) for t in JOB.split(",")]
     else:
@@ -151,7 +151,7 @@ if __name__ == "__main__":
         m.build({of(f) for f in todo})
     cur = None
     for f in todo:
-        i = of(f); T0 = time.time(); a = int(round(TS_[i] * FPS)); b = int(round((TS_[i + 1] if i + 1 < len(TS_) else m.END) * FPS)); q = type("Q", (), dict(t=f / FPS, n=f - a, u=(f - a) / FPS, d=(f - a) / max(1, b - a - 1), f=f, len=(b - a) / FPS))
+        i = of(f); T0 = time.time(); a = int(round(TS_[i] * FPS)); b = TS_[i + 1] if i + 1 < len(TS_) else m.END; b = int(round((min(b, getattr(m, "FILM", b)) if TS_[i] < getattr(m, "FILM", 1e9) else b) * FPS)); q = type("Q", (), dict(t=f / FPS, n=f - a, u=(f - a) / FPS, d=(f - a) / max(1, b - a - 1), f=f, len=(b - a) / FPS))
         if i != cur:
             cur = i; show(); m.SHOTS[i][1] and m.SHOTS[i][1]()
         r = m.SHOTS[i][2](q); p, t, roll, lens = r.pop("cam"); sh = r.pop("shake", 0)

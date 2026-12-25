@@ -39,4 +39,4 @@ def portrait(q):
     show(champ); t = q.t; [setattr(o, "hide_render", True) for o in G["t"]]; pt = ss(q.t, 90.5, 91.0); champ_stand((0, 0, 0), 4, t, head=3 * math.sin(t * 2), tilt=5, point=pt, at=Vector((-.2, -3.4, 1.7)), gaze=Vector((0, -3.4, 1.7)) - P.bone_w(champ, "head")); return dict(cam=((0, -3.6, 1.62), (0, 0, 1.86), 0, 30), grade="hall", spot=[.5, .42, .75], lift=1.0, nums=[], ink=1.0)
 
 
-SHOTS = [(32.2, None, speech), (90, None, portrait)]; END = 92
+SHOTS = [(32.2, None, speech), (90, None, portrait)]; END = 92; FILM = 34.95                                                      # the pictures from 90 s on are only for the screens

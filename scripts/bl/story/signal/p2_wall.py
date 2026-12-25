@@ -4,7 +4,7 @@ Y = 27.0; LOW = (12, 40, 27, 9, 35, 18, 44, 30, 22, 48)
 
 
 def build(need):
-    common(True); wipe("banner", "wire"); W_, D, gold = M("#b9a89c", shade="#6c5c86", blotch=.35, bscale=.5), M("#5e5a74", shade="#36325a", blotch=.3), bpy.data.materials["h_gold"]; HW, HH, OW, OH = 15, 24, 3.6, 7.6
+    common(True); wipe("banner", "wire", "bt"); W_, D, gold = M("#b9a89c", shade="#6c5c86", blotch=.35, bscale=.5), M("#5e5a74", shade="#36325a", blotch=.3), bpy.data.materials["h_gold"]; HW, HH, OW, OH = 15, 24, 3.6, 7.6
     def wall():
         r = random.Random(3); z = 0; i = 0                                   # big cut stones
         while z < HH:
@@ -76,4 +76,14 @@ def shut(q):
     return dict(cam=((.10 + .1 * q.d, Y - 8.6 + .3 * q.d, .52), (.25, Y, 2.55 - .2 * q.d), 1.5, 24), nums=[], ink=.8, shake=.05 * hit)
 
 
-SHOTS = [(34.95, None, leave), (37.65, None, shut)]; END = 39.75
+def old_road(q):
+    """old photograph 1 (for the Champion's file): a man seen from behind before the gate, zero over his head"""
+    doors(0); [setattr(w["o"], "hide_render", True) for w in ST.WALK]; [setattr(o, "hide_render", True) for o in G_["bear"]]; m = CT[4]; show(m); stand_pose(m, 1, (0, Y - 7, 0), 180, headw=1.0, kind="wait"); return dict(cam=((-.9, Y - 11.4, 1.25), (.15, Y, 3.0), 0, 26), nums=[(top(m), "0", 10000)], ink=.8)
+
+
+def old_out(q):
+    """old photograph 2: the doors are shut and he stands outside"""
+    doors(1); [setattr(w["o"], "hide_render", True) for w in ST.WALK]; [setattr(o, "hide_render", True) for o in G_["bear"]]; m = CT[4]; show(m); stand_pose(m, 0, (1.3, Y + 9, 0), 0, headw=1.0, kind="wait", hp=14); return dict(cam=((-1.6, Y + 19, 1.3), (.3, Y, 5.4), 0, 24), nums=[(top(m), "0", 3)], ink=.7)
+
+
+SHOTS = [(34.95, None, leave), (37.65, None, shut), (90, None, old_road), (91, None, old_out)]; END = 92; FILM = 39.75
