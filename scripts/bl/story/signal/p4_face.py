@@ -39,15 +39,15 @@ def say(f):
 
 
 def arrive(q):
-    t = q.t; v = say(q.f); o_ = ss(t, .25, .6) * (1 - ss(t, 1.35, 1.75)); champ_stand((.04 * math.sin(t * 2.4), CY, 0), 0, t, head=kf(t, [(0, -14), (.5, 6), (1.1, -8), (1.8, 3)]), tilt=9 + 4 * v, low=2 + 5 * o_, gaze=Vector((0, -1, -.15)), brow=1.2 + .5 * v, jaw=v, tw=10 * o_, side=4 * math.sin(t * 2.4)); sh = P.bone_w(champ, "upperarm01.R"); r0, r1 = sh + s_r * .27 - up * .80 - fy * .15, sh + s_r * .52 + up * (.02 + .05 * v) - fy * .42; arms(champ, 0, (r0.lerp(r1, o_), sh + s_r * .9 - up * .7 + fy * .2), None); mia_stand((1.55, CY + 1.3, 0), 8, t); stand_pose(hero, 1, (-.25, CY - 6.3, 0), 180, headw=1.0, kind="wait", br=1.5 * math.sin(t * 2.6)); return base(cam=((-1.55 + .3 * q.d, CY - 10.2 + .7 * q.d, 1.55), (.35, CY, 2.35), -1.5, 27), nums=[(ctop(), "9,999", 10000), (top(hero), "0", 3), (top(mia), "9", 4)])
+    t = q.t; v = say(q.f); o_ = ss(t, .25, .6) * (1 - ss(t, 1.35, 1.75)); champ_stand((.04 * math.sin(t * 2.4), CY, 0), 0, t, head=kf(t, [(0, -14), (.5, 6), (1.1, -8), (1.8, 3)]), tilt=9 + 4 * v, low=2 + 5 * o_, gaze=Vector((0, -1, -.15)), brow=1.2 + .5 * v, jaw=v, tw=10 * o_, side=3 + 4 * math.sin(t * 2.4), wide=.35); sh = P.bone_w(champ, "upperarm01.R"); r0, r1 = sh + s_r * .27 - up * .80 - fy * .15, sh + s_r * .52 + up * (.02 + .05 * v) - fy * .42; sL = P.bone_w(champ, "upperarm01.L"); arms(champ, 0, (r0.lerp(r1, .28 * o_), sh + s_r * .9 - up * .7 + fy * .4), (sL - s_r * .20 - up * .80 - fy * (.12 + .05 * math.sin(t * 2.4)), sL - s_r * .9 - up * .6 + fy * .5)); mia_stand((1.70, CY + 1.3, 0), 8, t); stand_pose(hero, 1, (.42, CY - 6.3, 0), 180, headw=1.0, kind="wait", br=1.5 * math.sin(t * 2.6)); return base(cam=((-1.55 + .3 * q.d, CY - 10.2 + .7 * q.d, 1.55), (.35, CY, 2.35), -1.5, 27), nums=[(ctop(), "9,999", 10000), (top(hero), "0", 3), (top(mia), "9", 4)])
 
 
 def nine(q):
     """This is 9999"""
-    t = q.t; k = ss(t, 2.05, 2.45); f, s = champ_stand((0, CY, 0), 4, t, head=kf(t, [(1.8, -8), (2.5, 4), (3.1, -6), (4.2, 2)]), tilt=6 + 5 * say(q.f), jaw=say(q.f), tw=-7 * k, side=3 * math.sin(t * 2.6), low=3 * k, gaze=Vector((-.15, -1, -.1)), brow=1.3 + .5 * say(q.f)); sh = P.bone_w(champ, "upperarm01.R"); r0 = sh + s * .27 - up * .80 + f * .15; r1 = sh + s * .20 + f * .42 + up * .16; arms(champ, 4, (r0.lerp(r1, k), sh + s * .9 - up * .8 - f * .1), None); h = P.bone_w(champ, "head")
+    t = q.t; k = ss(t, 2.05, 2.45); f, s = champ_stand((0, CY, 0), 4, t, head=kf(t, [(1.8, -8), (2.5, 4), (3.1, -6), (4.2, 2)]), tilt=6 + 5 * say(q.f), jaw=say(q.f), tw=-7 * k, side=2 + 3 * math.sin(t * 2.6), wide=.35, low=3 * k, gaze=Vector((-.15, -1, -.1)), brow=1.3 + .5 * say(q.f)); sh = P.bone_w(champ, "upperarm01.R"); r0 = sh + s * .27 - up * .80 + f * .15; sL = P.bone_w(champ, "upperarm01.L"); arms(champ, 4, (r0 - s * .06 + f * .06 * k, sh + s * .9 - up * .6 - f * .5), (sL - s * .21 - up * .80 + f * (.12 + .04 * math.sin(t * 2.6)), sL - s * .9 - up * .6 - f * .5)); h = P.bone_w(champ, "head")
     if q.n == 0 or "h" not in G:
         G["h"] = h.copy()
-    h = G["h"]; return base(cam=(h + Vector((-.95 + .12 * q.d, -2.75 + .30 * q.d, -.62)), h + Vector((.02, 0, .02)), -3, 32), nums=[(ctop(), "9,999", 10000)], pop=pop(t, 2.55) if t > 2.5 else 1, shake=.02 * math.exp(-(t - 2.55) * 6) if t > 2.55 else 0)
+    h = G["h"]; return base(cam=(h + Vector((-.85 + .12 * q.d, -2.60 + .40 * q.d, -.50)), h + Vector((.02, 0, .06)), -3, 38), nums=[(ctop(), "9,999", 10000)], pop=pop(t, 2.55) if t > 2.5 else 1, shake=.02 * math.exp(-(t - 2.55) * 6) if t > 2.55 else 0)
 
 
 def guard_pose(y, k, back, low=0.0):
@@ -75,7 +75,7 @@ def hits(q):
 
 def scared(q):
     """the arms come down: he still stands. The one who is afraid is the Champion"""
-    t = q.t; y = CY - 2.9; k = 1 - ss(q.u, .15, .6); guard_pose(y, k, 0, low=.3 * k); face(hero, eyes="open", brows="down", smile=0, look=(0, .2)); b = ss(q.u, .5, 1.1); champ_stand((0, CY + .55 * b, 0), 0, t * 2, head=0, tilt=5 - 7 * b, low=-3 * b, gaze=Vector((0, -1, -.28)), brow=1.2 - 2.4 * b); sL, sR = P.bone_w(champ, "upperarm01.L"), P.bone_w(champ, "upperarm01.R"); f, s = P.fwd(0), P.side_r(0); arms(champ, 0, (sR + s * .22 - up * (.72 - .22 * b) + f * (.15 + .25 * b), sR + s * .9 - up * .6 - f * .5), (sL - s * .22 - up * (.72 - .22 * b) + f * (.15 + .25 * b), sL - s * .9 - up * .6 - f * .5)); champ_eyes(Vector((0, -1, -.3))); DUST["d"].at(q.u + .75, (0, CY - 1.95, .1), 9, 1.3, life=1.7); return base(cam=((-.95 + .1 * q.d, y - 1.75 + .15 * q.d, 1.72), (.20, CY + .3, 2.02), -1.5, 33), nums=[(ctop(), "9,999", 10000)])
+    t = q.t; y = CY - 2.9; k = 1 - ss(q.u, .15, .6); guard_pose(y, k, 0, low=.3 * k); face(hero, eyes="open", brows="down", smile=0, look=(0, .2)); b = ss(q.u, .5, 1.1); champ_stand((0, CY + .55 * b, 0), 0, t * 2, head=0, tilt=5 - 7 * b, low=-3 * b, wide=.4, side=3 - 5 * b, gaze=Vector((0, -1, -.28)), brow=1.2 - 2.4 * b); sL, sR = P.bone_w(champ, "upperarm01.L"), P.bone_w(champ, "upperarm01.R"); f, s = P.fwd(0), P.side_r(0); arms(champ, 0, (sR + s * .22 - up * (.80 - .10 * b) + f * (.13 + .16 * b), sR + s * .9 - up * .6 - f * .5), (sL - s * .22 - up * (.80 - .10 * b) + f * (.13 + .16 * b), sL - s * .9 - up * .6 - f * .5)); champ_eyes(Vector((0, -1, -.3))); DUST["d"].at(q.u + .75, (0, CY - 1.95, .1), 9, 1.3, life=1.7); return base(cam=((-.95 + .1 * q.d, y - 1.75 + .15 * q.d, 1.72), (.20, CY + .3, 2.02), -1.5, 33), nums=[(ctop(), "9,999", 10000)])
 
 
 SHOTS = [(0, s_(hero, champ, mia), arrive), (1.8, s_(champ), nine), (4.2, s_(hero, champ, mia), hits), (6.35, s_(hero, champ), scared)]; END = 8.5

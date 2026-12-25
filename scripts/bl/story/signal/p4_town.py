@@ -143,8 +143,16 @@ def val(t):
     return int(min(9999, 1 + 9998 * ((t - NT) / (20.55 - NT)) ** 2.6))
 
 
+def untwist(sd="L"):
+    """the turn of the hand is shared out along the forearm, so that the skin does not wring at the wrist"""
+    bpy.context.view_layer.update(); w = P.bone_w; fi = ((w(hero, "finger3-1." + sd) + w(hero, "finger4-1." + sd)) / 2 - w(hero, "wrist." + sd)).normalized(); th = (w(hero, "finger2-1." + sd) - w(hero, "finger5-1." + sd)).normalized(); r = hero.pose.bones["wrist." + sd].matrix_basis.to_quaternion(); a = 2 * math.atan2(r.y, r.w); a = (a + math.pi) % (2 * math.pi) - math.pi
+    for n, k in (("lowerarm01.", .30), ("lowerarm02.", .40)):
+        b = hero.pose.bones[n + sd]; b.matrix_basis = b.matrix_basis @ Matrix.Rotation(a * k, 4, "Y")
+    bpy.context.view_layer.update(); S.aim_hand(hero, sd, fi, th); bpy.context.view_layer.update(); print("TWIST", round(math.degrees(a)))
+
+
 def wrist(q):
-    t = q.t; ruins(); w = val(t); stand_pose(hero, 0, PL, 14, headw=1.0, kind="wrist", br=1.0 * math.sin(t * 2.4)); f, s = P.fwd(14), P.side_r(14); fl = .004 * (t > NT) * math.sin(t * 70); scan(True, "%d" % w if w else "0", up * .85 + f * .45 - s * .1, "#ff5a4a" if not w else "#ffd564"); c = G["scan"].root.location.copy(); face(hero, eyes="open" if t < NT else "wide", brows="calm" if t < NT else "up", smile=0, look=(0, -.8)); return base(cam=(c + up * .35 + f * .30 - s * .10 + s * .05 * q.d, c + up * .01, 4 - 3 * q.d, 45), shake=.003 * (t > NT))
+    t = q.t; ruins(); w = val(t); stand_pose(hero, 0, PL, 14, headw=1.0, kind="wrist", br=1.0 * math.sin(t * 2.4)); untwist(); f, s = P.fwd(14), P.side_r(14); fl = .004 * (t > NT) * math.sin(t * 70); scan(True, "%d" % w if w else "0", up * .85 + f * .45 - s * .1, "#ff5a4a" if not w else "#ffd564"); c = G["scan"].root.location.copy(); face(hero, eyes="open" if t < NT else "wide", brows="calm" if t < NT else "up", smile=0, look=(0, -.8)); return base(cam=(c + up * .35 + f * .30 - s * .10 + s * .05 * q.d, c + up * .01, 4 - 3 * q.d, 45), shake=.003 * (t > NT))
 
 
 def climb(q):
@@ -184,7 +192,7 @@ def zero(q):
 
 def digits(q):
     """four digits: the one in front does not fit on the screen"""
-    t = q.t; ruins(); stand_pose(hero, 0, PL, 14, headw=1.0, kind="wrist", br=.6 * math.sin(t * 2.4)); f, s = P.fwd(14), P.side_r(14); scan(True, "0000", up * .85 + f * .45 - s * .1, "#ff5a4a"); c = G["scan"].root.location.copy(); face(hero, eyes="open", brows="calm", smile=0, look=(0, -.8)); k = q.u > .75; L = [(c + up * .085, "10,000", "#ffd564", 100)] if k else []; return base(cam=(c + up * .29 + f * .25 - s * .085 + s * .04 * q.d, c + up * .015, 3 - 2 * q.d, 45), labels=L)
+    t = q.t; ruins(); stand_pose(hero, 0, PL, 14, headw=1.0, kind="wrist", br=.6 * math.sin(t * 2.4)); untwist(); f, s = P.fwd(14), P.side_r(14); scan(True, "0000", up * .85 + f * .45 - s * .1, "#ff5a4a"); c = G["scan"].root.location.copy(); face(hero, eyes="open", brows="calm", smile=0, look=(0, -.8)); k = q.u > .75; L = [(c + up * .085, "10,000", "#ffd564", 100)] if k else []; return base(cam=(c + up * .29 + f * .25 - s * .085 + s * .04 * q.d, c + up * .015, 3 - 2 * q.d, 45), labels=L)
 
 
 SHOTS = [(8.5, s_(hero), one), (10.2, s_(hero), up1), (11.3, s_(hero), five), (12.95, s_(hero), up2), (14.35, s_(hero), wrist), (16.75, s_(hero), climb), (18.05, s_(hero), faster), (19.95, s_(hero, champ), both), (21.3, s_(hero), zero), (23.25, s_(hero), digits)]; END = 25.4
