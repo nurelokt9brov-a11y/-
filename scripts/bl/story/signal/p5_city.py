@@ -145,7 +145,7 @@ def gone(q):
 
 def through(q):
     """one hit. Twelve blocks"""
-    t = q.u; y = -391 - 74 * t; fly(.2, (0, y, 3.1), 0, pitch=-72, roll=20 * t); hero_eyes(0); alive.dress(q.t + 3, Vector((0, 3.2, .4)), long=1.7, wide=1.5); n = int((-400 - y) / 9.0); h = Vector((0, -400 - n * 9.0, 3.1)); d = (-400 - y) / 9.0 - n; crumbs(h, max(.02, d * .14 + .02), 1.0, k_=.42, dir_=(0, -26, 0)); return CB(time=q.t, sunaz=170, cam=((.6, y - 5.4, 2.7), (0, y + 6, 3.4), 6 * math.sin(t * 9), 19), mist=[(Vector((x, -400 - k * 9.0 - 1, 3.2)), 2.6, .8, .9) for k in range(max(0, n - 2), n + 1) for x in (-.8, 1.0)], shake=.10)
+    t = q.u; y = -391 - 46 * t; fly(.2, (0, y, 3.1), 0, pitch=-72, roll=20 * t); hero_eyes(0); alive.dress(q.t + 3, Vector((0, 3.2, .4)), long=1.7, wide=1.5); n = int((-400 - y) / 9.0); h = Vector((0, -400 - n * 9.0, 3.1)); d = (-400 - y) / 9.0 - n; crumbs(h, max(.02, d * .14 + .02), 1.0, k_=.42, dir_=(0, -26, 0)); return CB(time=q.t, sunaz=170, cam=((.6, y - 5.4, 2.7), (0, y + 6, 3.4), 6 * math.sin(t * 9), 19), mist=[(Vector((x, -400 - k * 9.0 - 1, 3.2)), 2.6, .8, .9) for k in range(max(0, n - 2), n + 1) for x in (-.8, 1.0)], shake=.10)
 
 
 def bear(q):
@@ -161,10 +161,46 @@ def comes(q):
 
 def digits(q):
     """four digits. After 9,999 it starts again from zero"""
-    t = q.u; T = [(0, "9,998"), (.35, "9,999"), (.95, "0,000"), (1.9, "10,000")]; s_ = [b for a, b in T if t >= a][-1]; i = [b for a, b in T].index(s_); pose(hero, (0, -.8, 0), 0, {"spine03": (6, 0, 0), "head": (24, 0, 0)}, None, headw=1.0); hero.rotation_mode = "XYZ"; d = {}; f, s = P.fwd(0), P.side_r(0); sh = P.bone_w(hero, "upperarm01.L"); arms(hero, 0, None, (sh + f * .30 - up * .20 + s * .24, sh - s * .6 + f * .1 - up * .25, s * .95 + up * .05, up * .9 + f * .3)); hero_eyes(0); alive.dress(t + 3, BREEZE(t), long=1.7, wide=1.5); sc = C["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#ff5a4a", "#ffffff")[i]); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][0]) * 8); L = []
+    t = q.u; T = [(0, "9,998"), (1.2, "9,999"), (3.2, "0,000"), (6.2, "10,000")]; s_ = [b for a, b in T if t >= a][-1]; i = [b for a, b in T].index(s_); pose(hero, (0, -.8, 0), 0, {"spine03": (6, 0, 0), "head": (24, 0, 0)}, None, headw=1.0); hero.rotation_mode = "XYZ"; d = {}; f, s = P.fwd(0), P.side_r(0); sh = P.bone_w(hero, "upperarm01.L"); arms(hero, 0, None, (sh + f * .30 - up * .20 + s * .24, sh - s * .6 + f * .1 - up * .25, s * .95 + up * .05, up * .9 + f * .3)); hero_eyes(0); alive.dress(t + 3, BREEZE(t), long=1.7, wide=1.5); sc = C["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#ff5a4a", "#ffffff")[i]); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][0]) * 8); L = []
     if i == 3:
         L = [([c + f * .05 + Vector((math.cos(a), 0, math.sin(a))) * d_ for d_ in (.08, .10 + .30 * (1 - fl))], .003, fl, 1) for a in [2 * math.pi * j / 14 for j in range(14)]]
     return CB(time=q.t, sunaz=170, cam=(c + f * (.80 - .10 * q.d) + up * .20 - s * .05, c + up * .03, -2, 42), light=L, shake=.03 * fl if i else 0)
 
 
-SHOTS = [(0, scene(hero, CT[4], old=True), finger), (3, scene(hero, CT[4], old=True), gone), (5, scene(hero), through), (7, scene(bear=True), bear), (9, scene(hero, mia, CT[4], old=True), comes), (11, scene(hero, scan=True), digits)]; END = 14
+def point(k=1):
+    """the old hand: only the first finger is out"""
+    m = CT[4]
+    for a in (1, 3, 4, 5):
+        for b in (1, 2, 3):
+            n = "finger%d-%d.R" % (a, b)
+            if n in m.pose.bones: m.pose.bones[n].rotation_mode = "QUATERNION"; m.pose.bones[n].rotation_quaternion = Matrix.Rotation(R((60 if a > 1 else 22) * k), 3, "X").to_quaternion()
+    bpy.context.view_layer.update()
+
+
+def tip(q):
+    """close: a burning fist, and one old finger that does not even bend"""
+    elder((0, 1.06, 0), 0, 1, q.t); point(); fly(1.30, (-.10, -.36, .98), 180, pitch=6); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -2.4, .3)), long=1.7, wide=1.5); a, b = P.bone_w(hero, "finger3-1.R"), P.bone_w(CT[4], "finger2-3.R", True); w = P.bone_w(CT[4], "wrist.R"); CT[4].location += a + Vector((0, .075, .01)) - b; bpy.context.view_layer.update(); c = a + Vector((.95 - .12 * q.d, -.10, .10)); rn = random.Random(int(q.t * 15)); L = lights(1, 0, c, *body_axes_()); h = a + Vector((0, .05, 0))
+    L += [([h + Vector((0, math.cos(g), math.sin(g))) * r_ * rn.uniform(.8, 1.2) + Vector((.04, 0, 0)) for r_ in (.05, .10, .16, .24)], .0022, .9, 1) for g in [rn.uniform(0, 6.28) for _ in range(9)]]
+    return CB(time=q.t, cam=(c, a + Vector((0, .10, 0)), 0, 38), light=L, shake=.006, wave=[h, (q.u * .8) % .9])
+
+
+def fifty(q):
+    """he is 50,000"""
+    t = q.t; elder((0, 4.4, 0), 0, 0, t); return CB(time=t, cam=((-.9 + .25 * q.d, .55 + .2 * q.d, .42), (.12, 4.4, 1.62), -3, 24), nums=[(Vector((0, 4.4, 2.32)), "50,000", 10000)] if q.u > .25 else [], mist=SMOKE)
+
+
+def nine(q):
+    """did anyone ever check what comes before her nine"""
+    t = q.t; elder((-1.5, 3.6, 0), 24, ss(q.u, .1, .7), t); point(.9); girl((.55, 1.0, 0), 200, t, 5); return CB(time=t, cam=((1.25 - .2 * q.d, -1.8 + .15 * q.d, .95), (-.42, 3, 1.30), 0, 29), nums=[(Vector((.55, 1.0, 1.42)), "9", 10000)], mist=SMOKE)
+
+
+def alone(q):
+    """he stands before the bear in the empty street"""
+    t = q.t
+    for o, p in zip(C["bear"], C["bpos"]): o.location = p + Vector((0, 2.2, -.10))
+    calm(t, (.10, .55, 0), 180, 0, 0, None, BREEZE(t) * .5 if isinstance(BREEZE(t), Vector) else BREEZE(t), chin=-16); return CB(time=t, cam=((-1.9 + .3 * q.d, -3.6 - .5 * q.d, 1.5 + .4 * q.d), (.15, 6, .95 + .5 * q.d), 0, 25), mist=SMOKE)
+
+
+E_ = lambda **k: scene(hero, CT[4], old=True, **k)
+CUT = [("finger", E_(), finger, 3.0), ("tip", E_(), tip, 2.4), ("gone", E_(), gone, 4.4), ("comes", scene(hero, mia, CT[4], old=True), comes, 3.0), ("digits", scene(hero, scan=True), digits, 8.6), ("fifty", scene(CT[4], old=True), fifty, 2.6), ("nine", scene(mia, CT[4], old=True), nine, 4.0), ("through", scene(hero), through, 2.4), ("bear", scene(bear=True), bear, 5.0), ("alone", scene(hero, bear=True), alone, 3.6)]
+SHOTS, STEP, END = timeline(CUT, ("finger", "through"))

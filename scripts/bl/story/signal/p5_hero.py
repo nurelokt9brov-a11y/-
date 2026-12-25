@@ -7,6 +7,14 @@ def turnw(n, a, ax):
     S.turn(hero, n, Matrix.Rotation(R(a), 3, ax))
 
 
+def timeline(cut, fast=()):
+    """[(name, setup, draw, seconds)] -> SHOTS, STEP, END; only the fast shots are drawn on every one of the 30 pictures a second, the calm ones on every second"""
+    S_, st, t = [], {}, 0.0
+    for i, (n, a, b, d) in enumerate(cut):
+        S_.append((round(t, 3), a, b)); st[i] = 1 if n in fast else 2; t = round((t + d) * 30) / 30
+    return S_, st, t
+
+
 def eyes_png(k):
     """k 0..1: calm dark eyes under low brows -> burning white"""
     n = int(round(k * 10)); out = "/tmp/claude-0/-home-user--/1bb77a2a-702e-5f3f-b250-c3f3a3fcc492/scratchpad/eyes_%02d_%d.png" % (n, os.getpid())

@@ -161,7 +161,7 @@ if __name__ == "__main__":
         todo = [int(round(float(t) * FPS)) for t in JOB.split(",")]
     else:
         k, n, *ab = JOB.split(":"); a, b = [int(q) for q in ab[0].split("-")] if ab else (f0, f1); L = [f for f in range(a, b)]; todo = [f for i, f in enumerate(L) if (i // 6) % int(n) == int(k)]      # runs of six neighbours, so that both workers share every shot
-    path = lambda f: os.path.join(OUTD, "%s%04d.png" % (MOD[:2] + MOD[-1] if MODE == "x" else "", f)); todo = [f for f in todo if MODE in ("still", "dry", "mask") or not os.path.exists(path(f))]
+    path = lambda f: os.path.join(OUTD, "%s%04d.png" % (MOD[:2] + MOD[-1] if MODE == "x" else "", f)); todo = [f for f in todo if MODE != "anim" or (f - int(round(TS_[of(f)] * FPS))) % getattr(m, "STEP", {}).get(of(f), 1) == 0]; todo = [f for f in todo if MODE in ("still", "dry", "mask") or not os.path.exists(path(f))]
     if todo:
         m.build({of(f) for f in todo})
     def away():                                                              # nobody keeps a place from the shot before: who is not posed in this one is out of sight

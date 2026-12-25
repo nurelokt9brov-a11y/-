@@ -42,4 +42,5 @@ def eyes(q):
     return dict(grade="epic", ink=.6, sunaz=13, time=q.t, hot=ey if e > .02 else [], hotk=e * (1 + .6 * math.exp(-((t - 1.25) / .12) ** 2)), mist=[(m + Vector((-14, -14, -9)), 14, .6)], cam=(m + Vector((-9 + 2 * q.d, -36 + 3 * q.d, -7)), m + up * (1 + 1 * k), 0, 30), shake=.05 * k, nums=[(hc + up * 11, "30,000", 10000)] if t > 1.7 else [])
 
 
-SHOTS = [(0, scene(True), out), (2.4, scene(False), islands), (5, scene(False), eyes)]; END = 8
+CUT = [("out", scene(True), out, 5.4), ("islands", scene(False), islands, 5.0), ("eyes", scene(False), eyes, 7.4)]
+SHOTS, STEP, END = timeline(CUT)

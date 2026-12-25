@@ -178,7 +178,7 @@ def stop(q):
 
 def wrist(q, txt=None):
     """9 ... 10,009 ... 1,000,009 ... and then the scanner cannot say it"""
-    t = q.u; T = (("9", 0), ("10,009", .7), ("1,000,009", 1.35), ("∞", 2.1)); s_ = [a for a, b in T if t >= b][-1]; i = [a for a, b in T].index(s_); split(3.2); f, s = girl((2.4, -3.1, 0), 0, 0, 0, 0); PF.mface(eyes="open", mouth="flat", brows="calm", look=(0, .3)); sh = P.bone_w(mia, "upperarm01.L"); arms(mia, 0, None, (sh + f * .19 - up * .19 + s * .17, sh - s * .6 + f * .1 - up * .22, s * .95 + up * .1, up * .9 + f * .3)); sc = TW["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#fff0b0", "#ffffff")[i]); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][1]) * 7) if i else 0; L = []
+    t = q.u; T = (("9", 0), ("10,009", 3.0), ("1,000,009", 4.6), ("∞", 8.0)); s_ = [a for a, b in T if t >= b][-1]; i = [a for a, b in T].index(s_); split(3.2); f, s = girl((2.4, -3.1, 0), 0, 0, 0, 0); PF.mface(eyes="open", mouth="flat", brows="calm", look=(0, .3)); sh = P.bone_w(mia, "upperarm01.L"); arms(mia, 0, None, (sh + f * .19 - up * .19 + s * .17, sh - s * .6 + f * .1 - up * .22, s * .95 + up * .1, up * .9 + f * .3)); sc = TW["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#fff0b0", "#ffffff")[i]); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][1]) * 7) if i else 0; L = []
     if i == 3:
         r = random.Random(int(t * 15)); L = [([c + f * .06 + Vector((r.uniform(-.05, .05), 0, r.uniform(-.04, .04))) + Vector((math.cos(a), 0, math.sin(a))) * d_ * r.uniform(.6, 1.2) for d_ in (.02, .07, .12, .18)], .0016, .9, 1) for a in [2 * math.pi * j / 9 + r.uniform(0, .5) for j in range(9)]]
     return B(time=.3, still=1, sunaz=160, cam=(c + f * (.62 - .10 * q.d) + up * .16 + s * .05, c + up * .02, 2, 44), light=L, shake=.02 * fl + (.02 if i == 3 else 0), ink=.9)
@@ -209,4 +209,26 @@ def protect(q):
     return B(time=q.t, dark=.55, cam=((1.5 + .2 * q.d, -5.0 + .5 * q.d, .55), (2.75, 9, 4.6), 0, 21), light=L, shake=.02)
 
 
-SHOTS = [(0, scene(hero, CT[4], old=True), arrive), (2, scene(hero, CT[4], old=True), clash), (3.4, scene(hero, CT[4], old=True), splits), (5, scene(hero, mia, CT[4], old=True), stop), (7, scene(mia, scan=True), wrist), (10, scene(mia, CT[4], old=True), kneels), (12.4, scene(hero, mia, CT[4], old=True, ships=True), opens), (17, scene(hero, mia, ships=True), protect)]; END = 20
+def trade(q):
+    """from far away: two sparks race round the tower and the sky cracks where they meet"""
+    t = q.u; V = [Vector(v) for v in ((-6, 0, 3), (9, -4, 9), (-13, 2, 15), (15, -2, 4), (-9, -8, -9), (12, -9, -20), (-2, -12, 12), (0, -9, 1))]; T = [0, .42, .80, 1.15, 1.46, 1.74, 2.0, 2.6]; at = lambda s, o: next(V[i].lerp(V[i + 1], ss(s, a, b)) + Vector((o * math.sin(math.pi * (s - a) / (b - a)) * 2.5, 0, o * math.sin(math.pi * (s - a) / (b - a)) * 3.5)) for i, (a, b) in enumerate(zip(T, T[1:])) if s <= b)
+    split(.9); t = min(t, 2.58); L = []; hit = max([a for a in T[1:-1] if a <= t], default=None); i = T.index(hit) if hit else 0; d = t - hit if hit else 9
+    for o, w in ((1, .30), (-1, .22)):
+        tr = [at(max(0, t - .02 * j), o) for j in range(14)]; L += [(tr[j:j + 2], w * (1 - j / 14), 1 - j / 14, 1) for j in range(13)]
+    fly(1.27, at(t, 1), 180 if i % 2 else 0, pitch=30); hero_eyes(1); alive.dress(q.t + 3, Vector((0, -3, 0)), long=1.7, wide=1.5); elder(tuple(at(t, -1) - Vector((0, 0, 1))), 40, 0, q.t); m = V[i]
+    if d < .20:
+        r = random.Random(i); L += [([m + Vector((math.cos(a), 0, math.sin(a))) * d_ * r.uniform(.7, 1.3) for d_ in (.6, 2, 4 + 14 * d, 7 + 30 * d)], .16 * (1 - d * 4), 1 - d * 4, 1) for a in [r.uniform(0, 6.28) for _ in range(11)]]
+    r_ = B(time=q.t, cam=((-3 + 5 * q.d, -46, 4), (0, 0, 2.0), -5 + 10 * q.d, 24), light=L, shake=.35 * math.exp(-d * 9) if hit else 0, wave=[m, d * 1.4] if hit and .06 < d < .3 else None)
+    if hit in (T[3], T[6]) and d < .06: r_.update(bw=[m, int(d > .03)], light=[])
+    return r_
+
+
+def hide(q):
+    """I didn't come to take her. I came to hide her"""
+    t = q.u; split(1.0); elder((2.55, 1.5, 0), 0, 0, q.t, 1); girl((2.4, -.35, 0), 180, q.t, 2)
+    return B(time=q.t, cam=((3.15 - .12 * q.d, -1.55 + .15 * q.d, 1.42), (2.50, 1.5, 1.22), 0, 34))
+
+
+O_ = dict(old=True)
+CUT = [("arrive", scene(hero, CT[4], **O_), arrive, 3.4), ("clash", scene(hero, CT[4], **O_), clash, 1.4), ("trade", scene(hero, CT[4], **O_), trade, 2.6), ("splits", scene(hero, CT[4], **O_), splits, 2.4), ("stop", scene(hero, mia, CT[4], **O_), stop, 3.6), ("wrist", scene(mia, scan=True), wrist, 10.6), ("kneels", scene(mia, CT[4], **O_), kneels, 4.4), ("hide", scene(mia, CT[4], **O_), hide, 5.0), ("opens", scene(hero, mia, CT[4], old=True, ships=True), opens, 8.0), ("protect", scene(hero, mia, ships=True), protect, 5.0)]
+SHOTS, STEP, END = timeline(CUT, ("clash", "trade", "splits"))
