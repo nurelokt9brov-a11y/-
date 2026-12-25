@@ -160,7 +160,7 @@ const rockGeo = (seed: number) => { const g = new THREE.IcosahedronGeometry(1, 3
     if (v.y > 0.55) v.y = 0.55 + (v.y - 0.55) * 0.35;                                         // flattened top
     if (v.y < -0.15) v.y = -0.15 + (v.y + 0.15) * 0.3; p.setXYZ(i, v.x, v.y, v.z); }
   g.computeVertexNormals(); return g; };
-const ROCK_GEOS = [1, 2, 3, 4, 5].map(rockGeo);
+export const ROCK_GEOS = [1, 2, 3, 4, 5].map(rockGeo);
 type RockDef = [number, number, number, number, number, number, number]; // x,y,z, sx,sy,sz, ry
 const islandRocks: RockDef[] = (() => { const r = rnd(77); const o: RockDef[] = [[0, 0.2, 0, 8.5, 3.4, 7.8, 0], [4.8, 0, 3.2, 5.5, 2.6, 4.5, 1], [-5.2, 0, 2.4, 5.5, 2.8, 5, 2], [1.8, 0, -5.4, 6, 2.6, 4.2, 0.5], [-3.4, 0, -4.6, 4.6, 2.4, 4.2, 2.4]];
   for (let i = 0; i < 34; i++) { const a = r() * Math.PI * 2, d = 6.5 + r() * 6.5; const sc = 0.6 + r() * 1.8; o.push([Math.cos(a) * d, -0.2 + r() * 0.3, Math.sin(a) * d, sc * (1 + r() * 0.6), sc * (0.4 + r() * 0.5), sc * (1 + r() * 0.6), r() * 6]); } return o; })();

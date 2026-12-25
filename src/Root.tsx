@@ -46,6 +46,7 @@ import { Ep10, EP10_FRAMES } from "./ep10/Ep10";
 import { Ep11, EP11_FRAMES } from "./ep11/Ep11";
 import { Ep12, EP12_FRAMES } from "./ep12/Ep12";
 import { Ep13, EP13_FRAMES } from "./ep13/Ep13";
+import { Ep14, EP14_FRAMES } from "./ep14/Ep14";
 import { Ep3Cast, Ep3Mira } from "./ep3/three/Cast";
 import { Ep3Part2, P2_FRAMES } from "./ep3/Part2";
 import { Ep3Part3, P3_FRAMES } from "./ep3/Part3";
@@ -133,5 +134,6 @@ export const RemotionRoot: React.FC = () => (
     <Composition id="Ep11" component={Ep11} durationInFrames={EP11_FRAMES} fps={60} width={1080} height={1920} />
     <Composition id="Ep12" component={Ep12} durationInFrames={EP12_FRAMES} fps={60} width={1080} height={1920} />
     <Composition id="Ep13" component={Ep13} durationInFrames={EP13_FRAMES} fps={60} width={1080} height={1920} />
+    <Composition id="Ep14" component={Ep14} durationInFrames={EP14_FRAMES} fps={60} width={1080} height={1920} />
   </>
 );
