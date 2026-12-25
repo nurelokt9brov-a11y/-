@@ -142,7 +142,10 @@ class Rubble:
 
 
 if __name__ == "__main__":
-    sys.modules["stage"] = sys.modules["__main__"]; tuck(hero, ("shirt",), .035); tuck(hero, ("pant",)); cam_new(); show(); m = importlib.import_module(MOD); TS_ = [s[0] for s in m.SHOTS]; f0, f1 = int(round(TS_[0] * FPS)), int(round(getattr(m, "FILM", m.END) * FPS)); of = lambda f: max(i for i, t in enumerate(TS_) if f >= int(round(t * FPS)))
+    sys.modules["stage"] = sys.modules["__main__"]; tuck(hero, ("shirt",), .035); tuck(hero, ("pant",)); pt = next(o for o in hero.children if "cargo_pants" in o.name); wa = [v for v in pt.data.vertices if v.co.z > .93]; cw = sum((v.co for v in wa), Vector()) / len(wa)
+    for v in wa:                                                             # the waist of the trousers sits a little deeper, so it never looks through the shirt
+        v.co.x = cw.x + (v.co.x - cw.x) * .93; v.co.y = cw.y + (v.co.y - cw.y) * .91; v.co.z = min(v.co.z, 1.03)
+    cam_new(); show(); m = importlib.import_module(MOD); TS_ = [s[0] for s in m.SHOTS]; f0, f1 = int(round(TS_[0] * FPS)), int(round(getattr(m, "FILM", m.END) * FPS)); of = lambda f: max(i for i, t in enumerate(TS_) if f >= int(round(t * FPS)))
     DRY = MODE == "dry"
     if DRY:                                                                  # every scene acted, nothing drawn: finds mistakes in a minute
         todo = list(range(f0, f1, int(JOB)))
