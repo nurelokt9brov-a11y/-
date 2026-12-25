@@ -55,12 +55,17 @@ def charge(q, X0, X1, zoom):
     face(hero, eyes="calm", brows="down", smile=0, look=(.2, 0)); look(9, eyes="open", mouth="a", brows="down", look=(0, 0)); trail(-xs, 90, q.n, "dust"); trail(xs, -90, q.n + 2, "dust2"); return t, xs
 
 
+def near(xs):
+    """so far away that both runners and the dust behind them are in the picture, closer and closer"""
+    return -min(11.6, max(3.9, (xs + 2.1) / .9))
+
+
 def rush1(q):
-    t, xs = charge(q, 8.4, 1.15, 0); return base(cam=((.8 - .7 * q.d, -11.0 + 6.2 * ss(q.d, -.1, 1), 1.0 - .25 * q.d), (.0, 0, 1.40), 3 - 4 * q.d, 27), nums=[(top(hero), "0", 3), (top(B9), "500", 4)], shake=.035, ink=.75)
+    t, xs = charge(q, 8.4, 1.15, 0); return base(cam=((.8 - .7 * q.d, near(xs), .85 - .15 * q.d), (.0, 0, 1.55 - .2 * q.d), 3 - 4 * q.d, 19), nums=[(top(hero), "0", 3), (top(B9), "500", 4)], shake=.035, ink=.75)
 
 
 def rush2(q):
-    t, xs = charge(q, 5.2, .92, 1); return base(cam=((-.15, -7.2 + 3.7 * ss(q.d, -.1, 1), .80), (-.05, 0, 1.28), -3 + 2 * q.d, 27), shake=.045, ink=.8)
+    t, xs = charge(q, 5.2, .92, 1); return base(cam=((-.15, near(xs), .70), (-.05, 0, 1.35), -3 + 2 * q.d, 19), shake=.045, ink=.8)
 
 
 def tap(q):
