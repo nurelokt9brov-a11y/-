@@ -23,7 +23,7 @@ def off(*rk):
 
 def intro(q):
     t = q.t; crowd_act(t, "flat"); guard(V9, (0, 0, 0), -14, t, low=16, turn=0); look(10, eyes="closed" if q.n in (17, 18) else "half", mouth="smirk", brows="down", look=(0, .3)); h = P.bone_w(V9, "head")
-    if q.n == 0:
+    if q.n == 0 or "h" not in G:
         G["h"] = h.copy()
     h = G["h"]; return base(cam=(h + Vector((-1.05 + .2 * q.d, -1.95 + .15 * q.d, -.55)), h + Vector((.05, 0, .10)), -4, 31), nums=[(top(V9), "2,000", 10000)], pop=pop(t, 10.36))
 

@@ -152,9 +152,11 @@ if __name__ == "__main__":
         m.build({of(f) for f in todo})
     cur = None
     for f in todo:
-        i = of(f); T0 = time.time(); a = int(round(TS_[i] * FPS)); b = TS_[i + 1] if i + 1 < len(TS_) else m.END; b = int(round((min(b, getattr(m, "FILM", b)) if TS_[i] < getattr(m, "FILM", 1e9) else b) * FPS)); q = type("Q", (), dict(t=f / FPS, n=f - a, u=(f - a) / FPS, d=(f - a) / max(1, b - a - 1), f=f, len=(b - a) / FPS))
+        i = of(f); T0 = time.time(); a = int(round(TS_[i] * FPS)); b = TS_[i + 1] if i + 1 < len(TS_) else m.END; b = int(round((min(b, getattr(m, "FILM", b)) if TS_[i] < getattr(m, "FILM", 1e9) else b) * FPS)); mk = lambda f: type("Q", (), dict(t=f / FPS, n=f - a, u=(f - a) / FPS, d=(f - a) / max(1, b - a - 1), f=f, len=(b - a) / FPS)); q = mk(f)
         if i != cur:
             cur = i; show(); m.SHOTS[i][1] and m.SHOTS[i][1]()
+            if f != a:                                                       # play the first drawing too, so that every worker keeps the same remembered positions
+                m.SHOTS[i][2](mk(a)); show(); m.SHOTS[i][1] and m.SHOTS[i][1]()
         r = m.SHOTS[i][2](q); p, t, roll, lens = r.pop("cam"); sh = r.pop("shake", 0)
         if sh:
             rn = random.Random(f); p, t = [Vector(v) + Vector([rn.uniform(-1, 1) * sh for _ in range(3)]) for v in (p, t)]

@@ -57,7 +57,7 @@ def bend(t):
 
 
 def write(q):
-    W_ = G_["step"](q.f); bend(q.t); face(hero, eyes="open", brows="calm", smile=0, look=(0, -.8)); return dict(cam=((-.42 + .10 * q.d, .06, 1.62 - .05 * q.d), (.06, -.015, .89), 180 - 180 + 0, 40), nums=[], ink=.85)
+    W_ = G_["step"](q.f); bend(q.t); face(hero, eyes="open", brows="calm", smile=0, look=(0, -.8)); return dict(cam=((.02 + .06 * q.d, -.17, 1.37 - .03 * q.d), (.02 + .06 * q.d, .055, .89), -3, 26), nums=[], ink=.85)
 
 
 def stare(q):
