@@ -81,7 +81,7 @@ def build(need):
     TW["R"], TW["L"] = half(1), half(-1); PL.cloak()
     for i, (k, x, y, z, w, a) in enumerate(((0, -70, 118, -6, 3.0, 20), (1, -40, 170, 4, 2.6, 140), (2, 88, 150, 12, 3.4, 60), (1, -88, 76, -18, 1.7, 250), (0, 84, 90, -14, 1.7, 200), (1, 40, 185, -4, 3.0, 90))):
         isle(k, (x, y, z), w, a)
-    r = random.Random(3); GI["cr"] = [(bpy.data.objects.new("crumb", rock_bit(i)), Vector((r.uniform(-9, 9), r.uniform(-6, 6), r.uniform(-4, 4))), r.uniform(0, 1.8), r.uniform(-2, 2), r.uniform(.35, 1.5)) for i in range(34)]; [COL.objects.link(q[0]) for q in GI["cr"]]; fleet(); TW["scan"] = Scanner(mia, "L", 1.05, "mscan")
+    r = random.Random(3); GI["cr"] = [(bpy.data.objects.new("crumb", rock_bit(i)), Vector((r.uniform(-9, 9), r.uniform(-6, 6), r.uniform(-4, 4))), r.uniform(0, 1.8), r.uniform(-2, 2), r.uniform(.35, 1.5)) for i in range(34)]; [COL.objects.link(q[0]) for q in GI["cr"]]; fleet(); TW["scan"] = Scanner(mia, "L", 1.05, "mscan"); across(TW["scan"])
 
 
 def split(k):
@@ -94,6 +94,16 @@ def scene(*who, old=False, ships=None, scan=False):
     def f():
         show(*who); split(0); [setattr(o, "hide_render", True) for o, *_ in GI["cr"]]; [setattr(o, "hide_render", not old) for o in PL.G["cloak"] + [PL.G["sleeve"]]]; [setattr(o, "hide_render", not ships) for o, *_ in TW["ships"]]; [setattr(o, "hide_render", not scan) for o in TW["scan"].root.children_recursive]
     return f
+
+
+def across(sc, off=0.0):
+    """the display lies along the arm, big enough to read"""
+    for o in sc.root.children:
+        if "band" not in o.name:
+            o.location.y -= off
+            o.rotation_mode = "XYZ"; o.rotation_euler = (0, R(90), 0) if "case" in o.name else o.rotation_euler; o.scale = (1.5, 1, 1.5)
+            if "lcd" in o.name and not o.get("rt"):
+                o["rt"] = 1; bpy.context.view_layer.update(); o.rotation_euler = (Matrix.Rotation(R(90), 3, "Y") @ o.rotation_euler.to_matrix()).to_euler()
 
 
 def elder(pos, yaw, lift=0.0, t=0.0, kneel=0.0):
@@ -141,7 +151,7 @@ def arrive(q):
 
 def clash(q):
     """both blows meet: ring, light, and the floor breaks between them"""
-    t = q.u; h = ss(t, 0, .22) ** 2; d = max(0, t - .22); x = 1.02; elder((0, 1.30, 0), 0, 1, q.t); y0 = -4.0 + (4.0 - x + .72) * h; fly(1.10 + min(.27, t * .8), (-.10, y0 - .08, 1.02), 180); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -3.2, .3)), long=1.7, wide=1.5); m = Vector((0, .30, 1.42)); crumbs(m - up * 1.4, d, .35, k_=.16); split(.9 * ss(d, .10, .8)); c = Vector((6.4 + .5 * q.d, -2.4, .75))
+    t = q.u; h = ss(t, 0, .22) ** 2; d = max(0, t - .22); x = 1.02; elder((0, .92, 0), 0, 1, q.t); y0 = -4.0 + (4.0 - x + .72) * h; fly(1.10 + min(.27, t * .8), (-.10, y0 - .08, 1.02), 180); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -3.2, .3)), long=1.7, wide=1.5); m = Vector((0, .30, 1.42)); crumbs(m - up * 1.4, d, .35, k_=.16); split(.9 * ss(d, .10, .8)); c = Vector((6.4 + .5 * q.d, -2.4, .75))
     r_ = B(time=q.t, sunaz=-66, cam=(c, (0, .1, 1.20), 3, 30), light=lights(1, 1, c, *body_axes_()), shake=.14 * math.exp(-d * 4) if d > 0 else 0, wave=[m, d * .9] if d > .12 else None)
     if 0 < d <= .13:
         r_.update(bw=[m, int(d > .06)], light=[])
@@ -162,13 +172,13 @@ def splits(q):
 
 def stop(q):
     """STOP. Everything hangs where it was"""
-    t = q.u; k = ss(t, 0, .12); split(3.2); T0 = .55; girl((2.4, -3.1, 0), 180, 0, 6, k); PF.mface(eyes="open", mouth="o", brows="down", look=(0, 0)); crumbs(Vector((2, 11, -1)), T0 + .004 * t, 1.0, k_=.9); fly(1.30, (-1.2, 4.4, 3.4), 200, pitch=20); hero_eyes(1); alive.dress(3, Vector((-2, -1.5, 1)), long=1.7, wide=1.5); elder((6.0, 5.6, 3.1), 20, 0, 0); r_ = 3 + 120 * max(0, t) ** 1.2; c = Vector((2.4, -3.1, .08)); L = [([c + Vector((math.cos(R(8 + 164 * i / 120)), math.sin(R(8 + 164 * i / 120)), 0)) * r_ * m_ for i in range(121)], .03 * m_ * max(1, r_ * .05), max(0, 1 - t * .6), 0) for m_ in (1, .8)]
+    t = q.u; k = ss(t, 0, .12); split(3.2); T0 = .55; girl((2.4, -3.1, 0), 180, 0, 6, k); PF.mface(eyes="open", mouth="o", brows="down", look=(0, 0)); crumbs(Vector((2, 11, -1)), T0 + .004 * t, 1.0, k_=.9); fly(1.30, (-1.2, 4.4, 3.4), 200, pitch=20); hero_eyes(1); alive.dress(3, Vector((-2, -1.5, 1)), long=1.7, wide=1.5); elder((6.0, 5.6, 3.1), 20, 0, 0); r_ = 3 + 120 * max(0, t) ** 1.2; c = Vector((2.4, -3.1, .08)); L = [([c + Vector((math.cos(R(8 + 164 * i / 120)), math.sin(R(8 + 164 * i / 120)), 0)) * r_ * m_ for i in range(121)], .03 * m_ * max(1, r_ * .05), 0, 0) for m_ in ()]
     return B(time=.3, still=k, cam=((1.85, -7.1 + .35 * q.d, 1.02), (2.55, 4, 2.35), 0, 23), light=L, shake=.10 * math.exp(-t * 6))
 
 
 def wrist(q, txt=None):
     """9 ... 10,009 ... 1,000,009 ... and then the scanner cannot say it"""
-    t = q.u; T = (("9", 0), ("10,009", .7), ("1,000,009", 1.35), ("∞", 2.1)); s_ = [a for a, b in T if t >= b][-1]; i = [a for a, b in T].index(s_); split(3.2); f, s = girl((2.4, -3.1, 0), 0, 0, 0, 0); PF.mface(eyes="open", mouth="flat", brows="calm", look=(0, .3)); sh = P.bone_w(mia, "upperarm01.L"); arms(mia, 0, None, (sh + f * .19 - up * .19 + s * .17, sh - s * .6 + f * .1 - up * .22, s * .95 + up * .1, up * .9 + f * .3)); sc = TW["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#fff0b0", "#ffffff")[i], turn=-90); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][1]) * 7) if i else 0; L = []
+    t = q.u; T = (("9", 0), ("10,009", .7), ("1,000,009", 1.35), ("∞", 2.1)); s_ = [a for a, b in T if t >= b][-1]; i = [a for a, b in T].index(s_); split(3.2); f, s = girl((2.4, -3.1, 0), 0, 0, 0, 0); PF.mface(eyes="open", mouth="flat", brows="calm", look=(0, .3)); sh = P.bone_w(mia, "upperarm01.L"); arms(mia, 0, None, (sh + f * .19 - up * .19 + s * .17, sh - s * .6 + f * .1 - up * .22, s * .95 + up * .1, up * .9 + f * .3)); sc = TW["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#fff0b0", "#ffffff")[i]); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][1]) * 7) if i else 0; L = []
     if i == 3:
         r = random.Random(int(t * 15)); L = [([c + f * .06 + Vector((r.uniform(-.05, .05), 0, r.uniform(-.04, .04))) + Vector((math.cos(a), 0, math.sin(a))) * d_ * r.uniform(.6, 1.2) for d_ in (.02, .07, .12, .18)], .0016, .9, 1) for a in [2 * math.pi * j / 9 + r.uniform(0, .5) for j in range(9)]]
     return B(time=.3, still=1, sunaz=160, cam=(c + f * (.62 - .10 * q.d) + up * .16 + s * .05, c + up * .02, 2, 44), light=L, shake=.02 * fl + (.02 if i == 3 else 0), ink=.9)

@@ -11,7 +11,7 @@ def eyes_png(k):
     """k 0..1: calm dark eyes under low brows -> burning white"""
     n = int(round(k * 10)); out = "/tmp/claude-0/-home-user--/1bb77a2a-702e-5f3f-b250-c3f3a3fcc492/scratchpad/eyes_%02d_%d.png" % (n, os.getpid())
     if not os.path.exists(out):
-        im = Image.open(H3.face_png(eyes="calm", brows="calm", smile=0)).convert("RGB"); W_, H_ = im.size; c = W_ / H3.FW; cx, cy = W_ * .25, H_ * .56 + 8 * c; sk = (245, 236, 232); ink = (24, 22, 44); d = ImageDraw.Draw(im); d.rectangle([cx - 270 * c, cy - 170 * c, cx + 270 * c, cy + 84 * c], fill=sk)
+        im = Image.open(H3.face_png(eyes="calm", brows="calm", smile=0)).convert("RGB"); im = im.resize((im.width * 4, im.height * 4), Image.LANCZOS); W_, H_ = im.size; c = W_ / H3.FW; cx, cy = W_ * .25, H_ * .56 + 8 * c; sk = (245, 236, 232); ink = (24, 22, 44); d = ImageDraw.Draw(im); d.rectangle([cx - 270 * c, cy - 170 * c, cx + 270 * c, cy + 84 * c], fill=sk)
         for g in (-1, 1):
             X = lambda u: cx + g * (140 + u) * c; Y = lambda v: cy + v * c
             top = [(-70, 6), (-40, -16), (0, -26), (40, -30), (78, -22)]; low = [(84, -4), (60, 30), (20, 42), (-24, 38), (-56, 22)]; sh = [(X(u), Y(v)) for u, v in top + low]; d.polygon(sh, fill=(250, 248, 246))
@@ -20,7 +20,7 @@ def eyes_png(k):
             d.polygon([(X(u), Y(v)) for u, v in ((-78, 14), (-42, -20), (0, -32), (42, -37), (96, -30), (90, -12), (76, -16), (40, -22), (0, -17), (-40, -7))], fill=ink); d.line([(X(u), Y(v)) for u, v in low[1:]], fill=(96, 74, 100), width=round(5 * c), joint="curve")
             d.polygon([(X(u), Y(v)) for u, v in ((-74, -50), (0, -78), (92, -100), (100, -90), (6, -58), (-72, -28))], fill=ink)
         d.rectangle([cx - 90 * c, cy + 110 * c, cx + 90 * c, cy + 260 * c], fill=sk); d.line([(cx - 44 * c, cy + 196 * c), (cx - 8 * c, cy + 190 * c), (cx + 46 * c, cy + 199 * c)], fill=ink, width=round(9 * c), joint="curve"); d.line([(cx + 4 * c, cy + 104 * c), (cx - 12 * c, cy + 124 * c), (cx + 4 * c, cy + 128 * c)], fill=(150, 112, 120), width=round(6 * c), joint="curve")
-        im.save(out)
+        im.resize((im.width // 2, im.height // 2), Image.LANCZOS).save(out)
     return out
 
 
@@ -52,7 +52,7 @@ def lights(k, ring, cam, f, s):
             L.append((pts[4:4 + int(21 * k)], .008, k, 1)); L += [(x, .004, .9 * k, 1) for x in q[1:]]
         hd = bpy.data.objects["kai_head"]; m = hd.matrix_world; R0 = max(v.co.length for v in hd.data.vertices)
         for g in (-1, 1):
-            e0 = -.06 * 180 - 180 * 8 / H3.FH; P_ = lambda u, v: m @ (alive._dir(g * 360 * (140 + u) / H3.FW, e0 - 180 * v / H3.FH) * R0 * 1.015); L += [([P_(u0, v + 4), P_((u0 + u1) / 2, v), P_(u1, v - 5)], .0065, .8 * k, 1) for v, u0, u1 in ((-10, 0, 54), (0, -34, 62), (10, -38, 54), (20, -26, 42))]
+            e0 = -.06 * 180 - 180 * 8 / H3.FH; P_ = lambda u, v: m @ (alive._dir(g * 360 * (140 + u) / H3.FW, e0 - 180 * v / H3.FH) * R0 * 1.015); L += [([P_(u, v) for u, v in ((-62, 6), (-40, -6), (0, -16), (40, -21), (74, -15), (80, -2), (58, 27), (20, 38), (-24, 34), (-52, 20))], .004, k, 3)]
     return L
 
 

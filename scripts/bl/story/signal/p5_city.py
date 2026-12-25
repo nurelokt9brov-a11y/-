@@ -100,7 +100,7 @@ def build(need):
     C["rub2"] = rubble(260, (-7, 7, 1.5, 12), 6, .04, .35, lambda x, y, s: abs(x) < 1.2 and y < 4); C["bear"] = W2.teddy((40, -200, 0)); C["bpos"] = [o.location - Vector((40, -200, 0)) for o in C["bear"]]
     GI["cr"] = [(bpy.data.objects.new("crumb", rock_bit(i)), Vector((r.uniform(-9, 9), r.uniform(-6, 6), r.uniform(-4, 4))), r.uniform(0, 1.8), r.uniform(-2, 2), r.uniform(.35, 1.5)) for i in range(34)]; [COL.objects.link(q[0]) for q in GI["cr"]]
     # the twelve blocks: slabs of wall across a second street, far to the side
-    C["scan"] = Scanner(hero, "L", 1.0, "hscan"); C["slab"] = []
+    C["scan"] = Scanner(hero, "L", 1.0, "hscan"); across(C["scan"], .042); C["slab"] = []
     for i in range(12):
         o = holed(i); o.location = (0, -400 - i * 9.0, 0); C["slab"].append(o)
 
@@ -140,7 +140,7 @@ def finger(q):
 
 def gone(q):
     """from above: half of the city is not there any more"""
-    elder((0, 1.06, 0), 0, 1, q.t); fly(1.30, (-.10, -.36, .98), 180, pitch=6); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -2.0, .3)), long=1.7, wide=1.5); return CB(time=q.t, cam=((.5 + 1.0 * q.d, -11 - 4 * q.d, 9.0 + 17 * q.d), (0, 34 + 10 * q.d, 0), 0, 18), mist=SMOKE, air=95)
+    elder((0, 1.06, 0), 0, 1, q.t); fly(1.30, (-.10, -.36, .98), 180, pitch=6); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -2.0, .3)), long=1.7, wide=1.5); return CB(time=q.t, cam=((.5 + 1.0 * q.d, -11 - 4 * q.d, 9.0 + 17 * q.d), (0, 17 + 4 * q.d, 0), 0, 17), mist=SMOKE, air=95)
 
 
 def through(q):
@@ -156,12 +156,12 @@ def bear(q):
 
 def comes(q):
     """I came for the girl"""
-    t = q.t; elder((0, 6.0 - .5 * q.u, 0), 0, 0, t); girl((.75, -1.6, 0), 180, t, 4); calm(t, (0, -.8, 0), 180, 0, 0, None, BREEZE(t), chin=2); return CB(time=t, cam=((.42 - .2 * q.d, -4.4, .82), (.05, 6, 1.75), 0, 27), mist=SMOKE)
+    t = q.t; elder((0, 4.4 - .5 * q.u, 0), 0, 0, t); girl((1.25, -1.2, 0), 180, t, 4); calm(t, (-1.15, -1.0, 0), 180, 0, 0, None, BREEZE(t), chin=2); return CB(time=t, cam=((.12 - .2 * q.d, -4.6, .62), (.03, 6, 1.75), 0, 25), mist=SMOKE)
 
 
 def digits(q):
     """four digits. After 9,999 it starts again from zero"""
-    t = q.u; T = [(0, "9,998"), (.35, "9,999"), (.95, "0,000"), (1.9, "10,000")]; s_ = [b for a, b in T if t >= a][-1]; i = [b for a, b in T].index(s_); pose(hero, (0, -.8, 0), 0, {"spine03": (6, 0, 0), "head": (24, 0, 0)}, None, headw=1.0); hero.rotation_mode = "XYZ"; d = {}; f, s = P.fwd(0), P.side_r(0); sh = P.bone_w(hero, "upperarm01.L"); arms(hero, 0, None, (sh + f * .30 - up * .20 + s * .24, sh - s * .6 + f * .1 - up * .25, s * .95 + up * .05, up * .9 + f * .3)); hero_eyes(0); alive.dress(t + 3, BREEZE(t), long=1.7, wide=1.5); sc = C["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#ff5a4a", "#ffffff")[i], turn=-90); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][0]) * 8); L = []
+    t = q.u; T = [(0, "9,998"), (.35, "9,999"), (.95, "0,000"), (1.9, "10,000")]; s_ = [b for a, b in T if t >= a][-1]; i = [b for a, b in T].index(s_); pose(hero, (0, -.8, 0), 0, {"spine03": (6, 0, 0), "head": (24, 0, 0)}, None, headw=1.0); hero.rotation_mode = "XYZ"; d = {}; f, s = P.fwd(0), P.side_r(0); sh = P.bone_w(hero, "upperarm01.L"); arms(hero, 0, None, (sh + f * .30 - up * .20 + s * .24, sh - s * .6 + f * .1 - up * .25, s * .95 + up * .05, up * .9 + f * .3)); hero_eyes(0); alive.dress(t + 3, BREEZE(t), long=1.7, wide=1.5); sc = C["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#ff5a4a", "#ffffff")[i]); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][0]) * 8); L = []
     if i == 3:
         L = [([c + f * .05 + Vector((math.cos(a), 0, math.sin(a))) * d_ for d_ in (.08, .10 + .30 * (1 - fl))], .003, fl, 1) for a in [2 * math.pi * j / 14 for j in range(14)]]
     return CB(time=q.t, sunaz=170, cam=(c + f * (.80 - .10 * q.d) + up * .20 - s * .05, c + up * .03, -2, 42), light=L, shake=.03 * fl if i else 0)
