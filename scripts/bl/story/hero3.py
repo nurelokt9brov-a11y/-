@@ -155,7 +155,7 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
     for s in (-1, 1):
         x, y = cx + s * 140, cy + 8
         rx, ry = 50, 62
-        opn = {"calm": 0.95, "open": 0.85, "wide": 1.15, "closed": 0.0, "narrow": 0.22, "soft": 1.0}[eyes] * (1 - blink)
+        opn = {"calm": 0.95, "open": 0.85, "wide": 1.15, "closed": 0.0, "narrow": 0.22, "soft": 1.0, "strain": 0.72}[eyes] * (1 - blink)
         lid = y + ry - 2 * ry * opn
         if opn > 0.03:
             mask = Image.new("L", im.size, 0)
@@ -178,6 +178,8 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
         by = y - 92
         if brows == "up":
             d.line([(x - 46, by - 6), (x, by - 22), (x + 46, by - 6)], fill=ink, width=16, joint="curve")
+        elif brows == "hard":                                 # full effort: heavy, deep brows and the folds between them
+            d.polygon([(x + s * 62, by - 24), (x - s * 44, by + 26), (x - s * 40, by + 44), (x + s * 60, by + 2)], fill=ink); d.line([(cx + s * 16, by - 6), (cx + s * 24, by + 30)], fill=(90, 70, 100), width=7); d.line([(x - 40, y + 82), (x, y + 92), (x + 40, y + 82)], fill=(120, 100, 130), width=6, joint="curve")
         elif brows == "down":
             d.line([(x + s * 46, by - 10), (x - s * 40, by + 14)], fill=ink, width=16)
         elif brows == "sad":
@@ -185,7 +187,16 @@ def face_png(eyes="calm", brows="calm", mouth=0.0, smile=0.0, look=(0.0, 0.0), b
         else:
             d.line([(x - 36, by + 2), (x, by - 5), (x + 38, by + 1)], fill=(70, 70, 100), width=6, joint="curve")
     my = cy + 165
-    if mouth > 0.08:
+    if mouth <= -1:                                           # -1 clenched teeth, -2 a shout; sweat in both
+        w, a_, b_ = (86, 30, 34) if mouth > -1.5 else (78, 62, 74); out = [(cx - w, my + 8), (cx - w * .55, my - a_), (cx + w * .55, my - a_), (cx + w, my + 8), (cx + w * .60, my + b_), (cx - w * .60, my + b_)]; d.polygon(out, fill=(250, 248, 244) if mouth > -1.5 else (96, 24, 36))
+        if mouth > -1.5:
+            d.line([(cx - w, my + 5), (cx + w, my + 5)], fill=ink, width=6); [d.line([(cx + q * 27, my - a_), (cx + q * 27, my + b_)], fill=ink, width=5) for q in (-2, -1, 0, 1, 2)]
+        else:
+            d.polygon([(cx - w * .62, my - a_ + 6), (cx + w * .62, my - a_ + 6), (cx + w * .50, my - a_ + 26), (cx - w * .50, my - a_ + 26)], fill=(250, 248, 244)); d.ellipse([cx - 40, my + 26, cx + 40, my + 78], fill=(206, 88, 96)); d.polygon([(cx - 60, my + b_ + 3), (cx + 60, my + b_ + 3), (cx + 60, my + b_ + 30), (cx - 60, my + b_ + 30)], fill=(245, 236, 232))
+        d.line(out + out[:2], fill=ink, width=11, joint="curve")
+        for x, y in ((cx - 235, cy - 70), (cx + 228, cy - 20), (cx + 250, cy + 90), (cx - 215, cy + 70)):
+            d.polygon([(x, y - 30), (x + 13, y), (x - 13, y)], fill=(150, 200, 236)); d.ellipse([x - 14, y - 12, x + 14, y + 16], fill=(150, 200, 236)); d.ellipse([x - 7, y - 4, x - 1, y + 4], fill=(255, 255, 255))
+    elif mouth > 0.08:
         w, h = 26 + mouth * 8, 10 + mouth * 32
         d.ellipse([cx - w, my - h, cx + w, my + h], fill=(80, 22, 30), outline=ink, width=10)
     elif eyes == "soft":

@@ -1,5 +1,5 @@
 """python3 join_part.py <2|3|4> <scratch> <sound.wav> <out.mp4> : all drawings of a part in their order (15 a second, shown twice), with sound; stops if one is missing or broken"""
-import sys, os, glob, subprocess, shutil, hits
+import sys, os, glob, subprocess, shutil, math, hits
 from multiprocessing import Pool
 from PIL import Image
 P, SP, WAV, OUT = sys.argv[1:5]; F = {}
@@ -17,11 +17,11 @@ D = SP + "/hits%s" % P; shutil.rmtree(D, ignore_errors=True); os.makedirs(D)
 
 def one(i):
     p = F[i // 2][0]
-    if hits.state(P, i / 30)[0] <= 0:
+    m = hits.near(P, i / 30)
+    if hits.state(P, i / 30)[0] <= 0 and not m:
         return p
-    h = hits.state(P, i / 30)[1]
-    if h and h[2] and h[0] < .06:                                            # the impact pictures are drawn from the last moment before it
-        p = F[i // 2 - 1][0]
+    if m and -1e-6 < i / 30 - m[0] < hits.FIRE:                                            # the impact pictures are drawn from the last moment before it
+        p = F[max(0, math.ceil(m[0] * 15 - 1e-6) - 1)][0]
     o = "%s/%05d.jpg" % (D, i); hits.shot(Image.open(p).convert("RGB"), P, i / 30).save(o, quality=96, subsampling=0); return o
 
 

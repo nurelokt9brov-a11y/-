@@ -75,7 +75,7 @@ def build(need):
         x, y = r.uniform(-9, 9), r.uniform(-12, 14)
         if abs(x) > 3.4:
             rock("peb%d" % i, (x, y, .1), r.uniform(.12, .42), r.choice(st_), i, 2)
-    bm_ = [M("#a39a9c", shade="#4f4870", blotch=.5, bscale=1.4, mix2="#b4a9a4"), M("#c9bfc2", shade="#6f6690", blotch=.3), M("#958c92", shade="#474067", blotch=.5, bscale=1.4, mix2="#a59b9c")]; G_["r1"], G_["r5"], G_["r10"] = boulder("rock1", .56, bm_, 11, 46), boulder("rock5", 1.0, bm_, 22, 54), boulder("rock10", 1.30, bm_, 35, 60); G_["dust"] = Rubble(34, M("#d6ccd6", shade="#9a8fb2"), .20, "dust", 3, True); G_["big"] = Rubble(60, M("#d0c4cc", shade="#8f84aa"), 1.15, "dustb", 8, True); G_["rub"] = Rubble(70, st_[0], .42, "rub", 4); G_["scan"] = Scanner(hero, "L", 1.0)
+    bm_ = [M("#a39a9c", shade="#4f4870", blotch=.5, bscale=1.4, mix2="#b4a9a4"), M("#c9bfc2", shade="#6f6690", blotch=.3), M("#958c92", shade="#474067", blotch=.5, bscale=1.4, mix2="#a59b9c")]; G_["r1"], G_["r5"], G_["r10"] = boulder("rock1", .80, bm_, 11, 46), boulder("rock5", 1.75, bm_, 22, 54), boulder("rock10", 2.1, bm_, 35, 60); G_["dust"] = Rubble(34, M("#d6ccd6", shade="#9a8fb2"), .20, "dust", 3, True); G_["big"] = Rubble(60, M("#d0c4cc", shade="#8f84aa"), 1.15, "dustb", 8, True); G_["rub"] = Rubble(70, st_[0], .42, "rub", 4); G_["scan"] = Scanner(hero, "L", 1.0)
     G_["wall"] = Rubble(64, M("#cfc3cf", shade="#8b80a8"), 3.2, "dustw", 12, True); G_["fly"] = Rubble(46, st_[1], 1.05, "fly", 9); pf = [puff("ring", 300 + j, M("#d6cad4", shade="#8f84ac")) for j in range(4)]; G_["ring"] = []
     for i in range(64):
         o = bpy.data.objects.new("ringp", pf[i % 4]); COL.objects.link(o); o.visible_shadow = False; o.hide_render = True; G_["ring"].append((o, 2 * math.pi * (i + r.uniform(-.4, .4)) / 64, r.uniform(.8, 1.35), r.uniform(.88, 1.06)))
@@ -152,37 +152,62 @@ def touch(o, p, d):
     m = o.matrix_world.inverted(); ok, c, *_ = o.ray_cast(m @ p, (m.to_3x3() @ d).normalized()); return o.matrix_world @ c if ok else p + d * .5
 
 
-def shove(t, o, x0, y, T0, T1, T2, hz, deep, gow):
-    """a whole body push along +x. T0 the palms hit the stone, until T1 he strains and it only rocks, then it breaks loose and he runs after it till T2"""
-    ln = T2 - T1; ks = [T0 - .28, T0 - .10, T0, T0 + .55 * (T1 - T0), T1, T1 + .30 * ln, T1 + .62 * ln, T2]; K_ = lambda *v: kf(t, list(zip(ks, v))); st = ss(t, T0, T0 + .12) * (1 - ss(t, T1, T1 + .12)); tb = lambda a, b: st * (.6 * math.sin(t * 57 + a) + .4 * math.sin(t * 35 + b)); gone_ = gow * max(0, t - T1) ** 1.7
-    roll(o, x0, gone_ + .035 * st * math.sin((t - T0) * 13) * ss(t, T0, T1), y); bpy.context.view_layer.update()
-    le = K_(16, 34, 40, 52, 58, 50, 40, 26) + deep; d = {"upperleg01__L": (K_(-22, -50, -58, -72, -80, -8, 22, -20), 0, -6), "lowerleg01__L": (K_(20, 48, 62, 80, 84, 30, 22, 26), 0, 0), "foot__L": (K_(-4, 0, -6, -10, -8, -20, -34, -8), 0, 0), "upperleg01__R": (K_(4, 14, 18, 24, 32, -44, -66, 14), 0, 7), "lowerleg01__R": (K_(18, 34, 26, 18, 6, 74, 62, 18), 0, 0), "foot__R": (K_(-16, -34, -36, -36, -34, -14, 0, -24), 0, 0),
-         "spine05": (le * .5 + tb(0, 1), 0, K_(8, -6, 0, 5, -3, -8, 8, -5)), "spine03": (le * .42 + 1.2 * tb(3, 2), K_(-14, -6, 0, 3, 0, 8, -8, 6), K_(-5, 0, 2, -3, 2, 5, -4, 2)), "neck01": (-6, 0, 0), "head": (K_(-10, -16, -12, 8, -4, -30, -26, -16) + 1.5 * tb(1, 5), 0, 3 * tb(2, 2))}
-    pose(hero, (x0 - 1.5, y, 0), 90, d, None, headw=1.0); f, s = P.fwd(90), P.side_r(90); shd = [P.bone_w(hero, "upperarm01." + q) for q in "LR"]; c0 = (shd[0] + shd[1]) / 2; reach = K_(.74, .56, .42, .36, .40, .47, .55, .66 + .25 * (gone_ > 1)); con = touch(o, Vector((x0 - 2.5, y, hz)), f); hero.location.x += min(con.x, x0 - .2 + .55 * (t > T1) * (T2 - T1)) - reach - c0.x; bpy.context.view_layer.update(); tg = {}
+def shove(t, o, x0, y, T0, T1, T2, hz, deep, gow, keep=False, up_=0):
+    """a whole body push along +x. T0 the palms hit the stone, until T1 he strains and it only rocks, then it breaks loose and he drives after it till T2"""
+    ln = T2 - T1; ks = [T0 - .24, T0 - .08, T0, T0 + .5 * (T1 - T0), T1, T1 + .30 * ln, T1 + .62 * ln, T2]; K_ = lambda *v: kf(t, list(zip(ks, v))); st = ss(t, T0, T0 + .12) * (1 - ss(t, T1, T1 + .12)); tb = lambda a, b: st * (.6 * math.sin(t * 57 + a) + .4 * math.sin(t * 35 + b)); gone_ = gow * max(0, t - T1) ** 1.7; near = keep and t > T1
+    roll(o, x0, gone_ + .04 * st * math.sin((t - T0) * 13) * ss(t, T0, T1), y); bpy.context.view_layer.update(); le = K_(20, 42, 50, 64, 72, 66, 68 if keep else 48, 66 if keep else 28) + deep
+    lt, lk, rt, rk = K_(-26, -56, -66, -78, -84, -4, 30, -70 if keep else -20), K_(22, 52, 66, 80, 84, 26, 14, 72 if keep else 26), K_(6, 18, 26, 32, 40, -50, -80, 36 if keep else 14), K_(18, 32, 22, 14, 2, 76, 78, 8 if keep else 18)
+    for n_ in range(4 if t < T1 + .01 else 1):
+        d = {"upperleg01__L": (lt, 0, -6), "lowerleg01__L": (lk, 0, 0), "foot__L": (max(-40, min(12, -(lt + lk))), 0, 0), "upperleg01__R": (rt, 0, 7), "lowerleg01__R": (rk, 0, 0), "foot__R": (max(-42, min(12, -(rt + rk) + 6)), 0, 0),
+             "spine05": (le * .5 + tb(0, 1), 0, K_(8, -6, 0, 5, -3, -8, 8, -5)), "spine03": (le * .40 + 1.2 * tb(3, 2), K_(-14, -6, 0, 3, 0, 8, -8, 6), K_(-5, 0, 2, -3, 2, 5, -4, 2)), "neck01": (-6, 0, 0), "head": (K_(-14, -24, -22, -10, -16, -36, -32, -34 if keep else -16) - up_ + 1.5 * tb(1, 5), 0, 3 * tb(2, 2))}
+        pose(hero, (x0 - 3, y, 0), 90, d, None, headw=1.0); dz = P.bone_w(hero, "foot.L").z - P.bone_w(hero, "foot.R").z
+        if t >= T1 + .01 or dz < .02:
+            break
+        lt += dz * 62; lk -= dz * 62                                         # both soles stay on the ground
+    f, s = P.fwd(90), P.side_r(90); shd = [P.bone_w(hero, "upperarm01." + q) for q in "LR"]; c0 = (shd[0] + shd[1]) / 2; reach = K_(.80, .58, .46, .42, .46, .48, .50, .48 if keep else .95) + .006 * up_ * (t < T1); far = Vector((x0 - 4, y, hz)); con = touch(o, far, f); hero.location.x += (con.x if keep or t < T1 else min(con.x, x0 - .2 + .55 * (T2 - T1))) - reach - c0.x; bpy.context.view_layer.update(); tg = {}
     for sd, g in (("R", 1), ("L", -1)):
-        sh = P.bone_w(hero, "upperarm01." + sd); on_ = touch(o, Vector((x0 - 2.5, y + g * -.16, hz + .03 * g)), f) - f * .10; free = sh + f * K_(.30, .42, .4, .4, .4, .46, .46, .40) + up * K_(.05, .0, 0, 0, 0, -.10, -.12, -.22) + s * g * .04; w = ss(t, T0 - .10, T0) * (1 - ss(t, T1 + .42 * ln, T1 + .75 * ln)); tg[sd] = (free.lerp(on_, w), sh + s * g * K_(.6, .7, .8, .8, .7, .5, .5, .5) - up * .6 - f * .25, up * (.85 - .35 * (1 - w)) + f * (.45 + .4 * (1 - w)) - s * g * .1, -s * g + f * .2)
-    arms(hero, 90, tg["R"], tg["L"]); scan(False); a = t - T1; ft = P.bone_w(hero, "foot.R")
-    G_["dust"].at(a, (x0 - .2, y, .05), 5.5, 1.0, (180, 70), life=1.0) if a > 0 else G_["dust"].at(t - T0, (ft.x, ft.y, .03), 2.4, .5, (180, 60), life=.5); G_["rub"].at(a, (x0 - .1, y, .1), 4.5, 3.2, (180, 95), life=2); [setattr(r_[0], "scale", r_[0].scale * (.16 + .05 * (n_ % 4))) for n_, r_ in enumerate(G_["rub"].o) if not r_[0].hide_render]; cracks(.10 * ss(t, T0, T1) + .06 * ss(t, T1, T1 + .1), (x0 - .1, y))
-    face(hero, eyes="narrow" if T0 < t < T1 + .1 else "wide" if t > T1 + .1 else "open", brows="down" if t < T1 + .15 else "up", smile=-.35 if T0 < t < T1 + .1 else .2 * (t > T1 + .3), look=(0, .1)); return a
+        sh = P.bone_w(hero, "upperarm01." + sd); on_ = touch(o, far + s * g * .20 + up * .04 * g, f) - f * .10; free = sh + f * K_(.30, .42, .4, .4, .4, .46, .46, .40) + up * K_(.05, .0, 0, 0, 0, -.10, -.12, -.22) + s * g * .04; w = ss(t, T0 - .08, T0) * (1 if keep else 1 - ss(t, T1 + .42 * ln, T1 + .75 * ln)); tg[sd] = (free.lerp(on_, w), sh + s * g * K_(.6, .7, .8, .8, .7, .5, .5, .5) - up * .6 - f * .25, up * (.85 - .35 * (1 - w)) + f * (.45 + .4 * (1 - w)) - s * g * .1, -s * g + f * .2)
+    arms(hero, 90, tg["R"], tg["L"]); scan(False); a = t - T1; ft = P.bone_w(hero, "foot.R"); G_["foot"] = ft.copy(); r_ = o["r"]
+    G_["dust"].at(a, (x0 - .5 * r_, y, .05), 6 + 2 * r_, 1.4 + r_, (180, 80), life=1.2) if a > 0 else G_["dust"].at((t - T0) % .3 + .03, (ft.x, ft.y, .02), 2.6, .8, (180, 50), life=.35) if t > T0 else G_["dust"].off()
+    G_["big"].at(a, (x0 + .5, y + 1.3, .1), 5.0 * r_, .8 * r_, (20, 150), life=2.0) if a > 0 and r_ > 1 else G_["big"].off(); G_["rub"].at(a, (x0 - .3 * r_, y, .1), 5, 3.4, (180, 95), life=2); [setattr(r2[0], "scale", r2[0].scale * (.16 + .06 * (n_ % 4))) for n_, r2 in enumerate(G_["rub"].o) if not r2[0].hide_render]; cracks((.10 * ss(t, T0, T1) + .06 * ss(t, T1, T1 + .1)) * r_, (x0 - .1, y))
+    grit = T0 <= t < T1; face(hero, eyes="strain" if t < T1 + .5 * ln or keep else "wide", brows="hard" if T0 - .05 < t and (keep or t < T1 + .4 * ln) else "down" if t < T1 else "up", mouth=-1 if grit else -2 if t >= T1 and (keep or t < T1 + .4 * ln) else 0, smile=0, look=(0, .1)); return a
 
 
 def push1(q):
     """one ton: he throws himself against it, it rocks, then it runs away from him"""
-    t = q.t; a = shove(t, G_["r1"], 0, 0, 14.52, 15.05, 15.95, .74, 9, 2.6); e = ss(t, 15.05, 15.9)
-    return base(cam=((-.35 + .5 * e, -4.0 + .1 * q.d, .82), (-.12 + .62 * e, 0, .80), 1.5, 30), labels=[(G_["r1"].location + up * .74, "1 TON", "#ffd564", 58)] if t < 15.7 else [], wave=[Vector((-.45, 0, .7)), a * .9] if 0 <= a < .4 else None)
+    t = q.t; a = shove(t, G_["r1"], 0, 0, 14.50, 15.05, 15.95, .92, 4, 2.9); e = ss(t, 15.05, 15.9)
+    return base(cam=((-.55 + .7 * e, -4.35 + .1 * q.d, .72), (-.22 + .72 * e, 0, .92), 1.5, 29), labels=[(G_["r1"].location + up * .98, "1 TON", "#ffd564", 58)] if t < 15.7 else [], wave=[Vector((-.6, 0, .9)), a * .9] if 0 <= a < .4 else None)
 
 
 def ball(q):
     """it runs like a ball, towards us; he looks at his own hands"""
-    u = q.u; o = G_["r1"]; y = -.2 - 3.7 * u; hop = abs(math.sin(u * 5.2)) * .30 * math.exp(-u * .9); o.location = (.9, y, .5 + hop); o.rotation_euler = (3.7 * u / .56, .3, 0); w = ss(u, .55, .95); f, s = push_pose((-.2, 1.7, 0), 0, 0, True); L_, R_ = P.bone_w(hero, "upperarm01.L"), P.bone_w(hero, "upperarm01.R"); c = (L_ + R_) / 2
+    u = q.u; o = G_["r1"]; y = -.2 - 3.7 * u; hop = abs(math.sin(u * 5.2)) * .30 * math.exp(-u * .9); o.location = (1.35, y, o["r"] * .88 + hop); o.rotation_euler = (3.7 * u / o["r"], .3, 0); w = ss(u, .55, .95); f, s = push_pose((-.2, 1.7, 0), 0, 0, True); L_, R_ = P.bone_w(hero, "upperarm01.L"), P.bone_w(hero, "upperarm01.R"); c = (L_ + R_) / 2
     arms(hero, 0, *[((c + f * .33 - up * .30 + s * g * .13).lerp(P.bone_w(hero, "upperarm01." + sd) - up * .46 + f * .12 + s * g * .10, 1 - w), P.bone_w(hero, "upperarm01." + sd) + s * g * .55 - up * .6 - f * .2, f * .75 + up * .35 - s * g * .2, s * g + up * .3) for sd, g in (("R", 1), ("L", -1))]); S.turn(hero, "head", Matrix.Rotation(R(17 * w), 3, "X")); face(hero, eyes="wide", brows="up", smile=.2 + .3 * w, look=(.3 - .3 * w, -.2 - .5 * w)); scan(False); G_["dust"].at((u * 1.65) % .6, (.9, -.2 - 3.7 * (u // .6048) * .6048, .05), 1.2, .3, life=.35)
     return base(cam=((-.75 + .1 * q.d, -3.6, .95), (.10, .9, 1.22), -2, 29))
 
 
+def five(t, up_=0, hz=1.04):
+    return shove(t, G_["r5"], .6, 0, 17.50, 18.32, 18.74, hz, 2, 4.2, True, up_)
+
+
 def push5(q):
-    """five tons: the same, heavier; the ground gives way under his feet first"""
-    t = q.t; a = shove(t, G_["r5"], .13, 0, 17.80, 18.30, 18.78, 1.12, -4, 3.6); e = ss(t, 18.3, 18.75)
-    return base(cam=((-1.15 + .35 * e, -4.55 + .1 * q.d, .80), (-.22 + .40 * e, 0, 1.06), 2, 28), labels=[(G_["r5"].location + up * 1.22, "5 TONS", "#ffd564", 64)], wave=[Vector((-.75, 0, 1.1)), a * 1.1] if 0 <= a < .4 else None)
+    """five tons: the stone is twice his height. He lies against it with the whole body"""
+    five(q.t); return base(cam=((-1.7 + .2 * q.d, -6.3 + .3 * q.d, .62), (-.15, 0, 1.52), 2.5, 25), labels=[(G_["r5"].location + up * 1.62 - Vector((0, .6, 0)), "5 TONS", "#ffd564", 66)])
+
+
+def foot5(q):
+    """close: the back foot digs itself into the ground"""
+    five(q.t); w = G_["foot"]; return base(cam=((w.x - .72, w.y - 1.12, .17), (w.x + .30 - .05 * q.d, w.y, .24), -4, 34), ink=1.0, shake=.006)
+
+
+def face5(q):
+    """close: teeth"""
+    five(q.t, 34, .80); S.turn(hero, "head", Matrix.Rotation(R(-40), 3, "Z")); bpy.context.view_layer.update(); h = P.bone_w(hero, "head"); return base(cam=(h + Vector((.62 - .05 * q.d, -1.50 + .16 * q.d, -.12)), h + Vector((.12, 0, .10)), 5, 36), ink=1.0, shake=.008)
+
+
+def go5(q):
+    """it gives way: he drives it before him in a cloud of dust"""
+    a = five(q.t); e = q.d; return base(cam=((-2.7 + .7 * e, -5.6, .42), (.05 + .65 * e, 0, 1.42), -3, 24), wave=[Vector((-1.0, 0, 1.2)), a * 1.2] if a >= 0 else None)
 
 
 def lift10(q):
@@ -192,8 +217,8 @@ def lift10(q):
     pose(hero, (0, 0, 0), 24, d, None, headw=1.0); ft = (P.bone_w(hero, "foot.L") + P.bone_w(hero, "foot.R")) / 2; hero.location.x -= ft.x; hero.location.y -= ft.y; bpy.context.view_layer.update(); f, s = P.fwd(24), P.side_r(24); c = (P.bone_w(hero, "upperarm01.L") + P.bone_w(hero, "upperarm01.R")) / 2
     a_ = K_(.20, .20, .24, .36, .53, .56); top_ = P.bone_w(hero, "head", True); z = max(c.z + a_, top_.z + .10) + .008 * sh_(1, 7); ct = Vector((c.x, c.y, 0)) * .55 - f * K_(.16, .16, .10, .03, 0, 0); side_ = K_(.46, .46, .42, .36, .31, .31)
     arms(hero, 24, *[(Vector((c.x, c.y, z - .05)) + s * g * side_ + f * .10, P.bone_w(hero, "upperarm01." + sd) + s * g * .9 - up * .35 - f * .15, up * .25 - f * .55 + s * g * .5, -s * g + up * .1) for sd, g in (("R", 1), ("L", -1))]); o = G_["r10"]; o.rotation_euler = (.2 + R(1.2 * sh_(4, 4)), .4 + R(sw * .8), .1); bpy.context.view_layer.update(); lo = min((o.matrix_world.to_3x3() @ v.co).z for v in o.data.vertices); o.location = (ct.x, ct.y, z - lo)
-    face(hero, eyes="narrow" if .12 < u < 1.0 else "open", brows="down" if u < 1.1 else "up", smile=-.35 if u < 1.05 else .5, look=(0, .3 if u < .9 else .7)); scan(False); cracks(.035 + .10 * ss(u, .2, .75) + .05 * ss(u, 1.0, 1.1), (0, 0)); G_["dust"].at(u - 1.02, (0, 0, .05), 4.2, .7, life=.9) if u > 1.02 else G_["dust"].off(); G_["rub"].at(u - .22, (ct.x, ct.y + .35, z + .35), 2.2, .5, (90, 105), life=2) if u > .22 else G_["rub"].off(); [(setattr(r_[0], "scale", r_[0].scale * (.16 + .03 * (n_ % 4))), setattr(r_[0].location, "z", r_[0].location.z + .5 * math.sin(n_ * 2.4) * (r_[0].location.z > .4)), n_ % 5 and setattr(r_[0], "hide_render", True)) for n_, r_ in enumerate(G_["rub"].o)]
-    return base(cam=((-1.55 + .25 * q.d, -4.45 + .1 * q.d, .55), (.04, 0, 1.38 + .47 * ss(u, .3, 1.05)), -2.5, 24), labels=[(o.location + up * 1.36, "10 TONS", "#ffd564", 70)], ink=.85)
+    face(hero, eyes="strain" if u < 1.08 else "open", brows="hard" if u < 1.1 else "up", mouth=-1 if u < .75 else -2 if u < 1.08 else 0, smile=0 if u < 1.08 else .5, look=(0, .3 if u < .9 else .7)); scan(False); cracks(.035 + .10 * ss(u, .2, .75) + .05 * ss(u, 1.0, 1.1), (0, 0)); G_["dust"].at(u - 1.02, (0, 0, .05), 4.2, .7, life=.9) if u > 1.02 else G_["dust"].off(); G_["rub"].at(u - .22, (ct.x, ct.y + .35, z + .35), 2.2, .5, (90, 105), life=2) if u > .22 else G_["rub"].off(); [(setattr(r_[0], "scale", r_[0].scale * (.16 + .03 * (n_ % 4))), setattr(r_[0].location, "z", r_[0].location.z + .5 * math.sin(n_ * 2.4) * (r_[0].location.z > .4)), n_ % 5 and setattr(r_[0], "hide_render", True)) for n_, r_ in enumerate(G_["rub"].o)]
+    return base(cam=((-1.8 + .25 * q.d, -4.9 + .1 * q.d, .40), (.04, 0, 1.55 + .45 * ss(u, .3, 1.05)), -2.5, 23), labels=[(o.location + up * .2 - Vector((0, 1.9, 0)), "10 TONS", "#ffd564", 70)], ink=.85)
 
 
 def wind(q):
@@ -250,4 +275,4 @@ def zero(q):
     t = q.t; h0 = -16 + 16 * ss(t, 25.25, 25.65); stand_pose(hero, 0, (0, 13.2, 0), 14, headw=1.0, kind="wrist", br=1.0 * math.sin(t * 2.4), hp=h0 * .9); f = P.fwd(14); s = P.side_r(14); scan(True, "0", up * .85 + f * .45 - s * .1); face(hero, eyes="closed" if q.n in (9, 10) else "open", brows="up" if t > 25.3 else "calm", smile=0, look=(0, -.5 if t < 25.2 else .1)); h = P.bone_w(hero, "head"); return base(cam=(h + f * 2.0 - s * (.95 - .12 * q.d) + up * .10, h - up * .02 + s * .12, -1.5, 34), nums=[(top(hero), "0", 10000)], pop=pop(t, 25.06))
 
 
-SHOTS = [(12.05, s0(), enter), (14.24, s0("r1"), push1), (16.0, s0("r1"), ball), (17.6, s0("r5"), push5), (18.7333, s0("r10"), lift10), (20.2667, s0(), wind), (21.22, s0(), gone), (22.2, s0(), wide), (23.5, after, wrist), (25.0, after, zero)]; END = 26.0
+SHOTS = [(12.05, s0(), enter), (14.24, s0("r1"), push1), (16.0, s0("r1"), ball), (17.3333, s0("r5"), push5), (17.8, s0("r5"), foot5), (18.0667, s0("r5"), face5), (18.3333, s0("r5"), go5), (18.7333, s0("r10"), lift10), (20.2667, s0(), wind), (21.22, s0(), gone), (22.2, s0(), wide), (23.5, after, wrist), (25.0, after, zero)]; END = 26.0

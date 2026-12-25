@@ -2,8 +2,8 @@
 EV[part] = [(moment, force 0..1, how fast it calms down, impact pictures, centre of the blow x y)]"""
 import sys, os, math
 import numpy as np
-from PIL import Image, ImageFilter
-EV = {"2": [(19.78, .30, 6, 0, .45, .5), (8.16, .32, 6, 0, .52, .5), (21.05, 1.0, 1.9, 1, .33, .52), (22.2, .85, 1.7, 0, .5, .55), (32.95, .30, 7, 0, .4, .7), (34.05, .38, 6, 0, .4, .5), (38.75, .55, 4, 0, .5, .8)]}
+from PIL import Image, ImageFilter, ImageDraw
+EV = {"2": [(15.05, .28, 7, 0, .4, .6), (18.33, .50, 4.5, 0, .4, .55), (19.78, .30, 6, 0, .45, .5), (8.16, .32, 6, 0, .52, .5), (21.05, 1.0, 1.9, "gold", .362, .47), (22.2, .85, 1.7, 0, .5, .55), (32.95, .30, 7, 0, .4, .7), (34.05, .38, 6, 0, .4, .5), (38.75, .55, 4, 0, .5, .8)]}
 
 
 def wob(t, s):
@@ -23,18 +23,116 @@ def state(part, t):
     return A, hit
 
 
+# ---- a mighty blow: the light gathers, one white ink picture, torn fire in flat colours, rings and lightning in the dark, then the world again
+PRE = .30; INK = .067; FIRE = .233; DARK = .367; TAIL = 1.15
+PAL = {"gold": ((255, 214, 40), (226, 44, 10), (70, 190, 255)), "violet": ((214, 120, 255), (120, 16, 190), (255, 90, 160))}
+_C = {}
+
+
+def field(seed, w=256, h=256, octs=(4, 8, 16, 32)):
+    """soft noise that closes on itself from left to right"""
+    k = (seed, w, h, octs)
+    if k not in _C:
+        r = np.random.default_rng(seed); o = np.zeros((h, w))
+        for n, q in enumerate(octs):
+            g = r.random((q + 1, q)); g = np.concatenate([g, g[:, :1]], 1); y, x = np.linspace(0, q - 1e-6, h), np.linspace(0, q - 1e-6, w); a, b = y.astype(int), x.astype(int); u, v = (y - a)[:, None], (x - b)[None]; u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
+            o += .55 ** n * ((g[a][:, b] * (1 - v) + g[a][:, b + 1] * v) * (1 - u) + (g[a + 1][:, b] * (1 - v) + g[a + 1][:, b + 1] * v) * u)
+        _C[k] = (o - o.min()) / (o.max() - o.min())
+    return _C[k]
+
+
+def polar(W, H, x, y):
+    k = ("p", W, H, x, y)
+    if k not in _C:
+        a, b = np.meshgrid((np.arange(W) + .5) / W - x, ((np.arange(H) + .5) / H - y) * H / W); _C[k] = (np.arctan2(b, a) / (2 * np.pi) + .5, np.hypot(a, b))
+    return _C[k]
+
+
+def smp(f, u, v):
+    h, w = f.shape; y, x = np.clip(v, 0, 1) * (h - 1.001), (u % 1) * w; a, b = y.astype(int), x.astype(int); p, q = y - a, x - b; b %= w; c = (b + 1) % w
+    return (f[a, b] * (1 - q) + f[a, c] * q) * (1 - p) + (f[a + 1, b] * (1 - q) + f[a + 1, c] * q) * p
+
+
+def bolt(d, rnd, p, q, w, col, dep=0):
+    """one drawn lightning from p to q with side branches"""
+    P_ = [p, q]
+    for n in range(6):
+        P_ = [c for a, b in zip(P_, P_[1:]) for c in (a, ((a[0] + b[0]) / 2 + rnd.uniform(-.24, .24) * (b[1] - a[1]), (a[1] + b[1]) / 2 + rnd.uniform(-.24, .24) * (b[0] - a[0])))] + [P_[-1]]
+    m = len(P_)
+    for n in range(m - 1):
+        d.line([P_[n], P_[n + 1]], fill=col, width=max(1, int(w * (1 - .75 * n / m))))
+    if dep < 2:
+        for n in range(3 - dep):
+            c = P_[rnd.randrange(m // 5, m - 4)]; ln = math.hypot(q[0] - p[0], q[1] - p[1]) * rnd.uniform(.2, .42); an = math.atan2(q[1] - p[1], q[0] - p[0]) + rnd.choice((-1, 1)) * rnd.uniform(.4, 1.0); bolt(d, rnd, c, (c[0] + ln * math.cos(an), c[1] + ln * math.sin(an)), w * .5, col, dep + 1)
+
+
+def light(im, core, col, rad):
+    """add a drawn mask as light: hard bright core with a coloured glow around it"""
+    W, H = im.shape[1], im.shape[0]; s = core.resize((W // 4, H // 4), Image.BILINEAR); g = sum(np.asarray(s.filter(ImageFilter.GaussianBlur(r_)).resize((W, H), Image.BILINEAR)).astype(np.float32) * k for r_, k in ((rad / 4, 2.2), (rad, 1.6))) / 255
+    c = np.asarray(core).astype(np.float32)[..., None] / 255; im = im + np.minimum(g, 1.1)[..., None] * np.array(col, np.float32); return im * (1 - c) + 255 * c
+
+
+def mighty(im, u, f, x, y, pal, seed):
+    """im = the drawing of this moment, u = seconds from the blow"""
+    import random
+    c1, c2, c3 = PAL[pal]; W, H = im.size; A, D = polar(W, H, x, y); X, Y = x * W, y * H; k30 = int(round(u * 30)); rnd = random.Random(seed * 97 + k30 // 2); a = np.asarray(im).astype(np.float32); core = Image.new("L", (W, H), 0); d = ImageDraw.Draw(core); sc = W / 1920
+    if u < 0:                                                                # the light goes out of the world and into the fist
+        e = (1 + u / PRE) ** 1.6; dim = 1 - e * .80 * np.clip((D - .03) * 4.5, 0, 1); a = a * dim[..., None] * (1 - e * np.array([0, .10, -.12])[None, None] * np.clip(D * 5, 0, 1)[..., None])
+        for n in range(3):
+            r = ((1 - (u / PRE + 1 + n / 3) % 1) * .34 + .015) * W; b = rnd.uniform(0, 360); [d.arc([X - r, Y - r, X + r, Y + r], b + j * 120, b + j * 120 + 78 * e, fill=int(255 * e), width=max(1, int(7 * sc * e))) for j in range(3)]
+        for n in range(int(2 + 5 * e)):
+            an = rnd.uniform(0, 6.28); r = W * rnd.uniform(.05, .10 + .16 * e); bolt(d, rnd, (X, Y), (X + r * math.cos(an), Y + r * math.sin(an)), 7 * sc, 255, 1)
+        r = 34 * sc * e * f; d.ellipse([X - r, Y - r, X + r, Y + r], fill=255); return Image.fromarray(np.clip(light(a, core, c1, 46 * sc), 0, 255).astype(np.uint8))
+    tear = smp(field(seed + 3), A, np.clip(np.log(D * 9 + .12) * .20 + .45 - u * .9, 0, 1)); fine = smp(field(seed + 5, 512, 256, (16, 32, 64)), A, np.clip(D * .9, 0, 1) ** .5 * .99)
+    if u < INK - .001:                                                       # white paper: only the ink of the last drawing, a broken ring, drops
+        g = np.asarray(im.convert("L").filter(ImageFilter.GaussianBlur(1.2 * sc))).astype(np.float32); gx = np.abs(np.roll(g, 2, 1) - np.roll(g, -2, 1)) + np.abs(np.roll(g, 2, 0) - np.roll(g, -2, 0)); ink = np.clip((gx - 44) / 30, 0, 1) * (D < .34 + .2 * tear) + (g < 38) * (D < .36 + .16 * fine) * 1.0; R0 = .20 + .5 * u / INK * .3
+        ink = np.maximum(ink, (np.abs(D - R0) < .016 * np.clip(fine * 2.2 - .9, 0, 1)) * 1.0); ink = np.maximum(ink, (D > .30) * (smp(field(seed + 9, 720, 4, (180,)), A, 0 * D) > .90) * (tear > .35) * 1.0); k = np.clip(ink, 0, 1)[..., None]; return Image.fromarray((np.array([252, 251, 245.]) * (1 - k) + np.array([12, 10, 24.]) * k).astype(np.uint8))
+    if u < FIRE - .001:                                                      # torn fire in flat colours, the fighter a black cut-out in front of it
+        q = (u - INK) / (FIRE - INK); R_ = (.24 + .20 * q) * (.6 + .4 * f); n0 = A * 26 + 1.1 * smp(field(seed + 7), A, 0 * D + .3); tri = np.abs(n0 % 1 - .5) * 2; ln = smp(field(seed + 11, 720, 8, (26,)), A, 0 * D + .5); n1 = A * 61 + 2 * ln; tr2 = np.abs(n1 % 1 - .5) * 2
+        rim = R_ * (.62 + 1.5 * ln * (1 - tri) ** 1.5 + .35 * (1 - tr2) ** 2 + .30 * (tear - .5) + .10 * (fine - .5)); v = D / rim; o = np.empty_like(a); o[:] = (16, 8, 22); an = np.abs((A * 90 + 3 * ln) % 1 - .5); o[(an < .16 * np.clip(D * 2 - .2, 0, 1)) & (ln > .42)] = c2
+        o[v < 1.50] = c2; o[v < 1.16] = c1; o[v < .84] = (255, 253, 240); o[(np.abs(D - R_ * 1.9) < .010 + .012 * fine) & (tear > .38)] = (255, 253, 240)
+        p = np.asarray(im.filter(ImageFilter.GaussianBlur(1.5 * sc))).astype(np.float32); g = p.mean(-1); m = (((g < 54) | (p[..., 2] - p[..., 0] > 62) | (g > 122)) & (D < .36)).astype(np.uint8) * 255; M_ = Image.fromarray(m).resize((W // 4, H // 4), Image.BILINEAR).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5)); m = np.asarray(M_) > 127
+        from scipy import ndimage as nd
+        L_, cnt = nd.label(m); DQ = np.asarray(Image.fromarray(D.astype(np.float32)).resize((W // 4, H // 4))); sz = nd.sum(m, L_, range(1, cnt + 1)) if cnt else []; keep = np.zeros_like(m)
+        for n in range(cnt):
+            keep |= (L_ == n + 1) if sz[n] > .003 * m.size and not ((L_[:H // 100] == n + 1).any() or DQ[L_ == n + 1].min() > .10) else False
+        K_ = Image.fromarray((nd.binary_fill_holes(np.pad(nd.binary_closing(np.pad(keep, 8, mode='edge'), iterations=4)[8:-8, 8:-8], ((0, 1), (0, 0)), mode='edge'))[:-1] * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(2.5 * sc)); k = np.asarray(K_); ed = np.asarray(K_.filter(ImageFilter.MaxFilter(9))); o[ed > 128] = c1; o[k > 128] = (10, 6, 16)
+        return Image.fromarray(o.astype(np.uint8)).filter(ImageFilter.GaussianBlur(.8 * sc))
+    s = f * math.exp(-max(0, u - DARK) * 3.0)                                # rings, lightning and burning splinters; first in the dark, then over the world
+    if u < DARK - .001:
+        a = a * .16 * (1 - .5 * np.clip(D * 2, 0, 1))[..., None]
+    else:
+        b = min(1, .42 + (u - DARK) * 1.15); a = a * (b + (1 - b) * np.clip(1 - D * 2.2, 0, 1))[..., None]; a = a + np.clip(1 - D / (.34 + u * .5), 0, 1)[..., None] ** 2 * np.array(c1) * .55 * s
+    for n in range(4):
+        r = W * (.05 + (u - INK) * (1.55 - .30 * n) - .05 * n); wd = int(sc * (26 - 5 * n) * s)
+        if r > 0 and wd > 0:
+            b = (seed * 40 + n * 77) % 360; [d.arc([X - r, Y - r, X + r, Y + r], b + j * 90 + 9 * j, b + j * 90 + 88 - 16 * n + 6 * j, fill=int(255 * min(1, s * 1.3)), width=max(1, int(wd * (.35 + .65 * ((j + n) % 2))))) for j in range(4)]
+    for n in range(int(9 * s)):
+        an = rnd.uniform(0, 6.28); r0 = W * .03; r = W * rnd.uniform(.18, .55) * (.5 + s * .6); bolt(d, rnd, (X + r0 * math.cos(an), Y + r0 * math.sin(an)), (X + r * math.cos(an), Y + r * math.sin(an)), 11 * sc * (.4 + s), 255)
+    a = light(a, core, np.array(c3) * min(1, .3 + s), 40 * sc); sp = Image.new("L", (W, H), 0); d = ImageDraw.Draw(sp); r2 = random.Random(seed)
+    for n in range(int(150 * f)):                                            # splinters fly straight out and fall
+        an, v0, z = r2.uniform(0, 6.28), r2.uniform(.12, 1.25), r2.uniform(.4, 1.0); e = (1 - math.exp(-(u) * 3.2)) / 3.2; e2 = (1 - math.exp(-(u - .035) * 3.2)) / 3.2; w = (1 - u / TAIL) * z
+        if w > .05:
+            d.line([(X + W * v0 * e2 * math.cos(an), Y + W * v0 * e2 * math.sin(an) + W * .16 * u * u), (X + W * v0 * e * math.cos(an), Y + W * v0 * e * math.sin(an) + W * .17 * u * u)], fill=int(255 * min(1, w * 1.6)), width=max(1, int(8 * sc * w)))
+    a = light(a, sp, c1, 18 * sc); return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+
+
+def near(part, t):
+    """the mighty blow that rules this moment"""
+    b = [e for e in EV.get(part, []) if e[3] and -PRE < t - e[0] + 1e-6 and t - e[0] < TAIL]
+    after = [e for e in b if t - e[0] > -1e-6]; return max(after, key=lambda e: e[0]) if after else (b[0] if b else None)
+
+
 def shot(im, part, t):
     """one picture of the film at the moment t"""
-    A, hit = state(part, t)
+    A, hit = state(part, t); m = near(part, t); W, H = im.size
+    if m:
+        im = mighty(im, max(0, t - m[0]) if t > m[0] - 1e-6 else t - m[0], m[1], m[4], m[5], m[3], int(m[0] * 10) % 89)
     if A <= 0:
         return im
-    W, H = im.size
-    if hit and hit[2] and hit[0] < .06:                                      # two drawn pictures: pale, then dark, only shapes
-        g = np.asarray(im.convert("L").filter(ImageFilter.GaussianBlur(.8))).astype(float) / 255; x, y = np.meshgrid(np.arange(W) / W - hit[3], (np.arange(H) / H - hit[4]) * H / W); an = np.arctan2(y, x); d = np.hypot(x, y); ray = (np.sin(an * 23 + 4 * np.sin(an * 7)) * .5 + .5) * np.clip((d - .08) * 3.2, 0, .55); k = np.clip((g - .36 + .10 * np.exp(-(d / .05) ** 2) + ray * .5) * 9, 0, 1)
-        k = k if hit[0] < .03 else 1 - k; lo, hi = np.array([16, 12, 40.]), np.array([255, 248, 226.]); im = Image.fromarray((lo + (hi - lo) * k[..., None]).astype(np.uint8))
     z = 1.012 + .058 * A + (.07 * hit[1] * math.exp(-hit[0] * 16) if hit else 0); dx, dy, ro = 40 * A * wob(t, 1), 34 * A * wob(t, 5), .95 * A * wob(t * .8, 9)
     def look(z, dx=dx, dy=dy):
         a = math.radians(ro); c, s = math.cos(a) / z, math.sin(a) / z; cx, cy = W / 2, H / 2; return im.transform((W, H), Image.AFFINE, (c, s, cx - c * (cx + dx) - s * (cy + dy), -s, c, cy + s * (cx + dx) - c * (cy + dy)), Image.BICUBIC)
-    if hit and not (hit[2] and hit[0] < .06):                                # streaks from the blow
+    if hit and not (hit[2] and hit[0] < FIRE):                                # streaks from the blow
         k = .055 * hit[1] * (1 - hit[0] / .24); n = 5; return Image.fromarray(np.mean([np.asarray(look(z + k * i / n)).astype(np.float32) for i in range(n)], 0).astype(np.uint8))
     return look(z)
