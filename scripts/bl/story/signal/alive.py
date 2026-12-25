@@ -48,12 +48,12 @@ def warm(k=(1.0, .84, .72)):
 
 
 
-def dress(t, wind=(0, 0, 0), hair=False):
+def dress(t, wind=(0, 0, 0), hair=False, long=1.0, wide=1.0):
     bpy.context.view_layer.update(); hd = bpy.data.objects["kai_head"]; m = hd.matrix_world; q = m.to_3x3(); s = q.col[0].length; qi = (q * (1 / s)).inverted(); wl = qi @ Vector(wind); W = min(wl.length, 3.2); wn = wl.normalized() if W > .01 else Vector((0, 0, 0)); g = qi @ Vector((0, 0, -1)); R0 = max(v.co.length for v in hd.data.vertices)
     warm()
     if hair:
         _hair(t, m, q, wl, W, wn, g, R0)
-    _tails(t, wind, m, q, W, R0)
+    _tails(t, wind, m, q, W, R0, long, wide)
 
 
 def _hair(t, m, q, wl, W, wn, g, R0):
@@ -97,13 +97,13 @@ def _hair(t, m, q, wl, W, wn, g, R0):
     _mesh("he_ears", vs, fs, skin, 5).matrix_world = m
 
 
-def _tails(t, wind, m, q, W, R0):
+def _tails(t, wind, m, q, W, R0, long=1.0, wide=1.0):
     # tails of the headband
     vs, fs = [], []; b_ = m @ (Vector((0, .98, .36)) * R0); back = (q @ Vector((0, 1, 0))).normalized(); Ww = Vector(wind)
     for ph, ln, sd in ((0, .62, .035), (1.7, .50, -.035)):
-        p = b_ + q.col[0].normalized() * sd * .5; n = 16; b0 = len(vs); h_ = min(1, .2 + .4 * W)
+        p = b_ + q.col[0].normalized() * sd * .5 * wide; n = 28; ln *= long; b0 = len(vs); h_ = min(1, .2 + .4 * W)
         for i in range(n + 1):
-            u = i / n; fl = math.sin(t * (7 + 5 * h_ * 2) - u * 7 + ph) * u; fy = math.cos(t * (6 + 4 * h_ * 2) - u * 5 + ph) * u; dr = (back * .6 * (1 - u) + Ww * .8 - UP * .8 / (1 + 1.2 * W) + UP * fl * (.15 + .4 * h_) + back.cross(UP) * fy * (.15 + .3 * h_)).normalized(); wd = (UP * .8 + back.cross(UP) * .4).normalized() * .024 * (1 - .3 * u); wd = wd * (.12 if i == n else 1); vs += [p + wd, p - wd]; p = p + dr * ln / n
+            u = i / n; fl = math.sin(t * (7 + 5 * h_ * 2) - u * 7 + ph) * u; fy = math.cos(t * (6 + 4 * h_ * 2) - u * 5 + ph) * u; dr = (back * .6 * (1 - u) + Ww * .8 - UP * .8 / (1 + 1.2 * W) + UP * fl * (.15 + .4 * h_) + back.cross(UP) * fy * (.15 + .3 * h_)).normalized(); wd = (UP * .8 + back.cross(UP) * .4).normalized() * .024 * wide * (1 - .3 * u); wd = wd * (.12 if i == n else 1); vs += [p + wd, p - wd]; p = p + dr * ln / n
         fs += [(b0 + 2 * i, b0 + 2 * i + 1, b0 + 2 * i + 3, b0 + 2 * i + 2) for i in range(n)]
     new = "he_tails" not in O; o = _mesh("he_tails", vs, fs, bpy.data.materials["he_band"], 5)
     if new:

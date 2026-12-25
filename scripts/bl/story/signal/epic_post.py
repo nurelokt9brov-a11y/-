@@ -48,4 +48,18 @@ def epic(img, z, m, people, W, H, gf, yy, xx):
         if d > 0:
             r = 2.6 * f / d; e = np.exp(-((xx - x * W) ** 2 + ((yy - y * H) * 1.5) ** 2) / (2 * r * r))[..., None]; r2 = r * .30; e2 = np.exp(-((xx - x * W) ** 2 + ((yy - y * H) * 1.6) ** 2) / (2 * r2 * r2))[..., None]; out = 1 - (1 - np.clip(out, 0, 1)) * (1 - e * min(1, .60 * m.get("hotk", 1)) * np.array([1.0, .42, .10])) * (1 - e2 * min(1, .85 * m.get("hotk", 1)) * np.array([1, .80, .42]))
     p = people; w_ = img * np.array([.88, .80, .96]); w_ = w_ + (w_ * w_ * (3 - 2 * w_) - w_) * .4; out = out * (1 - p) + w_ * p                     # people keep their clean paint in evening shade
+    if m.get("light"):                                                        # lines of living light: a sharp white-hot core and a wide golden glow
+        from PIL import ImageDraw, ImageFilter
+        for front in (0, 1):
+            im = Image.new("L", (W, H), 0); dr = ImageDraw.Draw(im)
+            for l_, w_, k_, fr in m["light"]:
+                if fr == front:
+                    P_ = [(x * W, y * H, max(1.0, w_ * f / d)) for x, y, d in l_ if d > 0]
+                    for a, b, d_ in zip(P_, P_[1:], [x[2] for x in l_ if x[2] > 0][1:]):
+                        X_, Y_ = int(np.clip((a[0] + b[0]) / 2, 0, W - 1)), int(np.clip((a[1] + b[1]) / 2, 0, H - 1))
+                        if front and z[Y_, X_] < d_ - .10:                    # something stands before it
+                            continue
+                        dr.line([a[:2], b[:2]], fill=int(255 * k_), width=max(1, round((a[2] + b[2]) / 2))); q = b[2] / 2; q > 1.2 and dr.ellipse([b[0] - q, b[1] - q, b[0] + q, b[1] + q], fill=int(255 * k_))
+            if im.getbbox():
+                B = lambda s: np.asarray(im.filter(ImageFilter.GaussianBlur(s * H / 1080)), np.float32) / 255; g_ = B(1.0)[..., None] * np.array([1, .96, .80]); e_ = np.clip(B(9) * 1.1, 0, 1)[..., None] * np.array([1.0, .66, .20]) * .85; h_ = np.clip(B(48) * 1.6, 0, 1)[..., None] * np.array([1.0, .45, .12]) * .75; v_ = 1 if front else 1 - people; o_ = 1 - (1 - np.clip(out, 0, 1)) * (1 - np.clip(e_, 0, 1) * v_) * (1 - np.clip(h_, 0, 1) * v_); c_ = np.clip(B(.8) * 1.15, 0, 1)[..., None] * v_; out = o_ * (1 - c_) + np.array([1, .97, .84]) * c_
     out = np.clip(out, 0, 1); return out + (out * out * (3 - 2 * out) - out) * .30

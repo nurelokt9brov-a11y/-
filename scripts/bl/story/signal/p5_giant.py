@@ -73,7 +73,7 @@ def hbase(yaw, cock=1.0):
 
 def leap(t, pos, yaw, cock=1.0, blend=None):
     """a recorded jump: t seconds into it (deepest crouch .93, off the ground 1.25, highest 1.6); pos = under his feet while he stands"""
-    hbase(yaw, cock); u = min(max(0, t * 60), len(JUMP) - 1.01); i = int(u); f = u - i; A, B = JUMP[i], JUMP[i + 1]
+    hbase(yaw + 180, cock); u = min(max(0, t * 60), len(JUMP) - 1.01); i = int(u); f = u - i; A, B = JUMP[i], JUMP[i + 1]
     for n, v in A["q"].items():
         b = hero.pose.bones[n]; b.matrix_basis = Matrix.Translation(b.location) @ Quaternion(v).slerp(Quaternion(B["q"][n]), f).to_matrix().to_4x4() @ Matrix.Diagonal(b.scale).to_4x4()
     z = A["off"][2] * (1 - f) + B["off"][2] * f; hero.location = Vector(pos) + up * ((z + .10) if t < 1.2 else .10 + .04); bpy.context.view_layer.update()
@@ -113,7 +113,7 @@ def stroll(t, x, y0, yaw, z=None):
     mid = (P.bone_w(hero, "upperleg01.L") + P.bone_w(hero, "upperleg01.R")) / 2; hero.location += Vector((p.x, p.y, gz + .04 + hip)) - mid; bpy.context.view_layer.update(); return p, gz
 
 
-def stand(t, yaw=178, up_=14):
+def stand(t, yaw=178, up_=14, turned=180):
     """he stands, loose arms, chest breathing, chin up"""
     leap(.05 + .12 * math.sin(t * 1.3) ** 2, (HX, HY, ground(HX, HY)), yaw, cock=.35); s = P.side_r(yaw); S.turn(hero, "spine03", Matrix.Rotation(R(3 + 1.5 * math.sin(t * 3.2)), 3, s)); S.turn(hero, "head", Matrix.Rotation(R(up_), 3, s)); bpy.context.view_layer.update()
 
