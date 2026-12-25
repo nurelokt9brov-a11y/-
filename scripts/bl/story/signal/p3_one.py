@@ -48,7 +48,7 @@ def sprint(rig, x, yaw, ph, y=0.0, headw=1.0, big=1.0, cock=0.0, lean=1.0):
 
 def trail(x, yaw, n, key):
     """dust kicked up behind a runner, a fresh cloud with every step"""
-    f = P.fwd(yaw); b = (n % 4) / 15 + .05; AR[key].at(b, tuple(Vector((x, 0, .08)) - f * (.35 + 7.0 * b)), 3.4, 1.5, (math.degrees(math.atan2(-f.y, -f.x)), 50), life=.45)
+    f = P.fwd(yaw); b = (n % 4) / 15 + .14; AR[key].at(b, tuple(Vector((x, 0, .05)) - f * (.10 + 5.5 * b)), 8.5, 3.0, (math.degrees(math.atan2(-f.y, -f.x)), 50), life=.45)
 
 
 def charge(q, X0, X1, zoom):
@@ -58,11 +58,11 @@ def charge(q, X0, X1, zoom):
 
 
 def rush1(q):
-    t, xs = charge(q, 3.9, 1.35, 0); return base(cam=((.8 - .7 * q.d, -7.6 + 1.7 * q.d, .85), (.0, 0, 1.40), 3 - 4 * q.d, 50), nums=[(top(hero), "0", 3), (top(B9), "500", 4)], shake=.035, ink=.75)
+    t, xs = charge(q, 4.3, 1.35, 0); return base(cam=((.8 - .7 * q.d, -7.6 + 1.7 * q.d, .85), (.0, 0, 1.40), 3 - 4 * q.d, 27), nums=[(top(hero), "0", 3), (top(B9), "500", 4)], shake=.035, ink=.75)
 
 
 def rush2(q):
-    t, xs = charge(q, 2.5, .92, 1); return base(cam=((-.15, -5.2 + 1.5 * q.d, .80), (-.05, 0, 1.28), -3 + 2 * q.d, 48), shake=.045, ink=.8)
+    t, xs = charge(q, 2.5, .92, 1); return base(cam=((-.15, -4.5 + 1.1 * q.d, .80), (-.05, 0, 1.28), -3 + 2 * q.d, 27), shake=.045, ink=.8)
 
 
 def tap(q):
@@ -76,7 +76,7 @@ def tap(q):
         thrown(B9, .36 + 9 * e * e + 4.5 * e, .02, -90, max(.03, e * 1.3), 1.10 + .5 * e, 46 * ss(e, .05, .34), seed=1); look(9, eyes="wide" if a < .27 else "closed", mouth="a", brows="up", look=(0, -.4))
     sR, sL = P.bone_w(hero, "upperarm01.R"), P.bone_w(hero, "upperarm01.L"); tgt = Vector((-.10, -.10, 1.33)); r_ = (sR - f * .20 - up * .20 + s * .16).lerp(tgt, ss(a, -.21, 0)) + f * .06 * ss(a, 0, .3); curl(hero, "R"); l_ = sL + (f * .34 - up * .12).lerp(-f * .20 - up * .40 - s * .18, ss(a, -.18, .02)); arms(hero, 90, (r_, sR + s * .6 - up * .5, f - up * .02, up * .5 - s * .8), (l_, sL - f * 1.0 - s * .4 - up * .3))
     face(hero, eyes="calm", brows="down" if a < .3 else "calm", smile=0, look=(.2, 0)); AR["dust"].at(a, (-.1, 0, .06), 7, 1.0, (0, 180), life=1.0); AR["dust2"].at(a - .03, (.1, .5, .06), 9, 2.2, (90, 150), life=1.2); AR["rub"].at(a, (.0, .1, .05), 3.6, 6, (0, 180), life=1.2)
-    ax = max(0, a - .27); return base(cam=((-.32 + .5 * ax, -3.35 - .9 * ax, 1.02), (-.05 + .8 * ax, 0, 1.36), -2 + 5 * max(0, a), 35), shake=.10 * math.exp(-a * 4) if a >= 0 else .03, ink=.8)
+    ax = max(0, a - .27); return base(cam=((-.32 + .5 * ax, -3.35 - .9 * ax, 1.02), (-.05 + .8 * ax, 0, 1.36), -2 + 5 * max(0, a), 31), shake=.10 * math.exp(-a * 4) if a >= 0 else .03, ink=.8)
 
 
 def curl(rig, sd):
@@ -101,13 +101,26 @@ G = {}
 
 
 def s_fly():
-    show(hero, B9); AR["dust2"].off()
+    far_ring(False); show(hero, B9); AR["dust2"].off()
     if "hole" not in G:                                                      # a broken dark opening in the wall
         r = random.Random(2); n = 18; o = mesh("hole", [(0, 0, 0)] + [(0, math.cos(2 * math.pi * i / n) * r.uniform(.9, 1.5), math.sin(2 * math.pi * i / n) * r.uniform(.75, 1.15)) for i in range(n)], [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)], K.flat("holem", "#2a1a30")); o.location = (12.90, 0, 1.25); G["hole"] = o
 
 
+def far_ring(off):
+    """from low down the far circle on the sand breaks into dashes: away with it"""
+    if off and "ringo" not in G:
+        G["ringo"] = [(o, o.hide_render) for o in bpy.data.objects if o.name.startswith(("ring", "wholer")) and o.type == "MESH" and max(abs(v.co.x) + abs(v.co.y) for v in o.data.vertices) > 7]
+        [setattr(o, "hide_render", True) for o, _ in G["ringo"]]
+    elif not off and "ringo" in G:
+        [setattr(o, "hide_render", h) for o, h in G.pop("ringo")]
+
+
+def s_rush():
+    s_all(); far_ring(True)
+
+
 def s_all():
-    show(hero, B9); "hole" in G and setattr(G["hole"], "hide_render", True); [AR[k].off() for k in ("dust", "dust2", "rub")]
+    far_ring(False); show(hero, B9); "hole" in G and setattr(G["hole"], "hide_render", True); [AR[k].off() for k in ("dust", "dust2", "rub")]
 
 
 def silent(q):
@@ -121,4 +134,4 @@ def silent(q):
     crowd_act(q.t, "gasp", 0, near=near); bpy.context.view_layer.update(); return base(cam=(tuple(c * (RAD - 2.2 + .5 * q.d) + up * 3.9), tuple(c * (RAD + 4.6) + up * 4.25), -1.5, 31), nums=[(o.matrix_world @ AR["gasp"][i][1], "{:,}".format((120, 300, 80, 640, 210, 55, 900, 420, 150)[j % 9]), j) for j, (o, i, _, row, *_r) in enumerate(AR["aud"]) if row < 6 and (o.location - c * (RAD + 3)).length < 6.5], ink=.7)
 
 
-SHOTS = [(0, s_all, wide), (1.05, s_all, meet), (2.12, s_all, laughing), (46 / 15, s_all, rush1), (3.80, s_all, six), (5.40, s_all, rush2), (5.867, s_all, tap), (6.60, s_fly, flying), (7.72, s_all, silent)]; END = 9.0
+SHOTS = [(0, s_all, wide), (1.05, s_all, meet), (2.12, s_all, laughing), (46 / 15, s_rush, rush1), (3.80, s_all, six), (5.40, s_rush, rush2), (5.867, s_rush, tap), (6.60, s_fly, flying), (7.72, s_all, silent)]; END = 9.0
