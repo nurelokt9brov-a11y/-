@@ -4,7 +4,7 @@ B9 = CT[9]; HX = -.75; TAP = 91 / 15
 
 
 def build(need):
-    people(("laugh", "gasp"), ("laugh", "gasp")); hide(B9); build_arena(("laugh", "gasp")); AR["dust2"] = Rubble(40, M("#f0dcc0", shade="#b89aa0"), .55, "dust", 9, True)
+    people(("laugh", "gasp"), ("laugh", "gasp")); hide(B9); build_arena(("laugh", "gasp")); AR["dust2"] = Rubble(40, M("#f0dcc0", shade="#b89aa0"), .55, "dust", 9, True); AR["bits"] = Rubble(70, M("#c08a68", shade="#744860"), .085, "bits", 11)
 
 
 def base(**k):
@@ -75,7 +75,7 @@ def tap(q):
     else:
         thrown(B9, .36 + 9 * e * e + 4.5 * e, .02, -90, max(.03, e * 1.3), 1.10 + .5 * e, 46 * ss(e, .05, .34), seed=1); look(9, eyes="wide" if a < .27 else "closed", mouth="a", brows="up", look=(0, -.4))
     sR, sL = P.bone_w(hero, "upperarm01.R"), P.bone_w(hero, "upperarm01.L"); tgt = Vector((-.10, -.10, 1.33)); r_ = (sR - f * .20 - up * .20 + s * .16).lerp(tgt, ss(a, -.21, 0)) + f * .06 * ss(a, 0, .3); curl(hero, "R"); l_ = sL + (f * .34 - up * .12).lerp(-f * .20 - up * .40 - s * .18, ss(a, -.18, .02)); arms(hero, 90, (r_, sR + s * .6 - up * .5, f - up * .02, up * .5 - s * .8), (l_, sL - f * 1.0 - s * .4 - up * .3))
-    face(hero, eyes="calm", brows="down" if a < .3 else "calm", smile=0, look=(.2, 0)); AR["dust"].at(a, (-.1, 0, .06), 7, 1.0, (0, 180), life=1.0); AR["dust2"].at(a - .03, (.1, .5, .06), 9, 2.2, (90, 150), life=1.2); AR["rub"].at(a, (.0, .1, .05), 3.6, 6, (0, 180), life=1.2)
+    face(hero, eyes="calm", brows="down" if a < .3 else "calm", smile=0, look=(.2, 0)); AR["dust"].at(a, (-.1, 0, .06), 7, 1.0, (0, 180), life=1.0); AR["dust2"].at(a - .03, (.1, .5, .06), 9, 2.2, (90, 150), life=1.2); AR["bits"].at(a, (.0, .15, .05), 5.5, 5.5, (60, 170), life=1.2)
     ax = max(0, a - .27); return base(cam=((-.32 + .5 * ax, -3.35 - .9 * ax, 1.02), (-.05 + .8 * ax, 0, 1.36), -2 + 5 * max(0, a), 31), shake=.10 * math.exp(-a * 4) if a >= 0 else .03, ink=.8)
 
 
@@ -101,7 +101,7 @@ G = {}
 
 
 def s_fly():
-    far_ring(False); show(hero, B9); AR["dust2"].off()
+    far_ring(False); show(hero, B9); AR["dust2"].off(); AR["bits"].off()
     if "hole" not in G:                                                      # a broken dark opening in the wall
         r = random.Random(2); n = 18; o = mesh("hole", [(0, 0, 0)] + [(0, math.cos(2 * math.pi * i / n) * r.uniform(.9, 1.5), math.sin(2 * math.pi * i / n) * r.uniform(.75, 1.15)) for i in range(n)], [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)], K.flat("holem", "#2a1a30")); o.location = (12.90, 0, 1.25); G["hole"] = o
 
@@ -120,7 +120,7 @@ def s_rush():
 
 
 def s_all():
-    far_ring(False); show(hero, B9); "hole" in G and setattr(G["hole"], "hide_render", True); [AR[k].off() for k in ("dust", "dust2", "rub")]
+    far_ring(False); show(hero, B9); "hole" in G and setattr(G["hole"], "hide_render", True); [AR[k].off() for k in ("dust", "dust2", "rub", "bits")]
 
 
 def silent(q):

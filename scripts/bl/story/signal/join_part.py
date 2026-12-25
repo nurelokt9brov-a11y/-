@@ -22,7 +22,7 @@ def one(i):
         return p
     if m and -1e-6 < i / 30 - m[0] < hits.FIRE:                                            # the impact pictures are drawn from the last moment before it
         p = F[max(0, math.ceil(m[0] * 15 - 1e-6) - 1)][0]
-    o = "%s/%05d.jpg" % (D, i); hits.shot(Image.open(p).convert("RGB"), P, i / 30).save(o, quality=96, subsampling=0); return o
+    o = "%s/%05d.jpg" % (D, i); im = Image.open(p).convert("RGB"); fg = "%s/fig/%s_%04d.png" % (SP, P, max(0, math.ceil(m[0] * 15 - 1e-6) - 1)) if m else ""; hits.shot(im, P, i / 30, Image.open(fg).convert("L").resize(im.size) if fg and os.path.exists(fg) else None).save(o, quality=96, subsampling=0); return o
 
 
 with Pool(3) as pool:

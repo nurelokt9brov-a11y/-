@@ -4,7 +4,7 @@ python3 stage.py <chars6.blend> <tmp dir> <out dir> <module> anim <k>:<n>[:a-b] 
 A module gives SHOTS = [(start, setup or None, draw)], END, build(needed shot numbers). draw(q) returns what the camera sees; q has t (narrator), u (since the cut), d (0..1), n (drawing in the shot)."""
 import sys, os, json, time, importlib
 import numpy as np
-CH, OD, OUTD, MOD, MODE, JOB = sys.argv[1:7]; os.makedirs(OD, exist_ok=True); os.makedirs(OUTD, exist_ok=True); PID = "%s_%d" % (MOD, os.getpid() if MODE == "still" else int(JOB.split(":")[0])); sys.argv = ["x", CH, os.path.join(OD, PID), "960"]
+CH, OD, OUTD, MOD, MODE, JOB = sys.argv[1:7]; os.makedirs(OD, exist_ok=True); os.makedirs(OUTD, exist_ok=True); PID = "%s_%d" % (MOD, os.getpid() if MODE in ("still", "mask") else int(JOB.split(":")[0])); sys.argv = ["x", CH, os.path.join(OD, PID), "960"]
 import ep_cast as E
 from ep_cast import *
 from people_face import face as pface
@@ -157,11 +157,11 @@ if __name__ == "__main__":
     DRY = MODE == "dry"
     if DRY:                                                                  # every scene acted, nothing drawn: finds mistakes in a minute
         todo = list(range(f0, f1, int(JOB)))
-    elif MODE == "still":
+    elif MODE in ("still", "mask"):
         todo = [int(round(float(t) * FPS)) for t in JOB.split(",")]
     else:
         k, n, *ab = JOB.split(":"); a, b = [int(q) for q in ab[0].split("-")] if ab else (f0, f1); L = [f for f in range(a, b)]; todo = [f for i, f in enumerate(L) if (i // 6) % int(n) == int(k)]      # runs of six neighbours, so that both workers share every shot
-    path = lambda f: os.path.join(OUTD, "%s%04d.png" % (MOD[:2] + MOD[-1] if MODE == "x" else "", f)); todo = [f for f in todo if MODE in ("still", "dry") or not os.path.exists(path(f))]
+    path = lambda f: os.path.join(OUTD, "%s%04d.png" % (MOD[:2] + MOD[-1] if MODE == "x" else "", f)); todo = [f for f in todo if MODE in ("still", "dry", "mask") or not os.path.exists(path(f))]
     if todo:
         m.build({of(f) for f in todo})
     def away():                                                              # nobody keeps a place from the shot before: who is not posed in this one is out of sight
@@ -182,6 +182,10 @@ if __name__ == "__main__":
         p, t, roll, lens = r.pop("cam"); sh = r.pop("shake", 0)
         if sh:
             rn = random.Random(f); p, t = [Vector(v) + Vector([rn.uniform(-1, 1) * sh for _ in range(3)]) for v in (p, t)]
+        if MODE == "mask":                                                   # only the fighters, as a flat cut-out for the impact picture
+            aim(p, t, roll, lens); keep = {o for r_ in [hero, champ, mia] + list(CT.values()) if r_ for o in r_.children_recursive}; back_ = [(o, o.hide_render) for o in bpy.data.objects if o.type in ("MESH", "CURVE", "FONT") and o not in keep and not o.hide_render]; [setattr(o, "hide_render", True) for o, _ in back_]; taa = sc.eevee.taa_render_samples; sc.eevee.taa_render_samples = 1
+            pre = os.path.join(OD, PID); K.render(pre, 2); g_ = np.load(pre + "_buf.npz")["i"][..., 1]; sc.eevee.taa_render_samples = taa; [setattr(o, "hide_render", h) for o, h in back_]; from PIL import Image as I_
+            I_.fromarray(((g_ < 100) * 255).astype(np.uint8)).resize((1920, 1080), I_.LANCZOS).save(os.path.join(OUTD, "%s_%04d.png" % (MOD[1], f))); print("MASK", f, float((g_ < 100).mean()), float(g_.min()), float(g_.max()), flush=True); continue
         aim(p, t, roll, lens); nums = [[*prj(p_ + up * .06), t_, *prj(p_ - up * .13)[:2], i_] for p_, t_, i_ in r.pop("nums", [])]; pre = os.path.join(OD, PID); T1 = time.time(); r["faces"] = [prj(v) for v in r.get("faces", [])]; r.update({k: prj(r[k]) for k in ("lamp", "moon") if isinstance(r.get(k), Vector)}); r.update({k: [prj(v) for v in r[k]] for k in ("glow", "bulbs") if r.get(k) and isinstance(r[k][0], Vector)}); r.get("wave") and r.update(wave=[*prj(r["wave"][0])[:2], r["wave"][1]]); r.get("part") and r.update(part=[prj(r["part"][0]), r["part"][1]]); r["labels"] = [[*prj(v), *w] for v, *w in r.get("labels", [])]
         json.dump(dict(dict(grade="city", ink=.8, pop=1), **r, set=MOD, nums=nums, cam=[list(v) for v in sc.camera.matrix_world], fx=sc.camera.data.lens / 36, layout=os.path.join(OUTD, "layout%d.json" % i) if MODE != "still" else None), open(pre + "_meta.json", "w")); K.render(pre, 2); T2 = time.time(); ep_post.draw(pre, path(f)[:-4] + ".tmp%d.png" % os.getpid()); os.replace(path(f)[:-4] + ".tmp%d.png" % os.getpid(), path(f))
         print("FRAME", f, "shot", i, "act %.1f render %.1f post %.1f" % (T1 - T0, T2 - T1, time.time() - T2), flush=True)

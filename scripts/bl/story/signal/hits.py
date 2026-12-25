@@ -159,11 +159,11 @@ def rush(im, t, r):
     a = np.asarray(im).astype(np.float32); d = np.asarray(D).astype(np.float32)[..., None] / 255; a = a * (1 - .75 * d); return Image.fromarray(np.clip(light(a, L, (255, 236, 200), 9 * sc), 0, 255).astype(np.uint8))
 
 
-def shot(im, part, t):
+def shot(im, part, t, figures=None):
     """one picture of the film at the moment t"""
     A, hit = state(part, t); m = near(part, t); W, H = im.size; r_ = rushing(part, t); im = rush(im, t, r_) if r_ else im
     if m:
-        im = mighty(im, max(0, t - m[0]) if t > m[0] - 1e-6 else t - m[0], m[1], m[4], m[5], m[3], int(m[0] * 10) % 89)
+        im = mighty(im, max(0, t - m[0]) if t > m[0] - 1e-6 else t - m[0], m[1], m[4], m[5], m[3], int(m[0] * 10) % 89, figures)
     if A <= 0:
         return im
     z = 1.012 + .058 * A + (.07 * hit[1] * math.exp(-hit[0] * 16) if hit else 0); dx, dy, ro = 40 * A * wob(t, 1), 34 * A * wob(t, 5), .95 * A * wob(t * .8, 9)
