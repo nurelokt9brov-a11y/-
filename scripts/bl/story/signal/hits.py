@@ -140,6 +140,14 @@ def mighty(im, u, f, x, y, pal, seed, figures=None):
     a = light(a, sp, c1, 18 * sc); return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
 
 
+TOUCH = {("3", 18.42), ("3", 91 / 15), ("3", 30.72), ("4", 5.05), ("4", 25.95)}
+
+
+def pic(part, m):
+    """the drawing the impact pictures are made of: the last one before the blow, or, where a gap would be seen between fist and body, the first one that touches"""
+    return max(0, math.ceil(m[0] * 15 - 1e-6) - (0 if any(p == part and abs(t - m[0]) < 1e-3 for p, t in TOUCH) else 1))
+
+
 def near(part, t):
     """the mighty blow that rules this moment"""
     b = [e for e in EV.get(part, []) if e[3] and -PRE < t - e[0] + 1e-6 and t - e[0] < TAIL]

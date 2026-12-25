@@ -182,6 +182,8 @@ if __name__ == "__main__":
         p, t, roll, lens = r.pop("cam"); sh = r.pop("shake", 0)
         if sh:
             rn = random.Random(f); p, t = [Vector(v) + Vector([rn.uniform(-1, 1) * sh for _ in range(3)]) for v in (p, t)]
+        if os.environ.get("QUICK"):                                          # a fast look at the movement: no crowd, few samples
+            [setattr(o, "hide_render", True) for o, *_ in getattr(sys.modules.get("arena"), "AR", {}).get("aud", [])]; sc.eevee.taa_render_samples = 4
         if MODE == "mask":                                                   # only the fighters, as a flat cut-out for the impact picture
             aim(p, t, roll, lens); keep = {o for r_ in [hero, champ, mia] + list(CT.values()) if r_ for o in r_.children_recursive}; back_ = [(o, o.hide_render) for o in bpy.data.objects if o.type in ("MESH", "CURVE", "FONT") and o not in keep and not o.hide_render]; [setattr(o, "hide_render", True) for o, _ in back_]; taa = sc.eevee.taa_render_samples; sc.eevee.taa_render_samples = 1
             pre = os.path.join(OD, PID); K.render(pre, 2); g_ = np.load(pre + "_buf.npz")["i"][..., 2]; sc.eevee.taa_render_samples = taa; [setattr(o, "hide_render", h) for o, h in back_]; from PIL import Image as I_
