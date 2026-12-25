@@ -9,7 +9,7 @@ import ep_cast as E
 from ep_cast import *
 from people_face import face as pface
 import ep_post
-FPS = 15; mia = bpy.data.objects.get("MIA"); CT = {int(o.name[2:]): o for o in bpy.data.objects if o.type == "ARMATURE" and o.name[:2] == "CT"}; SPEC = {i: eval(c["spec"]) for i, c in CT.items()}
+FPS = int(os.environ.get("FPS", 15)); mia = bpy.data.objects.get("MIA"); CT = {int(o.name[2:]): o for o in bpy.data.objects if o.type == "ARMATURE" and o.name[:2] == "CT"}; SPEC = {i: eval(c["spec"]) for i, c in CT.items()}
 
 
 def ss(t, a, b):
@@ -188,7 +188,7 @@ if __name__ == "__main__":
             aim(p, t, roll, lens); keep = {o for r_ in [hero, champ, mia] + list(CT.values()) if r_ for o in r_.children_recursive}; back_ = [(o, o.hide_render) for o in bpy.data.objects if o.type in ("MESH", "CURVE", "FONT") and o not in keep and not o.hide_render]; [setattr(o, "hide_render", True) for o, _ in back_]; taa = sc.eevee.taa_render_samples; sc.eevee.taa_render_samples = 1
             pre = os.path.join(OD, PID); K.render(pre, 2); g_ = np.load(pre + "_buf.npz")["i"][..., 2]; sc.eevee.taa_render_samples = taa; [setattr(o, "hide_render", h) for o, h in back_]; from PIL import Image as I_
             I_.fromarray(((g_ < 4) * 255).astype(np.uint8)).resize((1920, 1080), I_.LANCZOS).save(os.path.join(OUTD, "%s_%04d.png" % (MOD[1], f))); print("MASK", f, float((g_ < 4).mean()), float(g_.min()), float(g_.max()), flush=True); continue
-        aim(p, t, roll, lens); nums = [[*prj(p_ + up * .06), t_, *prj(p_ - up * .13)[:2], i_] for p_, t_, i_ in r.pop("nums", [])]; pre = os.path.join(OD, PID); T1 = time.time(); r["faces"] = [prj(v) for v in r.get("faces", [])]; r.update({k: prj(r[k]) for k in ("lamp", "moon") if isinstance(r.get(k), Vector)}); r.update({k: [prj(v) for v in r[k]] for k in ("glow", "bulbs", "hot") if r.get(k) and isinstance(r[k][0], Vector)}); r.get("mist") and r.update(mist=[[*prj(v), w_, a_] for v, w_, a_ in r["mist"]]); r.get("wave") and r.update(wave=[*prj(r["wave"][0])[:2], r["wave"][1]]); r.get("part") and r.update(part=[prj(r["part"][0]), r["part"][1]]); r["labels"] = [[*prj(v), *w] for v, *w in r.get("labels", [])]
+        aim(p, t, roll, lens); nums = [[*prj(p_ + up * .06), t_, *prj(p_ - up * .13)[:2], i_] for p_, t_, i_ in r.pop("nums", [])]; pre = os.path.join(OD, PID); T1 = time.time(); r["faces"] = [prj(v) for v in r.get("faces", [])]; r.update({k: prj(r[k]) for k in ("lamp", "moon") if isinstance(r.get(k), Vector)}); r.update({k: [prj(v) for v in r[k]] for k in ("glow", "bulbs", "hot") if r.get(k) and isinstance(r[k][0], Vector)}); r.get("mist") and r.update(mist=[[*prj(v), *w_] for v, *w_ in r["mist"]]); r.get("wave") and r.update(wave=[*prj(r["wave"][0])[:2], r["wave"][1]]); r.get("part") and r.update(part=[prj(r["part"][0]), r["part"][1]]); r["labels"] = [[*prj(v), *w] for v, *w in r.get("labels", [])]
         json.dump(dict(dict(grade="city", ink=.8, pop=1), **r, set=MOD, nums=nums, cam=[list(v) for v in sc.camera.matrix_world], fx=sc.camera.data.lens / 36, layout=os.path.join(OUTD, "layout%d.json" % i) if MODE != "still" else None), open(pre + "_meta.json", "w")); K.render(pre, 2); T2 = time.time(); ep_post.draw(pre, path(f)[:-4] + ".tmp%d.png" % os.getpid()); os.replace(path(f)[:-4] + ".tmp%d.png" % os.getpid(), path(f))
         print("FRAME", f, "shot", i, "act %.1f render %.1f post %.1f" % (T1 - T0, T2 - T1, time.time() - T2), flush=True)
     print("DONE", MOD, MODE, JOB, flush=True)

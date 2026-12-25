@@ -50,7 +50,10 @@ def build(need):
 
 
 def rock_bit(i):
-    r = random.Random(i); bm = bmesh.new(); [bm.verts.new((r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-1, 1))) for _ in range(12)]; h = bmesh.ops.convex_hull(bm, input=bm.verts); bmesh.ops.delete(bm, geom=[g for g in h["geom_interior"] if isinstance(g, bmesh.types.BMVert)], context="VERTS"); me = bpy.data.meshes.new("cr"); bm.to_mesh(me); bm.free(); a = me.attributes.new("rc", "FLOAT_VECTOR", "POINT"); [setattr(a.data[j], "vector", v.co * .08) for j, v in enumerate(me.vertices)]; c = me.attributes.new("cav", "FLOAT", "POINT"); [setattr(q, "value", .7) for q in c.data]; me.materials.append(GI["GIANT"].data.materials[0]); return me
+    r = random.Random(i); bm = bmesh.new(); from mathutils import noise; bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1); pl = [(Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized(), r.uniform(.55, .85)) for _ in range(9)]; sx = Vector((r.uniform(.7, 1.3), r.uniform(.6, 1.0), r.uniform(.6, 1.0)))
+    for v in bm.verts:
+        n = v.co.normalized(); k = min([1.0] + [d / n.dot(a) for a, d in pl if n.dot(a) > .05]); f = noise.hetero_terrain(n * 2.3 + Vector((i, 0, 0)), 1.0, 2.1, 5, .6); v.co = n * k * (.94 + .07 * f) * sx
+    [setattr(f, "smooth", True) for f in bm.faces]; me = bpy.data.meshes.new("cr"); bm.to_mesh(me); bm.free(); a = me.attributes.new("rc", "FLOAT_VECTOR", "POINT"); [setattr(a.data[j], "vector", v.co * .16 + Vector((i * .37, 0, 0))) for j, v in enumerate(me.vertices)]; c = me.attributes.new("cav", "FLOAT", "POINT"); [setattr(q, "value", .7) for q in c.data]; me.materials.append(GI["GIANT"].data.materials[0]); return me
 
 
 def ground(x, y):
@@ -60,19 +63,83 @@ def ground(x, y):
     return GI[k]
 
 
-def rise(q):
-    g = giant_pose((13, 86, -60), s=56); hw = P.bone_w(g, "wrist.R"); hd = g.matrix_world @ g.pose.bones["head"].matrix
+import runner
+JUMP = json.load(open("/home/user/-/assets/mocap/out/jump_49_02.json"))["frames"]; HX, HY = -2.6, 4.6
+
+
+def hbase(yaw, cock=1.0):
+    d = {}; P.fist(d, "L", cock); P.fist(d, "R", cock); pose(hero, (0, 0, 0), yaw, d, None, headw=1.0); return P.bone_w(hero, "upperleg01.L").z - hero.location.z
+
+
+def leap(t, pos, yaw, cock=1.0, blend=None):
+    """a recorded jump: t seconds into it (deepest crouch .93, off the ground 1.25, highest 1.6); pos = under his feet while he stands"""
+    hbase(yaw, cock); u = min(max(0, t * 60), len(JUMP) - 1.01); i = int(u); f = u - i; A, B = JUMP[i], JUMP[i + 1]
+    for n, v in A["q"].items():
+        b = hero.pose.bones[n]; b.matrix_basis = Matrix.Translation(b.location) @ Quaternion(v).slerp(Quaternion(B["q"][n]), f).to_matrix().to_4x4() @ Matrix.Diagonal(b.scale).to_4x4()
+    z = A["off"][2] * (1 - f) + B["off"][2] * f; hero.location = Vector(pos) + up * ((z + .10) if t < 1.2 else .10 + .04); bpy.context.view_layer.update()
+    if t < 1.2:                                                              # feet stay on the rock while he bends
+        lo = min(P.bone_w(hero, "toe1-1." + s).z if "toe1-1." + s in hero.pose.bones else P.bone_w(hero, "foot." + s, True).z for s in "LR"); hero.location.z += pos[2] + .03 - lo
+    bpy.context.view_layer.update()
+
+
+def fly(t, hips, yaw, name="straight", pitch=0, roll=0):
+    """a recorded blow in the air; hips = place of his hips"""
+    hbase(yaw); runner.clip(hero, name, t); q = Matrix.Rotation(R(yaw), 4, "Z") @ Matrix.Rotation(R(pitch), 4, "X") @ Matrix.Rotation(R(roll), 4, "Y"); hero.rotation_mode = "QUATERNION"; hero.rotation_quaternion = q.to_quaternion(); bpy.context.view_layer.update(); c = (P.bone_w(hero, "upperleg01.L") + P.bone_w(hero, "upperleg01.R")) / 2; hero.location += Vector(hips) - c; bpy.context.view_layer.update()
+
+
+def eyes_of(g, s=56):
+    hc = P.bone_w(g, "head"); q3 = (g.matrix_world.to_3x3() @ g.pose.bones["head"].matrix.to_3x3() @ g.data.bones["head"].matrix_local.to_3x3().inverted()).normalized(); return hc, q3, [hc + q3 @ (Vector(g["eyes"][3 * j:3 * j + 3]) * s) for j in (0, 1)]
+
+
+def crumbs(p, t, sp=1.0, trickle=False, k_=1.0, dir_=(0, 0, 0)):
+    """stones thrown from a point t seconds ago, or trickling from it"""
+    r = random.Random(6)
     for o, v, t0, w, k in GI["cr"]:
-        a = (q.t + t0) % 1.8; o.scale = (k,) * 3; o.location = hw + v - up * (2 + 3 * a + 13 * a * a); o.rotation_euler = (w * a, w * 1.3 * a, w)
-    x, y = -2.6, 4.6; gz = ground(x, y); stand_pose(hero, 1, (x, y, gz), 172, headw=1.0, kind="wait", hy=0, hp=-26); cz = ground(-1, -16) + 1.3 if False else gz + 1.2; hc = P.bone_w(g, "head"); f = Vector((0, -1, 0)); q3 = (g.matrix_world.to_3x3() @ g.pose.bones["head"].matrix.to_3x3() @ g.data.bones["head"].matrix_local.to_3x3().inverted()).normalized(); ey = [hc + q3 @ (Vector(g["eyes"][3 * j:3 * j + 3]) * 56) - up * .2 for j in (0, 1)]
-    if os.environ.get("RAY"):                                                # where do parts of him lie that should not be there?
-        me = GI["GIANT"].evaluated_get(bpy.context.evaluated_depsgraph_get()).data; import collections; C = collections.Counter(); go = GI["GIANT"]; mw = go.matrix_world
-        for v, w in zip(me.vertices, go.data.vertices):
-            p_ = mw @ v.co
-            if p_.x < -30 and p_.z < 5:
-                C[go.vertex_groups[max(w.groups, key=lambda q_: q_.weight).group].name] += 1
-        print("RAY", C.most_common(5), flush=True)
-    return dict(grade="epic", ink=.55, sunaz=13, time=q.t, hot=ey, mist=[(Vector((-10, 70, 8)), 26, .55), (Vector((40, 72, 14)), 24, .6), (Vector((10, 66, -4)), 40, .7), (Vector((-46, 60, 30)), 20, .4)], cam=((-1.6, -19, cz), (-.2, 10, cz + 10.8), 0, 20.5), nums=[(hc + up * 14.5, "30,000", 10000)])
+        o.hide_render = False; o.scale = (k * k_ * (1 if trickle else min(1, max(.05, t * 7))),) * 3
+        if trickle:
+            a = (t + t0) % 1.8; o.location = p + v - up * (2 + 3 * a + 13 * a * a)
+        else:
+            a = max(t, 0); o.hide_render = t < 0; d = Vector((r.gauss(0, 1), r.gauss(0, 1), abs(r.gauss(0, 1)) * 1.2)).normalized() * r.uniform(6, 26) * sp + Vector(dir_); o.location = p + d * (1 - math.exp(-a * 2.2)) / 2.2 * 1.6 - up * 4.9 * a * a
+        o.rotation_euler = (w * a * 1.5, w * 1.9 * a, w)
 
 
-SHOTS = [(0, lambda: show(hero), rise)]; END = 2
+mixd = lambda a, b, k: tuple(x + (y - x) * k for x, y in zip(a, b))
+FAR = [(Vector((-10, 70, 8)), 26, .55), (Vector((40, 72, 14)), 24, .6), (Vector((10, 66, -4)), 40, .7), (Vector((-46, 60, 30)), 20, .4)]
+
+
+def rise(q):
+    """he wakes: the head comes up, the eyes light, the arm goes up through the clouds"""
+    k = ss(q.t, .05, 1.35); e = ss(q.t, .35, .75); g = giant_pose((13, 86, -60 - 4 * (1 - k)), s=56, RA=(mixd((-.86, -.12, -.40), (-.88, -.18, .30), k), mixd((-.10, -.75, .10), (.10, -.62, .78), k)), LA=((.80, -.05, -.60), (.26, -.62, -.42)), lean=22 - 12 * k, head=34 - 20 * k, look=10 * (1 - k)); crumbs(P.bone_w(g, "wrist.R"), q.t, trickle=True)
+    gz = ground(HX, HY); leap(max(0, q.t - 1.0) * .75, (HX, HY, gz), 175); face(hero, eyes="open", brows="down", smile=0, look=(0, .4)); hc, q3, ey = eyes_of(g); cz = gz + 1.2
+    return dict(grade="epic", ink=.55, sunaz=13, time=q.t, hot=ey if e > .02 else [], hotk=e * (1 + .5 * math.exp(-((q.t - .75) / .10) ** 2)), mist=FAR, cam=((-1.6 + .25 * q.d, -19 + 2.2 * q.d, cz), (-.2, 10, cz + 10.2 + .9 * q.d), 0, 20.5), nums=[(hc + up * 14.5, "30,000", 10000)] if q.t > .9 else [], shake=.03 * k)
+
+
+HIT = 2.72
+
+
+def smash(q):
+    """the fist comes down like a falling house; he jumps the moment before"""
+    t = q.t - HIT; gz = ground(HX, HY); tg = Vector((-1.5, 17, gz + 2.5)); k = ss(t, -1.0, 0) ** 2.2; g = giant_pose((9, 52, -74 - 8 * k), s=56, lean=16 + 22 * k, head=14 + 8 * k); top_ = P.bone_w(g, "upperarm01.R") + Vector((-10, -20, 33)); h = top_.lerp(tg + Vector((0, 6, 6)), k); F.hand_ik(g, {"R": (h, P.bone_w(g, "upperarm01.R") + Vector((-40, 5, 18)))}); bpy.context.view_layer.update()
+    a = t + .14; leap(.95 + max(-.45, a) if a < .3 else min(1.25 + (a - .3) * .6, 1.5), (HX, HY + max(0, a - .27) * 9, gz + (max(0, a - .27) * 17 - max(0, a - .27) ** 2 * 4)), 178); face(hero, eyes="narrow", brows="down", smile=0, look=(0, .4)); crumbs(tg, t, 1.3, dir_=(0, -5, 5)); hc, q3, ey = eyes_of(g); d = max(t, 0)
+    return dict(grade="epic", ink=.75, sunaz=13, time=q.t, hot=ey, hotk=1, mist=FAR[:2] + ([(tg + Vector((x, -2 + y, 1 + z + 5 * d)), (3 + 17 * (1 - math.exp(-d * 5))) * w, .95 * max(0, 1 - d * .5), .8) for x, y, z, w in ((0, 0, 0, 1), (-9 * min(1, d * 6), 1, 1, .8), (9 * min(1, d * 6), 0, 1, .9))] if t > 0 else []), cam=((-3.4, -3.6, gz + .75), (-2.3, 6, gz + 4.6 + 1.2 * ss(t, 0, .4)), 3, 19), shake=(.30 * math.exp(-t * 5) if t >= 0 else .05 * k), wave=[tg, d * 1.1] if t >= 0 else None)
+
+
+def soar(q):
+    """up past the arm, straight at the burning eyes"""
+    g = giant_pose((9, 52, -80), s=56, lean=30, head=-4 - 8 * q.d, look=-6); F.hand_ik(g, {"R": (Vector((-1.5, 23, 6)), P.bone_w(g, "upperarm01.R") + Vector((-40, 5, 18)))}); bpy.context.view_layer.update(); hc, q3, ey = eyes_of(g); m = (ey[0] + ey[1]) / 2; a = Vector((3, -2, 9)); b = m + Vector((1.5, -13, 0)); p = a.lerp(b, q.d ** .85) + up * 3.5 * math.sin(q.d * math.pi); fly(.75 + .30 * q.d, p, 172, pitch=58 - 20 * q.d, roll=12 - 10 * q.d); face(hero, eyes="narrow", brows="down", smile=0, look=(0, .3)); crumbs(p + Vector((0, 6, -2)), .25 + q.u * .5, .9, k_=.7); v = (m - p).normalized(); s = Vector((v.y, -v.x, 0)).normalized()
+    return dict(grade="epic", ink=.8, sunaz=13, time=q.t, hot=ey, hotk=1.2, mist=FAR[:2], cam=(p - v * (5.6 - 1.4 * q.d) + s * 1.7 - up * 1.1, p + v * 8 - s * .9 + up * .7, -8 + 5 * q.d, 19), shake=.05)
+
+
+PUNCH = 4.12
+
+
+def crack(q):
+    """one blow: the head of the mountain goes back"""
+    t = q.t - PUNCH; d = max(0, t); k = 1 - math.exp(-d * 7); g = giant_pose((9, 52 + 4 * k, -80 + 2 * k), s=56, lean=30 - 26 * k, head=-12 - 30 * k, look=-24 * k); hc, q3, ey = eyes_of(g)
+    if "m0" not in GI:
+        g0 = giant_pose((9, 52, -80), s=56, lean=30, head=-12); h0, q0, e0 = eyes_of(g0); c0 = h0 + q0 @ (Vector((0, -.05, .030)) * 56); hd_ = GI["GIANT"]; dg = bpy.context.evaluated_depsgraph_get(); st = c0 + Vector((-1, -30, -2)); hero.location = (0, 0, -900); bpy.context.view_layer.update(); ok, hp_, _, _, ob, _ = bpy.context.scene.ray_cast(bpy.context.evaluated_depsgraph_get(), st, (c0 - st).normalized()); GI["m0"] = hp_ if ok else c0; print("FACE", ok, ob and ob.name, tuple(hp_), flush=True); return crack(q)
+    m = GI["m0"]; n = Vector((-.25, -1, .1)).normalized(); fly(1.27 + min(t, .10) * 1.0 if t > -.4 else .87, m + n * (1.05 + max(0, -t) * 26) - up * .45 + n * d * 1.5, 168, pitch=30); face(hero, eyes="narrow", brows="down", smile=0, look=(0, .1)); crumbs(m, t, 1.5, k_=1.15, dir_=(0, 8, 4))
+    return dict(grade="epic", ink=.8, sunaz=-58, time=q.t, hot=ey, hotk=1.2 * (1 - .8 * k), mist=[(m + Vector((0, 4 * k, 1)), 2 + 12 * k, .9 * max(0, 1 - d * .8), .85)] if t > 0 else [], cam=(m + Vector((19 + 3 * q.d, -13 - 2 * q.d, -3.5)), m + Vector((0, 3.0 + 2 * k, .8 + 1.5 * k)), -5, 27), shake=.45 * math.exp(-t * 5) if t >= 0 else 0, wave=[m, d * 1.1] if t >= 0 else None)
+
+
+SHOTS = [(0, lambda: show(hero), rise), (1.75, lambda: show(hero), smash), (3.15, lambda: show(hero), soar), (3.95, lambda: show(hero), crack)]; END = 5.2

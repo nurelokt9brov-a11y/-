@@ -160,7 +160,7 @@ def draw(pre, out):
     if m.get("wave"):                                        # ring of pressed air and the flash of a blow
         x_, y_, t_ = m["wave"]
         if 0 <= t_ < .6:
-            d = np.hypot(xx - x_ * W, (yy - y_ * H) * 1.05) / W; r_ = .05 + 1.5 * t_; q = np.exp(-((d - r_) / (.012 + .05 * t_)) ** 2) * (1 - t_ / .6) * .55 + np.exp(-(d / .10) ** 2) * max(0, 1 - t_ / .18); img = np.clip(img + q[..., None] * hx("#fff4d8"), 0, 1)
+            d = np.hypot(xx - x_ * W, (yy - y_ * H) * 1.05) / W; r_ = .05 + 1.5 * t_; q = np.exp(-((d - r_) / (.012 + .05 * t_)) ** 2) * (1 - t_ / .6) * .55 + np.exp(-(d / (.10 if gr != "epic" else .035 + .5 * t_)) ** 2) * max(0, 1 - t_ / .18) * (1 if gr != "epic" else .8); img = np.clip(img + q[..., None] * hx("#fff4d8"), 0, 1)
     bl = np.stack([gf(np.clip(img[..., q] - .78, 0, 1), 16) for q in range(3)], 2); img = np.clip(img + bl * .55, 0, 1)
     img *= 1 - .24 * np.clip((np.hypot((xx - W / 2) / W, (yy - H / 2) / H) - .42) * 3, 0, 1)[..., None]
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
