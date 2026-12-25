@@ -116,7 +116,7 @@ def draw(pre, out):
         f = (np.clip((z - 10) / 80, 0, 1) ** .8 * .55 * (z < 198))[..., None]; solid = (z < 198)[..., None]; lum = img.mean(2, keepdims=True); c_ = (lum + (img - lum) * .72); c_ = c_ * c_ * (3 - 2 * c_) * .6 + c_ * .4; c_ = c_ * (hx("#7f92e0") * (1 - .42 * people) + np.array([1.0, .92, .88]) * .42 * people) * 1.02
         lm = m.get("lamp")
         if lm and lm[2] > 0:
-            r_ = 5.0 * m["fx"] * W / lm[2]; g2 = (np.exp(-((xx - lm[0] * W) ** 2 + (yy - lm[1] * H) ** 2) / (2 * r_ ** 2)) * np.exp(-((z - lm[2]) / 7) ** 2))[..., None]; c_ = c_ + img * hx("#ffb864") * g2 * .75 * m.get("lampk", 1); r2 = r_ * .16; c_ = c_ + (np.exp(-((xx - lm[0] * W) ** 2 + (yy - lm[1] * H) ** 2) / (2 * r2 ** 2)) * .55)[..., None] * hx("#ffc070") * (z > lm[2] - 1.5)[..., None]
+            r_ = 5.0 * m["fx"] * W / lm[2]; g2 = (np.exp(-((xx - lm[0] * W) ** 2 + (yy - lm[1] * H) ** 2) / (2 * r_ ** 2)) * np.exp(-((z - lm[2]) / 7) ** 2))[..., None] * min(1, max(0, (lm[2] - 1.5) / 2)); c_ = c_ + img * hx("#ffb864") * g2 * .75 * m.get("lampk", 1); r2 = r_ * .16; c_ = c_ + (np.exp(-((xx - lm[0] * W) ** 2 + (yy - lm[1] * H) ** 2) / (2 * r2 ** 2)) * .55)[..., None] * hx("#ffc070") * (z > lm[2] - 1.5)[..., None]
         c_ = c_ * (1 - f) + hx("#4a55a4") * f; lit = np.clip((img[..., 0] - img[..., 2] - .30) * 6, 0, 1) * (z > 60) * (z < 198); c_ = c_ * (1 - lit[..., None]) + hx("#ffd98a") * lit[..., None]; img = np.where(solid, c_, img)
     beam = None
     if gr == "room":

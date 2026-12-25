@@ -93,13 +93,13 @@ def hero_take(t, hy=0, hp=0, turn=0):
 
 
 def punch(q):
-    t = q.t - HITT; W_ = step(q.f); hero_take(t, hp=-2); h = CHEST(); face(hero, eyes="calm" if t < -.5 else "open", brows="calm", smile=0, look=(0, 0)); look(8, eyes="open", mouth="frown" if t < -.3 else "a", brows="down", look=(0, 0)); strike(CT[8], (X - .03, -.86, 0), 180, t, h - P.fwd(180) * .085)
+    t = q.t - HITT; W_ = step(q.f); hero_take(t, hp=-2); h = CHEST(); face(hero, eyes="calm" if t < -.5 else "open", brows="calm", smile=0, look=(0, 0)); look(8, eyes="open", mouth="frown" if t < -.3 else "a", brows="down", look=(0, 0)); strike(CT[8], (X - .03, -1.14, 0), 180, t, h - P.fwd(180) * .085)
     G_["dust"].at(t, (X, .1, .1), 2.6, .5, life=.9); sh = .05 * math.exp(-t * 7) if t >= 0 else 0
     return dict(cam=((X + 3.55 - .25 * q.d, -.62, 1.30), (X, -.36, 1.30), -1.5 - 2 * q.d, 33), nums=W_, shake=sh)
 
 
 def hit(q):
-    t = q.t - HITT; W_ = step(q.f); k = hero_take(t, hp=-2); h = CHEST(); face(hero, eyes="calm", brows="calm", smile=0, look=(0, .3)); look(8, eyes="open", mouth="a", brows="down", look=(0, 0)); strike(CT[8], (X - .03, -.86, 0), 180, t, h - P.fwd(180) * .085); G_["dust"].at(t, (X, .1, .1), 2.6, .5, life=.9)
+    t = q.t - HITT; W_ = step(q.f); k = hero_take(t, hp=-2); h = CHEST(); face(hero, eyes="calm", brows="calm", smile=0, look=(0, .3)); look(8, eyes="open", mouth="a", brows="down", look=(0, 0)); strike(CT[8], (X - .03, -1.14, 0), 180, t, h - P.fwd(180) * .085); G_["dust"].at(t, (X, .1, .1), 2.6, .5, life=.9)
     return dict(cam=((X + 2.05 + .15 * q.d, -2.0 - .10 * q.d, 1.62), (X + .0, -.32, 1.36), 3, 33), nums=W_, shake=.045 * math.exp(-t * 5), speed=[*prj_later(h), math.exp(-t * 3)])
 
 
@@ -109,7 +109,7 @@ def prj_later(p):
 
 def crackle(q):
     """close on the fist"""
-    t = q.t - HITT; W_ = step(q.f); hero_take(t); h = CHEST(); u = q.t - 9.14; tr = .006 * math.sin(q.t * 60) * (u > 0); strike(CT[8], (X - .03, -.86, 0), 180, t, h - P.fwd(180) * .085 + Vector((tr, 0, tr))); look(8, eyes="wide" if u > .25 else "open", mouth="o" if u > .25 else "frown", brows="up" if u > .25 else "down", look=(0, -.6)); face(hero, eyes="calm", brows="calm", smile=0, look=(0, -.4))
+    t = q.t - HITT; W_ = step(q.f); hero_take(t); h = CHEST(); u = q.t - 9.14; tr = .006 * math.sin(q.t * 60) * (u > 0); strike(CT[8], (X - .03, -1.14, 0), 180, t, h - P.fwd(180) * .085 + Vector((tr, 0, tr))); look(8, eyes="wide" if u > .25 else "open", mouth="o" if u > .25 else "frown", brows="up" if u > .25 else "down", look=(0, -.6)); face(hero, eyes="calm", brows="calm", smile=0, look=(0, -.4))
     st = G_["star"]; c = Vector((X + 1.18 - .10 * q.d, -.72, 1.54)); f_ = h + Vector((0, -.10, .0)); st.hide_render = not 0 <= u < .42; k = .15 * (1 - max(0, u) / .5) * (1.25 if int(u * 15) % 2 else .85); st.scale = (k, k, k); st.location = f_.lerp(c, .10); st.rotation_euler = (c - f_).to_track_quat("Z", "Y").to_euler(); st.rotation_euler.rotate_axis("Z", int(max(0, u) * 15) * .7)
     G_["dust"].off(); return dict(cam=(c, h + Vector((0, -.17, .05)), 3, 38 + 5 * q.d), nums=[], shake=.012 * math.exp(-max(0, u) * 5) if u >= 0 else 0, ink=.95)
 
