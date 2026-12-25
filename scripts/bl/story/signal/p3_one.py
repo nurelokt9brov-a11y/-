@@ -70,7 +70,14 @@ def s_all():
 
 
 def silent(q):
-    a = R(118); c = Vector((math.cos(a), math.sin(a), 0)); crowd_act(q.t, "gasp", 0, near=c * (RAD + 3.2) + up * 3); return base(cam=(tuple(c * (RAD - 2.2 + .5 * q.d) + up * 3.9), tuple(c * (RAD + 4.6) + up * 4.25), -1.5, 31), ink=.7)
+    a = R(118); c = Vector((math.cos(a), math.sin(a), 0)); near = c * (RAD + 3.2) + up * 3
+    if "mix" not in G:                                                       # no two alike side by side
+        G["mix"] = 1; A = AR["aud"]; got = []
+        for j in sorted(range(len(A)), key=lambda j: (A[j][4] - near).length):
+            if (A[j][4] - near).length > 8:
+                break
+            by = [(A[k][1], (A[k][4] - A[j][4]).length) for k in got]; b = max(range(7), key=lambda i: (min([d for g, d in by if g == i], default=99), (i * 5 + j) % 7)); A[j] = (A[j][0], b, *A[j][2:]); got.append(j)
+    crowd_act(q.t, "gasp", 0, near=near); bpy.context.view_layer.update(); return base(cam=(tuple(c * (RAD - 2.2 + .5 * q.d) + up * 3.9), tuple(c * (RAD + 4.6) + up * 4.25), -1.5, 31), nums=[(o.matrix_world @ AR["gasp"][i][1], "{:,}".format((120, 300, 80, 640, 210, 55, 900, 420, 150)[j % 9]), j) for j, (o, i, _, row, *_r) in enumerate(AR["aud"]) if row < 6 and (o.location - c * (RAD + 3)).length < 6.5], ink=.7)
 
 
 SHOTS = [(0, s_all, wide), (1.05, s_all, meet), (2.12, s_all, laughing), (3.80, s_all, six), (5.45, s_all, tap), (6.40, s_fly, flying), (7.72, s_all, silent)]; END = 9.0
