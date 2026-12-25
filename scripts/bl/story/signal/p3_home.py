@@ -47,19 +47,16 @@ from street_set import walk_pose, stand_pose, NPH as NP
 MID = (DY0 + DY1) / 2
 
 
-def jamb(rig, z=1.30):
-    """the place on the door frame his right hand takes hold of"""
-    return Vector((RS.XL + .08, DY0 + .02, z))
-
-
-def hold(rig, yaw, k, sway=0.0):
-    """right hand goes to the door frame and leans on it, the left one hangs loose; k 0..1"""
-    f, s = P.fwd(yaw), P.side_r(yaw); sR, sL = P.bone_w(rig, "upperarm01.R"), P.bone_w(rig, "upperarm01.L"); a = P.bone_w(rig, "lowerarm02.R", True).lerp(jamb(rig), k); T_ = {"R": (a, sR + s * .6 - up * .7 - f * .2), "L": (sL - up * (.50 - .02 * sway) + f * (.10 + .05 * sway) - s * .10, sL - s * .5 - f * .6 - up * .4)}
-    F.hand_ik(rig, T_); bpy.context.view_layer.update(); k > .5 and S.aim_hand(rig, "R", Vector((.25, -.25, 1)).normalized(), Vector((-.6, .7, .2)).normalized()); S.aim_hand(rig, "L", (-up + f * .35).normalized(), (f + s * .4).normalized()); bpy.context.view_layer.update()
+def loose(rig, yaw, sw=0.0):
+    """both arms hang from the shoulders, elbows a little bent, the hands follow the forearms; sw = swing of the breath"""
+    f, s = P.fwd(yaw), P.side_r(yaw); T_ = {}
+    for sd, sg, o in (("R", 1, .10), ("L", -1, .04)):
+        sh = P.bone_w(rig, "upperarm01." + sd); T_[sd] = (sh - up * (.515 - .015 * sw) + f * (o + .03 * sw * sg) + s * sg * .085, sh + s * sg * .5 - f * .7 - up * .4)
+    F.hand_ik(rig, T_); bpy.context.view_layer.update(); [S.aim_hand(rig, sd, (-up + f * .28).normalized(), (f - s * sg * .45).normalized()) for sd, sg in (("R", 1), ("L", -1))]; bpy.context.view_layer.update()
 
 
 def come(q):
-    """he hurries in from the corridor, stops on the threshold and catches the door frame"""
+    """he hurries in from the corridor, stops on the threshold"""
     n = q.n; G_["door"].rotation_euler = (0, 0, R(40 + 122 * ss(q.t, 46.45, 47.0))); x0, x1 = RS.XL - 1.45, RS.XL + .22; go = 1.44 / NP * n * 1.6; x = min(x1, x0 + go); st = ss(x0 + go, x1 - .12, x1 + .40)
     if st < .5:
         walk_pose(hero, n * 1.6 % NP / NP, "walk", (x, MID, 0), 90, headw=1.0, hy=10 * math.sin(q.u * 4), hp=2)
@@ -69,9 +66,9 @@ def come(q):
 
 
 def lean_in(t, x, k, hy, hp, sink=0.0, yaw=84):
-    """he stands with his weight on one leg and on the hand at the door frame, out of breath, looks round"""
+    """he stands with his weight on one leg, out of breath, looks round"""
     b = math.sin(t * 7.5); d = {"upperleg01__L": (-22 * k, 4, 4), "lowerleg01__L": (24 * k + 4, 0, 0), "upperleg01__R": (6, -4, -3), "lowerleg01__R": (6 + 6 * sink, 0, 0), "foot__R": (-6, 0, 0), "spine05": (4 * k + 2 * sink, 0, 4), "spine03": (6 * k + 1.8 * b * (1 - .5 * sink) + 3 * sink, -8 + hy * .22, 3), "spine01": (1.4 * b + 2 * sink, hy * .15, 0), "neck01": (-4 + 2 * sink, hy * .15, 0), "head": (hp - 6 + 7 * sink, hy * .7, -5 + 4 * sink)}
-    [P.fist(d, c, .28) for c in "LR"]; pose(hero, (x, MID - .24 * k, 0), yaw, d, None, headw=1.0); hold(hero, yaw, k, math.sin(t * 2.3))
+    [P.fist(d, c, .28) for c in "LR"]; pose(hero, (x, MID - .06 * k, 0), yaw, d, None, headw=1.0); loose(hero, yaw, math.sin(t * 7.5))
 
 
 def door(q):
