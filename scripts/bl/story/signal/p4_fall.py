@@ -4,7 +4,7 @@ from champ_act import champ_stand, champ_eyes, brows, ctop
 from room_set import tube, sheet
 from p4_face import mface, base
 G = {}; CY = Y - 3.4; HIT = 25.95; WT = 27.75; HP = Vector((0, Y - 6.2, 0))    # hits him, reaches the wall; where the hero kneels
-FAR = Vector((.6, Y + 26, 0))
+FAR = Vector((.6, Y + 14, 0))
 
 
 def build(need):
@@ -117,31 +117,45 @@ def old(t, lift=0.0, yaw=0):
     """the one who was sent away fifty years ago"""
     m = CT[4]; stand_pose(m, 0, tuple(FAR), yaw, headw=1.0, kind="wait", hp=10 - 6 * lift); f, s = P.fwd(yaw), P.side_r(yaw); sh = P.bone_w(m, "upperarm01.R")
     if lift > 0:
-        arms(m, yaw, ((sh - up * .45 + s * .16 + f * .06).lerp(sh + up * .22 + f * .30 + s * .10, lift), sh + s * .6 - up * .5, up * .9 + f * .1 - s * .1, -s * .8 + f * .5))
+        arms(m, yaw, ((sh - up * .45 + s * .16 + f * .06).lerp(sh + up * .21 + f * .27 + s * .06, lift), (sh + s * .6 - up * .5).lerp(sh + f * .6 - up * .8 + s * .12, lift), up * .9 + f * .1 - s * .1, -s * .8 + f * .5))
     for o in m.children_recursive:                                           # only the hand is seen, all the rest is in the cloak
         o.hide_render = not ("skin" in o.name.lower() or "body" in o.name.lower() or "arm" in o.name.lower()) or "head" in o.name.lower()
     e = G["ce"]; e.location = FAR + Vector((0, .02, 0)); e.rotation_euler = (0, 0, R(yaw)); el, wr = P.bone_w(m, "lowerarm01.R"), P.bone_w(m, "lowerarm02.R", True); a, b = sh.lerp(el, .25), el.lerp(wr, .62 - .42 * ss(lift, .6, 1)); ax = b - a; o = G["sleeve"]; o.location = a; o.rotation_euler = ax.to_track_quat("Z", "Y").to_euler(); o.scale = (1.15, 1.15, ax.length); return m, el, wr, f, s
 
 
+def road(key, *views):
+    """the stones between the camera and the old one are taken away, and those round him"""
+    if key not in G:
+        G[key] = []
+        for o, *_ in BL:
+            rad = .62 * max(o.dimensions) + .25; c = o.location
+            for cam, ft in views:
+                for z in (.2, 1.0, 1.8):
+                    a, b = Vector(cam), Vector(ft) + up * z; k = min(1, max(0, (c - a).dot(b - a) / (b - a).length_squared))
+                    if ((a + (b - a) * k - c).length < rad or (Vector((c.x, c.y, 0)) - FAR).length < rad + 1.2) and o not in G[key]:
+                        G[key].append(o)
+    [setattr(o, "hide_render", True) for o in G[key]]
+
+
 def waiting(q):
     """beyond the fallen stones, in the red light"""
-    t = q.t; [setattr(o, "hide_render", True) for o in (G["sleeve"],)]; old(t); stand_pose(hero, 1, (-.75, HP.y + 8.6, 0), 180, headw=1.0, kind="wait", br=1.4 * math.sin(t * 2.3)); band(1, 180); DUST["w"].off(); return base(cam=((-1.55 + .25 * q.d, HP.y + 5.4 + .5 * q.d, 1.60), (.45, FAR.y, 1.55), 0, 36), nums=[(top(hero), "∞", 10000)], haze=1.5, ink=.8)
+    t = q.t; [setattr(o, "hide_render", True) for o in (G["sleeve"],)]; old(t); stand_pose(hero, 1, (-.75, HP.y + 8.6, 0), 180, headw=1.0, kind="wait", br=1.4 * math.sin(t * 2.3)); band(1, 180); DUST["w"].off(); road("r1", ((-1.55, HP.y + 5.4, 1.6), FAR), ((-1.30, HP.y + 5.9, 1.6), FAR), ((-1.4, HP.y + 5.4, 1.6), (-.75, HP.y + 8.6, 0))); return base(cam=((-1.55 + .25 * q.d, HP.y + 5.4 + .5 * q.d, 1.60), (.45, FAR.y, 1.55), 0, 36), nums=[(top(hero), "∞", 10000)], haze=1.5, ink=.8)
 
 
 def raises(q):
-    t = q.t; [setattr(o, "hide_render", False) for o in (G["sleeve"],)]; k = ss(t, 41.45, 42.3); m, el, wr, f, s = old(t, k); sc_(True, m, el, wr, f, s); return base(cam=((FAR.x - 1.15 + .15 * q.d, FAR.y - 3.4 + .35 * q.d, 1.05), (FAR.x - .06, FAR.y, 1.36), -2, 31), nums=[], haze=1.2)
+    t = q.t; [setattr(o, "hide_render", False) for o in (G["sleeve"],)]; k = ss(t, 41.45, 42.3); m, el, wr, f, s = old(t, k); sc_(True, m, el, wr, f, s); road("r2", ((FAR.x - 1.15, FAR.y - 3.4, 1.05), FAR), ((FAR.x - 1.0, FAR.y - 3.05, 1.05), FAR)); return base(cam=((FAR.x - 1.15 + .15 * q.d, FAR.y - 3.4 + .35 * q.d, 1.05), (FAR.x - .06, FAR.y, 1.36), -2, 31), nums=[], haze=1.2)
 
 
 def sc_(on, m, el, wr, f, s, txt="0"):
     G["scan"].root.scale = (1.15,) * 3
     for o in G["scan"].root.children_recursive:
         o.hide_render = not on
-    [setattr(o, "rotation_euler", (0, R(90 if False else -90), 0)) for o in G["scan"].root.children if "band" not in o.name]; G["scan"].show(txt, "#ff5a4a"); G["scan"].follow(f * .95 + up * .1, .80)
+    [setattr(o, "rotation_euler", (0, 0, 0)) for o in G["scan"].root.children if "band" not in o.name]; G["scan"].show(txt, "#ff5a4a"); G["scan"].follow(f * .95 + up * .1, .80)
 
 
 def last(q):
     """his scanner says zero"""
-    t = q.t; m, el, wr, f, s = old(t, 1); G["sleeve"].hide_render = False; sc_(True, m, el, wr, f, s, "0" if t > 43.7 or (q.n // 3) % 2 == 0 else ""); c = G["scan"].root.location; e = ss(q.d, 0, .6); return base(cam=(c + f * (.80 - .28 * e) - s * .10 + up * .02, c + up * .0, 0, 42), nums=[], ink=1.0, haze=1.0)
+    t = q.t; m, el, wr, f, s = old(t, 1); G["sleeve"].hide_render = False; sc_(True, m, el, wr, f, s, "0" if t > 43.7 or (q.n // 3) % 2 == 0 else ""); c = G["scan"].root.location.copy(); road("r3", ((c.x, c.y - 1.2, c.z), FAR)); e = ss(q.d, 0, .6); return base(cam=(c + f * (1.0 - .42 * e) - s * .10 + up * .03, c + up * (.09 - .06 * e), 0, 42), nums=[], ink=1.0, haze=1.0)
 
 
 SHOTS = [(25.4, s_(hero, champ), through), (27.45, s_(hero), falls), (30.55, s_(hero, mia, wall=20), mia_run), (32.0, s_(hero, mia, wall=20), draw_), (35.25, s_(hero, mia, wall=20), never), (36.65, s_(hero, mia, wall=20), strong), (38.65, s_(hero, CT[4], wall=20, old=True), waiting), (41.2, s_(CT[4], wall=20, old=True), raises), (42.75, s_(CT[4], wall=20, old=True), last)]; END = 45.6
