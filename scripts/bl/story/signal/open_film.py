@@ -27,7 +27,10 @@ def film(new, old, md, dst):
     from PIL import Image, ImageDraw
     os.makedirs(dst, exist_ok=True); W, H = 1920, 1080
     for f in range(int(os.environ.get("FROM", 0)), NF):
-        n = src(f); im = Image.open(os.path.join(new if n >= 54 else old, nm(n) + ".png")).convert("RGB"); ph = f / FPS * 2 * math.pi; s, amp, fl = 1.0, 0, 0; rew = G_ <= f < H_
+        n = src(f); pic = os.path.join(new, nm(n) + ".png")
+        if not os.path.exists(pic):                                          # nothing new to paint: the finished picture stays
+            assert os.path.exists("%s/f%04d.png" % (dst, f)), n; continue
+        im = Image.open(pic).convert("RGB"); ph = f / FPS * 2 * math.pi; s, amp, fl = 1.0, 0, 0; rew = G_ <= f < H_
         tau = (n - 72) / 60 if n < 116 else .10 + (n - 116) / 60
         if rew:
             s, amp = 1.05, 7
