@@ -50,7 +50,7 @@ def house(i, t):
     for o, p, v, z in H_["bl"]:
         d = math.hypot(p.x - x0, p.z - 1.6); a = max(0, t - .05 * d); hi = p.z > 3.4; q = p.copy(); o.hide_render = False
         if a > 0:
-            sp = (7.5 * v.y) / (1 + .16 * d); q = p + Vector((v.x * 2.4 + 3.2 * (not hi), -sp, 1.0 + 3 * v.z * (not hi))) * a - up * 4.9 * a * a; o.rotation_euler = (z * a * .7, z * .4 * a, z * .3 * a)
+            vz = 1.0 + 3 * v.z * (not hi); ld = (vz + math.sqrt(vz * vz + 19.6 * max(0, p.z - .3))) / 9.8; a = a if a < ld else ld + .28 * (1 - math.exp(-(a - ld) * 4)); sp = (7.5 * v.y) / (1 + .16 * d); q = p + Vector((v.x * 2.4 + 3.2 * (not hi), -sp, 1.0 + 3 * v.z * (not hi))) * a - up * 4.9 * a * a; o.rotation_euler = (z * a * .7, z * .4 * a, z * .3 * a)
             if q.z < .3:
                 q.z = .3; o.rotation_euler = (z * .5, z * .3, z * .3)
         else:
@@ -60,6 +60,22 @@ def house(i, t):
     for o in H_["side"]:
         o.location.z = H_["h"] / 2 - dn * (H_["h"] - 1.6)
     G["dust"][i].at(t, (x0, -.4, .5), 9, 5.5, (270, 100), life=2.0); G["rub"][i].at(t, (x0, -.2, 1.6), 7, 6, (285, 80), life=3)
+
+
+def clear(key, *views):
+    """take away what lies between the camera and him; views = ((camera, his feet), ...) of the beginning and the end of a shot"""
+    if key not in G:
+        now = [(o, o.location.copy(), o.rotation_euler.copy()) for H_ in HS for o, *_ in H_["bl"]]; [house(i, 9) for i in range(5)]; G[key] = []
+        for o in [o for o, *_ in now] + G["heap"]:
+            rad = 1.2 if o not in G["heap"] else .75 * max(o.dimensions); c = o.location
+            for cam, ft in views:
+                for z in (.3, .9, 1.6):
+                    a, b = Vector(cam), Vector(ft) + up * z; k = min(1, max(0, (c - a).dot(b - a) / (b - a).length_squared))
+                    if (a + (b - a) * k - c).length < rad and o not in G[key]:
+                        G[key].append(o)
+        for o, l, e in now:
+            o.location = l; o.rotation_euler = e
+    [setattr(o, "hide_render", True) for o in G[key]]
 
 
 def heap(c=None, only=99):
@@ -95,7 +111,7 @@ def rise(q, c=(1.6, -4.2, 0), dirty=1):
 
 
 def up1(q):
-    rise(q); house(2, 1.5 + q.u); heap((1.6, -4.2, 0)); return base(cam=((-.7 + .15 * q.d, -8.2 + .3 * q.d, .95), (1.75, -4.0, 1.10 + .12 * q.d), 2, 31), nums=[(top(hero), "0", 10000)])
+    rise(q); house(2, 1.5 + q.u); heap((1.6, -4.2, 0)); clear("c1", ((-.7, -8.2, .95), (1.6, -4.2, 0)), ((-.55, -7.9, .95), (1.6, -4.2, 0))); return base(cam=((-.7 + .15 * q.d, -8.2 + .3 * q.d, .95), (1.75, -4.0, 1.10 + .12 * q.d), 2, 31), nums=[(top(hero), "0", 10000)])
 
 
 def five(q):
@@ -107,7 +123,7 @@ def five(q):
 
 
 def up2(q):
-    rise(q, (27.5, -3.6, 0)); [house(i, 1.6 + q.u) for i in range(5)]; heap((27.5, -3.6, 0)); G["air"].at(.4 + q.u, (26.5, -2.4, .1), 3, 1.0, life=2.5); return base(cam=((29.5 - .15 * q.d, -7.4 + .2 * q.d, .70), (27.2, -3.3, 1.22 + .10 * q.d), -2.5, 30), nums=[(top(hero), "0", 10000)])
+    rise(q, (27.5, -3.6, 0)); [house(i, 1.6 + q.u) for i in range(5)]; heap((27.5, -3.6, 0)); clear("c2", ((29.5, -7.4, .7), (27.5, -3.6, 0)), ((29.35, -7.2, .7), (27.5, -3.6, 0))); G["air"].at(.4 + q.u, (26.5, -2.4, .1), 3, 1.0, life=2.5); return base(cam=((29.5 - .15 * q.d, -7.4 + .2 * q.d, .70), (27.2, -3.3, 1.22 + .10 * q.d), -2.5, 30), nums=[(top(hero), "0", 10000)])
 
 
 PL = (0, -7.5, 0)
@@ -133,7 +149,7 @@ def wrist(q):
 
 def climb(q):
     """it climbs"""
-    t = q.t; ruins(); w = val(t); stand_pose(hero, 0, PL, 10, headw=1.0, kind="wait", br=2 * math.sin(t * 4), hp=-4); face(hero, eyes="open", brows="down", smile=0, look=(0, 0)); lift(t - 16.6); return base(cam=((PL[0] - 1.5 + .3 * q.d, PL[1] - 3.6 + .5 * q.d, .55), (PL[0] + .05, PL[1], 1.42), 3, 27), nums=[(top(hero), "{:,}".format(w), 10000)], pop=1 + .06 * math.sin(t * 40))
+    t = q.t; ruins(); w = val(t); stand_pose(hero, 0, PL, 10, headw=1.0, kind="wait", br=2 * math.sin(t * 4), hp=-4); face(hero, eyes="open", brows="down", smile=0, look=(0, 0)); lift(t - 16.6); clear("c3", ((-1.5, -11.1, .55), PL), ((-1.2, -10.6, .55), PL)); return base(cam=((PL[0] - 1.5 + .3 * q.d, PL[1] - 3.6 + .5 * q.d, .55), (PL[0] + .05, PL[1], 1.42), 3, 27), nums=[(top(hero), "{:,}".format(w), 10000)], pop=1 + .06 * math.sin(t * 40))
 
 
 def lift(a):
@@ -146,13 +162,13 @@ def lift(a):
 
 def faster(q):
     """he walks; the number runs"""
-    t = q.t; ruins(); w = val(t); walk_pose(hero, (q.n * .075) % 1, "walk", (PL[0], PL[1] - 1.6 * q.u, 0), 0, headw=1.0); face(hero, eyes="open", brows="down", smile=0, look=(0, 0)); lift(t - 16.6); y = PL[1] - 1.6 * q.u; return base(cam=((.35 * math.sin(q.u * 2), y - 3.3 + .3 * q.d, 1.05 - .1 * q.d), (0, y, 1.62), 0 - 2 * q.d, 30), nums=[(top(hero), "{:,}".format(w), 10000)], pop=1.05 + .10 * math.sin(t * 50), shake=.012 + .02 * q.d)
+    t = q.t; ruins(); w = val(t); walk_pose(hero, (q.n * .075) % 1, "walk", (PL[0], PL[1] - 1.6 * q.u, 0), 0, headw=1.0); face(hero, eyes="open", brows="down", smile=0, look=(0, 0)); lift(t - 16.6); y = PL[1] - 1.6 * q.u; clear("c4", *[((0, PL[1] - 1.6 * u - 3.4, 1.0), (0, PL[1] - 1.6 * u, 0)) for u in (0, .6, 1.2, 1.9)]); return base(cam=((.35 * math.sin(q.u * 2), y - 3.3 + .3 * q.d, 1.05 - .1 * q.d), (0, y, 1.62), 0 - 2 * q.d, 30), nums=[(top(hero), "{:,}".format(w), 10000)], pop=1.05 + .10 * math.sin(t * 50), shake=.012 + .02 * q.d)
 
 
 def both(q):
     """it reaches his number: 9,999 against 9,999"""
     from champ_act import champ_stand, ctop, champ_eyes
-    t = q.t; ruins(); w = val(t); heap(); face(hero, eyes="open", brows="down", smile=0, look=(0, 0)); stand_pose(hero, 1, (-1.15, -8, 0), 82, headw=1.0, kind="wait", br=2 * math.sin(t * 4)); champ_stand((1.15, -8, 0), -82, t * 1.4, head=0, tilt=16, low=3, gaze=Vector((-1, 0, -.55)), brow=1.2); return base(cam=((-.05, -14.4 + .5 * q.d, 1.45), (.0, -8, 1.72), 0, 29), nums=[(top(hero), "{:,}".format(w), 10000), (ctop(), "9,999", 10001)], pop=1 + .10 * (w < 9999) * math.sin(t * 50), shake=.01)
+    t = q.t; ruins(); w = val(t); heap(); clear("c5", *[((-.05, y_, 1.45), (x_, -8, 0)) for y_ in (-14.4, -13.9) for x_ in (-1.15, 1.15)]); face(hero, eyes="open", brows="down", smile=0, look=(0, 0)); stand_pose(hero, 1, (-1.15, -8, 0), 82, headw=1.0, kind="wait", br=2 * math.sin(t * 4)); champ_stand((1.15, -8, 0), -82, t * 1.4, head=0, tilt=16, low=3, gaze=Vector((-1, 0, -.55)), brow=1.2); return base(cam=((-.05, -14.4 + .5 * q.d, 1.45), (.0, -8, 1.72), 0, 29), nums=[(top(hero), "{:,}".format(w), 10000), (ctop(), "9,999", 10001)], pop=1 + .10 * (w < 9999) * math.sin(t * 50), shake=.01)
 
 
 ZT = 22.3
@@ -163,7 +179,7 @@ def zero(q):
     t = q.t; ruins(); lift(4.4) if t < ZT else [setattr(o, "location", Vector(o["p"]) + Vector(PL)) for o in G["heap"]]; stand_pose(hero, 0, PL, 8, headw=1.0, kind="wait", br=1.4 * math.sin(t * 2)); face(hero, eyes="open" if t < ZT + .3 else "calm", brows="down" if t < ZT else "calm", smile=0 if t < ZT + .5 else .25, look=(0, 0)); h = P.bone_w(hero, "head")
     if q.n == 0 or "hz" not in G:
         G["hz"] = h.copy()
-    h = G["hz"]; G["air"].off(); return base(cam=(h + Vector((-.45 + .1 * q.d, -2.3 + .3 * q.d, -.10)), h + Vector((.02, 0, .13)), 0, 32), nums=[(top(hero), "9,999" if t < ZT else "0", 10000)], pop=(1.12 + .10 * math.sin(t * 60)) if t < ZT else pop(t, ZT) if t > ZT + .03 else .45, shake=.02 if t < ZT else 0)
+    h = G["hz"]; G["air"].off(); clear("c6", ((-.45, -9.8, 1.5), PL), ((-.35, -9.5, 1.5), PL)); return base(cam=(h + Vector((-.45 + .1 * q.d, -2.3 + .3 * q.d, -.10)), h + Vector((.02, 0, .13)), 0, 32), nums=[(top(hero), "9,999" if t < ZT else "0", 10000)], pop=(1.12 + .10 * math.sin(t * 60)) if t < ZT else pop(t, ZT) if t > ZT + .03 else .45, shake=.02 if t < ZT else 0)
 
 
 def digits(q):
