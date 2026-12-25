@@ -102,7 +102,7 @@ def elder(pos, yaw, lift=0.0, t=0.0, kneel=0.0):
     for o in PL.G["cloak"][:1]:
         if "b0" not in TW.setdefault(o.name, {}):
             TW[o.name]["b0"] = np.array([v.co[:] for v in o.data.vertices], np.float32)
-        b = TW[o.name]["b0"]; h = np.clip(1 - b[:, 2] / 1.45, 0, 1) ** 1.7; an = np.arctan2(b[:, 1], b[:, 0]); c = b.copy(); wd = Matrix.Rotation(R(-yaw), 3, "Z") @ Vector((.85, .30, 0)); w_ = h * (.42 + .10 * math.sin(t * 2.2)) * (1 - .95 * kneel) + h * .09 * (1 - .7 * kneel) * np.sin(t * 6 - b[:, 2] * 5 + an * 2); c[:, 0] += wd.x * w_; c[:, 1] += wd.y * w_; c[:, 2] += h * .10 * np.clip(np.cos(an - math.atan2(wd.y, wd.x)), 0, 1) * (1 + .5 * np.sin(t * 5 + an * 3)); o.data.vertices.foreach_set("co", c.ravel()); o.data.update()
+        b = TW[o.name]["b0"]; h = np.clip(1 - b[:, 2] / 1.45, 0, 1) ** 1.7; an = np.arctan2(b[:, 1], b[:, 0]); c = b.copy(); wd = Matrix.Rotation(R(-yaw), 3, "Z") @ Vector((.85, .30, 0)); w_ = h * (.42 + .10 * math.sin(t * 2.2)) * (1 - .95 * kneel) + h * .09 * (1 - .7 * kneel) * np.sin(t * 6 - b[:, 2] * 5 + an * 2); w_ = w_ * (.25 + .75 * np.clip(np.cos(an - math.atan2(wd.y, wd.x)) + .25, 0, 1)); c[:, 0] += wd.x * w_; c[:, 1] += wd.y * w_; c[:, 2] += h * .10 * np.clip(np.cos(an - math.atan2(wd.y, wd.x)), 0, 1) * (1 + .5 * np.sin(t * 5 + an * 3)); o.data.vertices.foreach_set("co", c.ravel()); o.data.update()
     if kneel > .3 or lift < .05:
         PL.G["sleeve"].hide_render = True
         for o in CT[4].children_recursive:

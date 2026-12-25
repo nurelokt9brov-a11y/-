@@ -9,7 +9,7 @@ def win_png():
     """a wall of windows: concrete, frames, dark glass, here and there a light"""
     p = os.path.join(TMPD, "win_%d.png" % os.getpid())
     if not os.path.exists(p):
-        r = random.Random(2); im = I_.open(TX + "precast_concrete_wall/Diffuse.jpg").convert("RGB").resize((1024, 1024)); d = D_.Draw(im); n = 8
+        r = random.Random(2); im = I_.open(TX + "precast_concrete_wall/precast_concrete_wall_diff_2k.jpg").convert("RGB").resize((1024, 1024)); d = D_.Draw(im); n = 8
         for i in range(n):
             for j in range(n):
                 x, y = i * 128 + 22, j * 128 + 24; g = r.choice(((24, 26, 40), (34, 36, 54), (46, 44, 66), (30, 26, 34), (255, 196, 110) if r.random() < .25 else (28, 30, 46))); d.rectangle([x - 6, y - 6, x + 90, y + 86], fill=(92, 84, 92)); d.rectangle([x, y, x + 84, y + 78], fill=g); d.rectangle([x + 40, y, x + 45, y + 78], fill=(80, 74, 84)); d.rectangle([x - 9, y + 84, x + 93, y + 92], fill=(150, 140, 142)); d.polygon([(x + 4, y + 4), (x + 30, y + 4), (x + 8, y + 40)], fill=tuple(min(255, v + 26) for v in g))
@@ -76,13 +76,13 @@ def ground_mesh(name, cut):
 
 
 def build(need):
-    s_ = sun((.62, .30, -.52), 5.0); s_.data.angle = .02; load(); PL.cloak()
+    s_ = sun((.30, .72, -.62), 5.0); s_.data.angle = .02; load(); PL.cloak()
     for n in ("GIANT", "GIANT_firs", "CLIFF"):
         GI[n].hide_render = True
         for c in GI[n].children: c.hide_render = True
     for i, t in enumerate(((1.0, .90, .88), (.86, .80, .90), (1.0, .82, .70))):
         C["wall%d" % i] = tex_mat("wall%d" % i, win_png(), 1 / 24, t)
-    C["conc"] = tex_mat("conc", TX + "concrete_wall_008/Diffuse.jpg", .22, (.9, .84, .86)); C["road"] = tex_mat("road", TX + "gravel_concrete_03/Diffuse.jpg", .16, (.72, .66, .72)); r = random.Random(7)
+    C["conc"] = tex_mat("conc", TX + "concrete_wall_008/concrete_wall_008_diff_2k.jpg", .22, (.9, .84, .86)); C["road"] = tex_mat("road", TX + "gravel_concrete_03/gravel_concrete_03_diff_2k.jpg", .16, (.72, .66, .72)); r = random.Random(7)
     # the street: houses on both sides, whole behind the boy; behind the old one a wedge of the city is torn away to the horizon
     half_ = lambda y: 5.2 + max(0, y - 2) * .62
     for sd in (-1, 1):
@@ -95,32 +95,36 @@ def build(need):
                     gone = half_(y) - inn; t_ = 0 if y < 3 or gone < -9 else .55 if gone < 0 else 1.5
                     if t_ < 1: house(xx, y, w, l, h, r.randrange(999), t_)
             y += l + (2.5 if r.random() < .7 else 6)
-    cut = lambda x, y: 0 if y < 1.2 else min(1, (y - 1.2) / 5) * (1.6 + .03 * y) * max(0, 1 - (abs(x) / half_(y)) ** 2) ** .8
+    cut = lambda x, y: 0 if y < 1.2 else min(1, (y - 1.2) / 5) * (1.6 + .03 * y) * max(0, 1 - (abs(x) / half_(y)) ** 2) ** .8 * (1 + .22 * math.sin(math.atan2(x, y + 6) * 23 + .6 * math.sin(y * .13)) + .16 * math.sin(math.atan2(x, y + 6) * 57 + math.sin(y * .21)))
     C["ground"] = ground_mesh("ground", cut); C["rub"] = rubble(900, (-45, 45, 3, 150), 5, .2, 2.6, lambda x, y, s: abs(x) < half_(y) * .72 or abs(x) > half_(y) + 9)
     C["rub2"] = rubble(260, (-7, 7, 1.5, 12), 6, .04, .35, lambda x, y, s: abs(x) < 1.2 and y < 4); C["bear"] = W2.teddy((40, -200, 0)); C["bpos"] = [o.location - Vector((40, -200, 0)) for o in C["bear"]]
     GI["cr"] = [(bpy.data.objects.new("crumb", rock_bit(i)), Vector((r.uniform(-9, 9), r.uniform(-6, 6), r.uniform(-4, 4))), r.uniform(0, 1.8), r.uniform(-2, 2), r.uniform(.35, 1.5)) for i in range(34)]; [COL.objects.link(q[0]) for q in GI["cr"]]
     # the twelve blocks: slabs of wall across a second street, far to the side
-    C["slab"] = []; X0 = 0
+    C["scan"] = Scanner(hero, "L", 1.0, "hscan"); C["slab"] = []
     for i in range(12):
         o = holed(i); o.location = (0, -400 - i * 9.0, 0); C["slab"].append(o)
 
 
 def holed(i):
     """a wall of a house with the hole he leaves in it"""
-    r = random.Random(i + 50); n = 72; W_, H_ = 26, 18; vs, fs, uv = [], [], []
+    r = random.Random(i + 50); n = 140; W_, H_ = 28, 30; vs, fs, uv = [], [], []
     for a in range(n + 1):
         for b in range(n + 1):
-            x, z = W_ * (a / n - .5), H_ * b / n; vs.append(Vector((x, 0, z))); uv.append(Vector((x + i * 7, 0, z + i * 3)))
+            x, z = W_ * (a / n - .5), H_ * b / n - 12; vs.append(Vector((x, 0, z))); uv.append(Vector((x + i * 7, 0, z + i * 3)))
     for a in range(n):
         for b in range(n):
-            x, z = W_ * ((a + .5) / n - .5), H_ * (b + .5) / n; an = math.atan2(z - 3.2, x); rr = 1.9 + .35 * math.sin(an * 5 + i) + .30 * math.sin(an * 9 + 2 * i) + r.uniform(-.12, .12)
+            x, z = W_ * ((a + .5) / n - .5), H_ * (b + .5) / n - 12; an = math.atan2(z - 3.2, x); rr = 1.9 + .35 * math.sin(an * 5 + i) + .30 * math.sin(an * 9 + 2 * i) 
             if math.hypot(x, z - 3.2) > rr: q = a * (n + 1) + b; fs.append((q, q + n + 1, q + n + 2, q + 1))
+    for q, v in enumerate(vs):                                               # broken edge, not a staircase
+        an = math.atan2(v.z - 3.2, v.x); rr = 1.9 + .35 * math.sin(an * 5 + i) + .30 * math.sin(an * 9 + 2 * i); d = math.hypot(v.x, v.z - 3.2)
+        if abs(d - rr) < .34:
+            k = (rr + .10 * math.sin(an * 31) + .05 * math.sin(an * 67)) / max(d, .1); vs[q] = Vector((v.x * k, 0, 3.2 + (v.z - 3.2) * k))
     o = mesh_("slab", vs, fs, C["wall%d" % (i % 3)], uv); k = o.modifiers.new("t", "SOLIDIFY"); k.thickness = .45; return o
 
 
-def scene(*who, old=False, bear=False):
+def scene(*who, old=False, bear=False, scan=False):
     def f():
-        show(*who); [setattr(o, "hide_render", True) for o, *_ in GI["cr"]]; [setattr(o, "hide_render", not old) for o in PL.G["cloak"] + [PL.G["sleeve"]]]; [setattr(o, "hide_render", not bear) for o in C["bear"]]
+        show(*who); [setattr(o, "hide_render", True) for o, *_ in GI["cr"]]; [setattr(o, "hide_render", not old) for o in PL.G["cloak"] + [PL.G["sleeve"]]]; [setattr(o, "hide_render", not bear) for o in C["bear"]]; [setattr(o, "hide_render", not scan) for o in C["scan"].root.children_recursive]
     return f
 
 
@@ -130,24 +134,37 @@ SMOKE = [(Vector((-26, 70, 10)), 13, .5, .9), (Vector((30, 95, 14)), 16, .55, .9
 
 def finger(q):
     """everything he has, and the old one holds it with one finger. Then the camera goes back and we see the city"""
-    t = q.u; e = ss(t, .5, 1.6); elder((0, 1.42, 0), 0, 1, q.t); fly(1.30, (-.10, -.36, .98), 180, pitch=6); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -2.4, .3)), long=1.7, wide=1.5); c = Vector((3.4, -1.7, 1.35)).lerp(Vector((3.6, -7.5, 2.1)), e); g = Vector((0, .55, 1.30)).lerp(Vector((.2, 9, 3.4)), e)
+    t = q.u; e = ss(t, .5, 1.6); elder((0, 1.06, 0), 0, 1, q.t); fly(1.30, (-.10, -.36, .98), 180, pitch=6); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -2.4, .3)), long=1.7, wide=1.5); c = Vector((3.4, -1.7, 1.35)).lerp(Vector((3.6, -7.5, 2.1)), e); g = Vector((0, .55, 1.30)).lerp(Vector((.2, 9, 3.4)), e)
     return CB(time=q.t, cam=(c, g, 0, 34 - 12 * e), mist=[(p, w, a * e, f) for p, w, a, f in SMOKE] if e > .05 else [], light=lights(1, 1, c, *body_axes_()), shake=.02)
 
 
 def gone(q):
     """from above: half of the city is not there any more"""
-    elder((0, 1.42, 0), 0, 1, q.t); fly(1.30, (-.10, -.36, .98), 180, pitch=6); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -2.0, .3)), long=1.7, wide=1.5); return CB(time=q.t, cam=((-1.5 + 1.0 * q.d, -13, 7.0 + 5 * q.d), (0, 26, 1.0), 0, 21), mist=SMOKE)
+    elder((0, 1.06, 0), 0, 1, q.t); fly(1.30, (-.10, -.36, .98), 180, pitch=6); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -2.0, .3)), long=1.7, wide=1.5); return CB(time=q.t, cam=((.5 + 1.0 * q.d, -11 - 4 * q.d, 9.0 + 17 * q.d), (0, 34 + 10 * q.d, 0), 0, 18), mist=SMOKE, air=95)
 
 
 def through(q):
     """one hit. Twelve blocks"""
-    t = q.u; y = -391 - 74 * t; fly(.2, (0, y, 3.1), 0, pitch=-72, roll=20 * t); hero_eyes(0); alive.dress(q.t + 3, Vector((0, 3.2, .4)), long=1.7, wide=1.5); n = int((-400 - y) / 9.0); h = Vector((0, -400 - n * 9.0, 3.1)); d = (-400 - y) / 9.0 - n; crumbs(h, max(.02, d * .14 + .02), 1.0, k_=.42, dir_=(0, -26, 0)); return CB(time=q.t, sunaz=170, cam=((.7, y - 8.5, 2.5), (0, y + 6, 3.3), 6 * math.sin(t * 9), 20), mist=[(Vector((x, -400 - k * 9.0 - 1, 3.2)), 2.6, .8, .9) for k in range(max(0, n - 2), n + 1) for x in (-.8, 1.0)], shake=.10)
+    t = q.u; y = -391 - 74 * t; fly(.2, (0, y, 3.1), 0, pitch=-72, roll=20 * t); hero_eyes(0); alive.dress(q.t + 3, Vector((0, 3.2, .4)), long=1.7, wide=1.5); n = int((-400 - y) / 9.0); h = Vector((0, -400 - n * 9.0, 3.1)); d = (-400 - y) / 9.0 - n; crumbs(h, max(.02, d * .14 + .02), 1.0, k_=.42, dir_=(0, -26, 0)); return CB(time=q.t, sunaz=170, cam=((.6, y - 5.4, 2.7), (0, y + 6, 3.4), 6 * math.sin(t * 9), 19), mist=[(Vector((x, -400 - k * 9.0 - 1, 3.2)), 2.6, .8, .9) for k in range(max(0, n - 2), n + 1) for x in (-.8, 1.0)], shake=.10)
 
 
 def bear(q):
     """only her teddy bear is left"""
     for o, p in zip(C["bear"], C["bpos"]): o.location = p + Vector((0, 2.2, -.10))
-    return CB(time=q.t, cam=((-.55 + .2 * q.d, .55 + .15 * q.d, .30), (.12, 3.2, .52), 0, 30), mist=SMOKE)
+    return CB(time=q.t, cam=((-.75 + .3 * q.d, -.35 + .25 * q.d, .20), (.25, 3.2, .78), 0, 26), mist=SMOKE)
 
 
-SHOTS = [(0, scene(hero, CT[4], old=True), finger), (3, scene(hero, CT[4], old=True), gone), (5, scene(hero), through), (7, scene(bear=True), bear)]; END = 9
+def comes(q):
+    """I came for the girl"""
+    t = q.t; elder((0, 6.0 - .5 * q.u, 0), 0, 0, t); girl((.75, -1.6, 0), 180, t, 4); calm(t, (0, -.8, 0), 180, 0, 0, None, BREEZE(t), chin=2); return CB(time=t, cam=((.42 - .2 * q.d, -4.4, .82), (.05, 6, 1.75), 0, 27), mist=SMOKE)
+
+
+def digits(q):
+    """four digits. After 9,999 it starts again from zero"""
+    t = q.u; T = [(0, "9,998"), (.35, "9,999"), (.95, "0,000"), (1.9, "10,000")]; s_ = [b for a, b in T if t >= a][-1]; i = [b for a, b in T].index(s_); pose(hero, (0, -.8, 0), 0, {"spine03": (6, 0, 0), "head": (24, 0, 0)}, None, headw=1.0); hero.rotation_mode = "XYZ"; d = {}; f, s = P.fwd(0), P.side_r(0); sh = P.bone_w(hero, "upperarm01.L"); arms(hero, 0, None, (sh + f * .30 - up * .20 + s * .24, sh - s * .6 + f * .1 - up * .25, s * .95 + up * .05, up * .9 + f * .3)); hero_eyes(0); alive.dress(t + 3, BREEZE(t), long=1.7, wide=1.5); sc = C["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#ff5a4a", "#ffffff")[i], turn=-90); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][0]) * 8); L = []
+    if i == 3:
+        L = [([c + f * .05 + Vector((math.cos(a), 0, math.sin(a))) * d_ for d_ in (.08, .10 + .30 * (1 - fl))], .003, fl, 1) for a in [2 * math.pi * j / 14 for j in range(14)]]
+    return CB(time=q.t, sunaz=170, cam=(c + f * (.80 - .10 * q.d) + up * .20 - s * .05, c + up * .03, -2, 42), light=L, shake=.03 * fl if i else 0)
+
+
+SHOTS = [(0, scene(hero, CT[4], old=True), finger), (3, scene(hero, CT[4], old=True), gone), (5, scene(hero), through), (7, scene(bear=True), bear), (9, scene(hero, mia, CT[4], old=True), comes), (11, scene(hero, scan=True), digits)]; END = 14
