@@ -53,7 +53,7 @@ def flying(q):
         o.hide_render = u > HITW + .02
     if u <= HITW + .02:
         d = {"upperleg01__L": (-70, 0, -14), "lowerleg01__L": (40, 0, 0), "upperleg01__R": (-52, 0, 14), "lowerleg01__R": (30, 0, 0), "spine05": (24, 0, 0), "spine03": (18, 0, 0), "head": (14, 0, 0)}; pose(B9, (x, 0, 0), -90, d, ({"R": (.8, .3, .1), "L": (.8, .3, .2)}), headw=1.0, hz=.55 + .5 * math.sin(math.pi * u / HITW)); look(9, eyes="wide", mouth="a", brows="up", look=(0, 0))
-    AR["rub"].at(u - HITW, (12.7, 0, 1.4), 6, 5, (180, 65), life=3); AR["dust"].at(u - HITW, (12.6, 0, .9), 9, 2.4, (180, 85), life=1.5); G["hole"].hide_render = u < HITW; return base(cam=((-9.0 + .8 * q.d, -3.0 + .3 * q.d, 2.0), (7, .9, 2.3), 1.5, 27), nums=[(top(hero), "0", 10000)], shake=.10 * math.exp(-(u - HITW) * 5) if u > HITW else 0, ink=.65)
+    AR["rub"].at(u - HITW, (12.7, 0, 1.4), 6, 5, (180, 65), life=3); AR["dust"].at(u - HITW, (12.6, 0, .9), 9, 2.4, (180, 85), life=1.5); G["hole"].hide_render = u < HITW; return base(cam=((-9.4 + .5 * q.d, -1.55 + .1 * q.d, 1.9), (6, .75, 2.05), 1.5, 27), nums=[(top(hero), "0", 10000)], shake=.10 * math.exp(-(u - HITW) * 5) if u > HITW else 0, ink=.65)
 
 
 G = {}
