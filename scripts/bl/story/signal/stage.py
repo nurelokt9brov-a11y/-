@@ -63,19 +63,25 @@ def top(rig):
     return P.bone_w(rig, "head") + up * rig["crown"]
 
 
-def strike(rig, pos, yaw, t, hit, headw=1.0, big=1.0, back=None, floor=0.0):
-    """a straight right punch: t -1.2 .. -0.45 guard and wind-up, 0 = fist on `hit` (world), after it the arm stays (back(t) moves the fist)"""
-    import punch
-    d, tw, ln, off = punch.body(t); [P.fist(d, c) for c in "LR"]; f = P.fwd(yaw); pose(rig, tuple(Vector(pos) + f * off * big), yaw, d, None, headw=headw, floor=floor); s = P.side_r(yaw); hit = Vector(hit); r_, rp, l_, lp = punch.hands(t, P.bone_w(rig, "upperarm01.R"), P.bone_w(rig, "upperarm01.L"), f, s, up, hit, big)
-    if back and t > 0:
-        r_ = back(t)
-    F.hand_ik(rig, {"R": (r_, rp), "L": (l_, lp)}); bpy.context.view_layer.update()
-    if t >= -.02 and not back:
-        for _ in range(4):                                                   # the knuckles end exactly on the target
-            e = r_ - P.bone_w(rig, "lowerarm02.R", True)
-            if e.length < .01:
-                break
-            rig.location.x += e.x; rig.location.y += e.y; bpy.context.view_layer.update()
+def on_hips(rig, hip):
+    """the hips as high as the living man had them, but no sole under the floor"""
+    mid = (P.bone_w(rig, "upperleg01.L") + P.bone_w(rig, "upperleg01.R")) / 2; rig.location.z += hip - mid.z; bpy.context.view_layer.update(); z = rig.location.z; S.ground(rig, rig.get("floor", 0.0)); rig.location.z = max(z, rig.location.z); bpy.context.view_layer.update()
+
+
+def boxer(rig, pos, yaw, name, tc, headw=1.0, floor=0.0):
+    """a recorded boxer in this body at the moment tc of his recording"""
+    import runner
+    d = {}; [P.fist(d, c) for c in "LR"]; rig["floor"] = floor; pose(rig, tuple(pos), yaw, d, None, headw=headw, floor=floor); a, b, h = runner.clip(rig, name, tc); f, s = P.fwd(yaw), P.side_r(yaw); rig.location += f * a + s * b; bpy.context.view_layer.update(); on_hips(rig, h + floor); return f, s
+
+
+def strike(rig, pos, yaw, t, hit, headw=1.0, big=1.0, back=None, floor=0.0, clip="straight"):
+    """a real boxer's right (recorded): t -1.2 .. 0 he loads and throws himself behind it, 0 = fist on `hit` (world), after it the arm stays (back(t) moves the fist)"""
+    import runner
+    T0 = runner.CLIPS[clip]["hits"][0][0]; tc = T0 + t if t <= 0 else T0 + .035 * (1 - math.exp(-t * 6)) + .004 * math.sin(t * 9); f, s = boxer(rig, pos, yaw, clip, max(.02, tc), headw, floor); hit = Vector(hit); w = ss(t, -.14, 0); w0 = P.bone_w(rig, "lowerarm02.R", True); r_ = w0.lerp(back(t) if back and t > 0 else hit, w)
+    if w > 0:
+        if not back or t <= 0:
+            sh = P.bone_w(rig, "upperarm01.R"); al = (P.bone_w(rig, "lowerarm01.R") - sh).length + (w0 - P.bone_w(rig, "lowerarm01.R")).length; gap = r_ - sh; e = gap.normalized() * (gap.length - al * .97); e.z = 0; rig.location += e * w; bpy.context.view_layer.update()      # the whole body comes along, the arm is never stretched
+        el = P.bone_w(rig, "lowerarm01.R"); F.hand_ik(rig, {"R": (r_, el + (el - (P.bone_w(rig, "upperarm01.R") + r_) / 2) * 3 - up * .05)}); bpy.context.view_layer.update()
     return f, s
 
 
@@ -189,6 +195,8 @@ if __name__ == "__main__":
             pre = os.path.join(OD, PID); K.render(pre, 2); g_ = np.load(pre + "_buf.npz")["i"][..., 2]; sc.eevee.taa_render_samples = taa; [setattr(o, "hide_render", h) for o, h in back_]; from PIL import Image as I_
             I_.fromarray(((g_ < 4) * 255).astype(np.uint8)).resize((1920, 1080), I_.LANCZOS).save(os.path.join(OUTD, "%s_%04d.png" % (MOD[1], f))); print("MASK", f, float((g_ < 4).mean()), float(g_.min()), float(g_.max()), flush=True); continue
         aim(p, t, roll, lens); nums = [[*prj(p_ + up * .06), t_, *prj(p_ - up * .13)[:2], i_] for p_, t_, i_ in r.pop("nums", [])]; pre = os.path.join(OD, PID); T1 = time.time(); r["faces"] = [prj(v) for v in r.get("faces", [])]; r.update({k: prj(r[k]) for k in ("lamp", "moon") if isinstance(r.get(k), Vector)}); r.update({k: [prj(v) for v in r[k]] for k in ("glow", "bulbs") if r.get(k) and isinstance(r[k][0], Vector)}); r.get("wave") and r.update(wave=[*prj(r["wave"][0])[:2], r["wave"][1]]); r.get("part") and r.update(part=[prj(r["part"][0]), r["part"][1]]); r["labels"] = [[*prj(v), *w] for v, *w in r.get("labels", [])]
+        if r.get("smear"):
+            r["smear"] = [[[prj(v) for v in L_], [abs(prj(L_[-1] + sc.camera.matrix_world.to_3x3() @ Vector((w_, 0, 0)))[0] - prj(L_[-1])[0])], c_] for L_, w_, c_ in r["smear"]]
         json.dump(dict(dict(grade="city", ink=.8, pop=1), **r, set=MOD, nums=nums, cam=[list(v) for v in sc.camera.matrix_world], fx=sc.camera.data.lens / 36, layout=os.path.join(OUTD, "layout%d.json" % i) if MODE != "still" else None), open(pre + "_meta.json", "w")); K.render(pre, 2); T2 = time.time(); ep_post.draw(pre, path(f)[:-4] + ".tmp%d.png" % os.getpid()); os.replace(path(f)[:-4] + ".tmp%d.png" % os.getpid(), path(f))
         print("FRAME", f, "shot", i, "act %.1f render %.1f post %.1f" % (T1 - T0, T2 - T1, time.time() - T2), flush=True)
     print("DONE", MOD, MODE, JOB, flush=True)

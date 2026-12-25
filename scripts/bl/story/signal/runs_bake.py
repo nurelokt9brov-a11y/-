@@ -35,6 +35,24 @@ def read(p):
     return {j["n"]: W[q][0] for q, j in enumerate(J)}
 
 
+def points(name):
+    A = read(D + name + ".bvh"); A = {k: np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1) for k, v in A.items()}; P = {}; h = lambda n: A[n]
+    for s, S in SIDE.items():
+        P.update({"hip" + s: h(S + "UpLeg"), "knee" + s: h(S + "Leg"), "ankle" + s: h(S + "Foot"), "toe" + s: h(S + "ToeBase"), "sh" + s: h(S + "Arm"), "elbow" + s: h(S + "ForeArm"), "wrist" + s: h(S + "Hand"), "hand" + s: h(S + "HandIndex1")})
+    P.update(pelvis=(P["hipL"] + P["hipR"]) / 2, sp_low=h("Spine"), sp_mid=h("Spine1"), neck=h("Neck1"), head=h("Head"), headtop=h("Head_end")); leg = np.mean([np.linalg.norm(P["hip" + s] - P["knee" + s], axis=1).mean() + np.linalg.norm(P["knee" + s] - P["ankle" + s], axis=1).mean() for s in "LR"]); return {k: v[::2] / leg for k, v in P.items()}
+
+
+def clip(name, t0, t1, hits):
+    """a piece of a fight, 60 a second. hits = [(moment, hand)]: the blows go to -Y, the hips are over 0 at the first of them"""
+    P = points(name); d = sum((P["wrist" + s][int(t * 60)] - P["sh" + s][int(t * 60)]) for t, s in hits); y = np.arctan2(d[0], -d[1]); best = None
+    for a in (y, -y):
+        c, s = np.cos(a), np.sin(a); Rz = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]); v = Rz @ d
+        if best is None or v[1] < best[0]:
+            best = (v[1], Rz)
+    P = {k: v @ best[1].T for k, v in P.items()}; a, b = int(t0 * 60), int(t1 * 60); o = P["pelvis"][int(hits[0][0] * 60)].copy(); o[2] = np.percentile(np.minimum(P["toeL"][a:b, 2], P["toeR"][a:b, 2]), 10)
+    print(name, "dir", np.round(best[0], 2), "frames", b - a, "hips", np.round(P["pelvis"][a] - o, 2), np.round(P["pelvis"][b] - o, 2), "reach", [np.round((P["wrist" + s][int(t * 60)] - P["pelvis"][int(t * 60)]), 2).tolist() for t, s in hits]); return dict(hits=[(round(t - t0, 3), s) for t, s in hits], P=[{k: [round(float(x), 4) for x in v[i] - o] for k, v in P.items()} for i in range(a, b)])
+
+
 def bake(name):
     A = read(D + name + ".bvh"); A = {k: np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1) for k, v in A.items()}; P = {}; h = lambda n: A[n]          # up = z
     for s, S in SIDE.items():
@@ -51,4 +69,7 @@ def bake(name):
     print(name, "stride %.2f legs, %.2f s, seam error %.3f, pelvis z %.2f..%.2f" % (stride, T / 120, e / len(P), min(o["pelvis"][2] for o in out), max(o["pelvis"][2] for o in out)), "left ankle y", [round(o["ankleL"][1], 2) for o in out[::8]]); return dict(stride=stride, T=T / 120, P=out)
 
 
-json.dump({n: bake(n) for n in ("09_01", "16_45", "35_22", "09_05")}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs.json"), "w"))
+if __name__ == "__main__":
+    json.dump({n: bake(n) for n in ("09_01", "16_45", "35_22", "09_05")}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs.json"), "w"))
+
+    json.dump({"six": clip("143_23", .75, 5.6, [(1.15, "R"), (1.88, "L"), (2.62, "R"), (3.43, "L"), (4.23, "R"), (5.0, "L")]), "straight": clip("13_17", .7, 2.9, [(1.97, "R")]), "hook": clip("14_01", 36.3, 38.2, [(37.38, "R")]), "swing": clip("14_03", 24.3, 26.2, [(25.32, "R")])}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "clips.json"), "w"))

@@ -88,10 +88,19 @@ def guard(rig, pos, yaw, t, headw=1.0, big=1.0, low=0.0, turn=0):
     bpy.context.view_layer.update(); return f, s
 
 
-def flurry(rig, pos, yaw, ph, aim_, big=1.0, headw=1.0):
-    """ph counts punches: every whole number is a fully stretched arm, right and left in turn"""
-    n = int(ph); u = ph - n; ex = lambda q: math.sin(math.pi * min(1, max(0, q))) ** .8; R_, L_ = (ex(u), 0) if n % 2 == 0 else (0, ex(u)); tw = 17 * (R_ - L_); d = {}; [P.fist(d, q) for q in "LR"]; lg = 12 * math.sin(ph * math.pi)
-    d.update({"upperleg01__L": (-34 - lg, 0, -8), "lowerleg01__L": (40, 0, 0), "upperleg01__R": (16 - lg * .5, 0, 10), "lowerleg01__R": (24, 0, 0), "foot__R": (-16, 0, 0), "spine05": (12, 0, 0), "spine03": (8, 0, tw), "spine02": (0, 0, tw * .7), "head": (-10, 0, -tw * 1.4)}); pose(rig, pos, yaw, d, None, headw=headw, floor=pos[2]); f, s = P.fwd(yaw), P.side_r(yaw); T_ = {}
-    for sd, g, k in (("R", 1, R_), ("L", -1, L_)):
-        a = P.bone_w(rig, "upperarm01." + sd); al = (P.bone_w(rig, "lowerarm01." + sd) - a).length + (P.bone_w(rig, "lowerarm02." + sd, True) - P.bone_w(rig, "lowerarm01." + sd)).length; v = (Vector(aim_) - a).normalized(); T_[sd] = ((a + (f * .26 - up * .10 - s * g * .04) * big).lerp(a + v * al * .97, k), a + (s * g * .5 - up * .7 - f * .3 * k) * big)
-    F.hand_ik(rig, T_); bpy.context.view_layer.update()
+def flurry_t(ph):
+    """count of punches -> moment of the recording; n + .5 = the n-th fist is all the way out"""
+    import runner
+    H_ = [h for h, _ in runner.CLIPS["six"]["hits"]]; k = [(-.5, 0)] + [(n + .5, h) for n, h in enumerate(H_)] + [(6.5, H_[-1] + .55)]
+    for (a, x), (b, y) in zip(k, k[1:]):
+        if ph <= b:
+            return x + (y - x) * max(0, (ph - a) / (b - a))
+    return k[-1][1]
+
+
+def flurry(rig, pos, yaw, ph, aim_=None, big=1.0, headw=1.0):
+    """a real man hitting right, left, right with all his strength (recorded). -> the ways of both fists in the last moment"""
+    W_ = {"R": [], "L": []}
+    for dt in (.45, .30, .15, 0):
+        boxer(rig, pos, yaw, "six", flurry_t(ph - dt), headw, pos[2]); [W_[c].append(P.bone_w(rig, "wrist." + c, True)) for c in "RL"]
+    return W_
