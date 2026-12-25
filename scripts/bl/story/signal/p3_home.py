@@ -65,7 +65,7 @@ def come(q):
         walk_pose(hero, n * 1.6 % NP / NP, "walk", (x, MID, 0), 90, headw=1.0, hy=10 * math.sin(q.u * 4), hp=2)
     else:
         lean_in(q.t, x1, ss(st, .5, 1), 22 * math.sin(q.u * 5), 6)
-    face(hero, eyes="open", brows="up", smile=.2 if q.u < .4 else 0, look=(.35 * math.sin(q.u * 5), 0)); return view(q, ((1.55 - .12 * q.d, -2.95, 1.32), (RS.XL + .2, -1.60, 1.26), 1.5, 26), shut_num(q) if x > RS.XL - .45 else [])
+    face(hero, eyes="wide", brows="sad", smile=0, look=(.35 * math.sin(q.u * 5), 0)); return view(q, ((1.55 - .12 * q.d, -2.95, 1.32), (RS.XL + .2, -1.60, 1.26), 1.5, 26), shut_num(q) if x > RS.XL - .45 else [])
 
 
 def lean_in(t, x, k, hy, hp, sink=0.0, yaw=84):
@@ -76,7 +76,7 @@ def lean_in(t, x, k, hy, hp, sink=0.0, yaw=84):
 
 def door(q):
     """the door is open: he looks for her, left, right, then he understands"""
-    t = q.t; G_["door"].rotation_euler = (0, 0, R(162)); a = ss(q.u, .55, .95); hy = kf(q.u, [(0, -24), (.18, -26), (.42, 24), (.6, 20), (.95, 2), (2, 0)]); lean_in(t, RS.XL + .22, 1, hy, 2, a, 72); face(hero, eyes="closed" if .28 < q.u < .36 else "open" if a < .5 else "wide", brows="up" if a < .5 else "sad", smile=0, look=(hy / 40, -.35 * a)); h = P.bone_w(hero, "head")
+    t = q.t; G_["door"].rotation_euler = (0, 0, R(162)); a = ss(q.u, .55, .95); hy = kf(q.u, [(0, -24), (.18, -26), (.42, 24), (.6, 20), (.95, 2), (2, 0)]); lean_in(t, RS.XL + .22, 1, hy, 2, a, 72); face(hero, eyes="closed" if .28 < q.u < .36 else "wide", brows="sad", smile=0, look=(hy / 40, -.35 * a)); h = P.bone_w(hero, "head")
     if q.n == 0 or "h" not in G_:
         G_["h"] = h.copy()
     h = G_["h"]; return view(q, (h + Vector((1.95 - .30 * q.d, -.85 + .05 * q.d, .02)), h + Vector((0, -.06, -.04)), -1.5, 31), shut_num(q))
