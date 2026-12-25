@@ -90,7 +90,7 @@ def build(need):
         mk = lambda nm, kd, i: turner(nm, SP0, W, H, DY, z + .016 + .003 * i, flat_pic("pg_" + kd, page(kd))); G["t2"] = mk("t2", "two", 0); G["t1"] = mk("t1", "one", 1); G["tc"] = mk("tc", "cover", 2); f += [G[k][0] for k in ("t1", "t2", "tc")]
         def onto(nm, src, box_, dy, tilt, i):
             p = photo(src, nm, box_); return lay(nm, SP0 - W / 2 - .01, DY - .06 + dy, .46, .34, z + .0165 + .003 * i + .0012, flat_pic("m" + nm, p), tilt)
-        G["ph1"] = onto("ph1", "1350w.png", (260, 60, 1660, 1068), .02, 4, 1); G["ph2"] = onto("ph2", "1365w.png", (260, 60, 1660, 1068), .02, -3, 0); f += [G["ph1"], G["ph2"]]
+        G["ph1"] = onto("ph1", "1350w.png", (260, 60, 1660, 1068), .02, 4, 1); G["ph2"] = onto("ph2", "1365w.png", (380, 330, 1400, 1064), .02, -3, 0); f += [G["ph1"], G["ph2"]]
 
 
 def stand(t, tilt=16, low=6, head=0, gaze=None, hands=None, brow=1.2):
