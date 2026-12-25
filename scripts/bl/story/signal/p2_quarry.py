@@ -41,7 +41,10 @@ def build(need):
         while z < 15:
             h = r.uniform(1.5, 2.3); x = -13.5 + r.uniform(-1, 0)
             while x < 13.5:
-                w = r.uniform(1.7, 3.4); o = box("cliff", (x + w / 2, 17 + .28 * z + r.uniform(-.25, .25), z + h / 2), (w - .05, 4.4, h - .05), r.choice(st_), (R(r.uniform(-1.5, 1.5)), 0, R(r.uniform(-2, 2))), bev=.09); BL.append((o, o.location.copy(), o.rotation_euler.copy(), Vector((r.uniform(-1, 1), r.uniform(.1, 1), r.uniform(.1, 1))), r.uniform(-4, 4))); x += w
+                w = r.uniform(1.3, 4.0)
+                if z > 9 and r.random() < (z - 8) * .11:
+                    x += w; continue
+                o = box("cliff", (x + w / 2, 17.2 + .28 * z + r.uniform(-.55, .55) * (z > 3), z + h / 2), (w - .05, 4.4, h - .05), r.choice(st_), (R(r.uniform(-1.5, 1.5)), 0, R(r.uniform(-2, 2))), bev=.09); BL.append((o, o.location.copy(), o.rotation_euler.copy(), Vector((r.uniform(-1, 1), r.uniform(.1, 1), r.uniform(.1, 1))), r.uniform(-4, 4))); x += w
             z += h
     cliff(); hill = M("#6d6486", shade="#433c62", blotch=.4, bscale=.1)
     for i, (x, y, w, h) in enumerate(((-52, 95, 40, 17), (46, 100, 46, 21), (0, 120, 60, 10), (-20, 112, 30, 13), (22, 116, 34, 12))):                       # far hills and the lights of the city behind the cliff
@@ -60,7 +63,7 @@ def build(need):
         x, y = r.uniform(-9, 9), r.uniform(-12, 14)
         if abs(x) > 3.4:
             rock("peb%d" % i, (x, y, .1), r.uniform(.12, .42), r.choice(st_), i, 2)
-    G_["r1"] = rock("rock1", (0, 0, 0), .56, st_[2], 11); G_["r5"] = rock("rock5", (0, 0, 0), 1.0, st_[0], 21); G_["r10"] = rock("rock10", (0, 0, 0), 1.30, st_[1], 31); G_["dust"] = Rubble(30, M("#b7a9b4", shade="#7f739a"), .5, "dust", 3, True); G_["big"] = Rubble(44, M("#b7a9b4", shade="#7f739a"), 3.4, "dustb", 8, True); G_["rub"] = Rubble(70, st_[0], .42, "rub", 4); G_["scan"] = Scanner(hero, "L", 1.0)
+    G_["r1"] = rock("rock1", (0, 0, 0), .56, st_[2], 11); G_["r5"] = rock("rock5", (0, 0, 0), 1.0, st_[0], 21); G_["r10"] = rock("rock10", (0, 0, 0), 1.30, st_[1], 31); G_["dust"] = Rubble(34, M("#d6ccd6", shade="#9a8fb2"), .20, "dust", 3, True); G_["big"] = Rubble(90, M("#d0c4cc", shade="#8f84aa"), 1.15, "dustb", 8, True); G_["rub"] = Rubble(70, st_[0], .42, "rub", 4); G_["scan"] = Scanner(hero, "L", 1.0)
 
 
 def tube_(a, b, m):
@@ -69,7 +72,7 @@ def tube_(a, b, m):
 
 
 def base(**k):
-    sk = prj(Vector((-26, 100, 46))); return dict(dict(grade="night", moon=sk, lamp=[*prj(G_["lamp"])], ink=.8), **k)
+    sk = Vector((-26, 100, 46)); return dict(dict(grade="night", moon=sk, lamp=G_["lamp"], ink=.8), **k)
 
 
 def s0(*rk):
@@ -86,7 +89,7 @@ def scan(show_, txt="0", out=None, col="#ff5a4a"):
     for o in G_["scan"].root.children_recursive:
         o.hide_render = not show_
     if show_:
-        G_["scan"].show(txt, col); G_["scan"].follow(out, .84)
+        [setattr(o, "rotation_euler", (0, R(90), 0)) for o in G_["scan"].root.children if "band" not in o.name]; G_["scan"].show(txt, col); G_["scan"].follow(out, .84)
 
 
 def enter(q):
@@ -124,7 +127,7 @@ def ball(q):
 
 def push5(q):
     """five tons with one hand"""
-    t = q.t; go = 1.5 * max(0, t - 18.35) ** 1.8; k = ss(t, 17.8, 18.3); f, s = push_pose((-1.28, .10, 0), 90, k, True); o = G_["r5"]; roll(o, .38, go); R_ = P.bone_w(hero, "upperarm01.R"); L_ = P.bone_w(hero, "upperarm01.L"); c = Vector((-.62 + min(go, .10), -.10, 1.18))
+    t = q.t; go = 1.5 * max(0, t - 18.35) ** 1.8; k = ss(t, 17.8, 18.3); f, s = push_pose((-1.28, .10, 0), 90, k, True); o = G_["r5"]; roll(o, .13, go); R_ = P.bone_w(hero, "upperarm01.R"); L_ = P.bone_w(hero, "upperarm01.L"); c = Vector((-.50 + min(go, .30), -.06, 1.16))
     arms(hero, 90, ((R_ + f * .2 - up * .3).lerp(c, ss(t, 17.7, 18.1)), R_ + s * .5 - up * .7, up * .9 + f * .3, -s + f * .1), (L_ - up * .47 + f * .05 - s * .10, L_ - s * .4 - up * .4 - f * .7, -up + f * .2, f + s * .3)); face(hero, eyes="open", brows="calm" if t < 18.4 else "up", smile=.3 * (t > 18.4), look=(.3, .1)); G_["dust"].at(t - 18.35, (.3, 0, .05), 2.6, .5, life=.8); scan(False)
     return base(cam=((-2.35 + .1 * q.d, -3.75 + .2 * q.d, .78), (-.10, 0, 1.18), 2, 30), labels=[(o.location + up * 1.22, "5 TONS", "#ffd564", 64)], shake=.02 * math.exp(-(t - 18.35) * 5) if t > 18.35 else 0)
 
@@ -133,13 +136,13 @@ def lift10(q):
     """ten tons over his head"""
     u = q.u; k = kf(u, [(0, .55), (.30, 1.0), (9, 1.0)]); tr = .006 * math.sin(u * 50) * math.exp(-u * 3); d = {"upperleg01__L": (-14 - 22 * (1 - k), 0, -9), "lowerleg01__L": (20 + 40 * (1 - k), 0, 0), "upperleg01__R": (-8 - 22 * (1 - k), 0, 9), "lowerleg01__R": (18 + 40 * (1 - k), 0, 0), "spine05": (-3, 0, 0), "spine03": (-3, 0, 0), "head": (-10, 0, 0)}
     pose(hero, (0, 0, 0), 20, d, None, headw=1.0); f, s = P.fwd(20), P.side_r(20); c = (P.bone_w(hero, "upperarm01.L") + P.bone_w(hero, "upperarm01.R")) / 2; h = c + up * (.34 + .16 * k + tr) + f * .04; arms(hero, 20, *[(h + s * g * .27, P.bone_w(hero, "upperarm01." + sd) + s * g * .9 + up * .1 - f * .2, up * .25 - f * .55 + s * g * .5, -s * g + up * .1) for sd, g in (("R", 1), ("L", -1))]); o = G_["r10"]; o.location = h + up * (1.24 + .02); o.rotation_euler = (.2, .4, .1); face(hero, eyes="open", brows="up", smile=.6, look=(0, .7)); G_["dust"].at(u, (0, 0, .05), 3.4, .6, life=.8); scan(False)
-    return base(cam=((-1.35 + .1 * q.d, -4.1 + .2 * q.d, .55), (.05, 0, 1.92), -3, 25), labels=[(o.location + up * 1.42, "10 TONS", "#ffd564", 70)], shake=.03 * math.exp(-u * 5))
+    return base(cam=((-1.5 + .1 * q.d, -5.0 + .3 * q.d, .60), (.05, 0, 2.42), -3, 25), labels=[(o.location + up * 1.42, "10 TONS", "#ffd564", 70)], shake=.03 * math.exp(-u * 5))
 
 
 def wind(q):
     """one step in front of the wall, one punch"""
-    t = q.t - HITQ; strike(hero, (.0, 13.75, 0), 180, t, (-.12, 14.72, 1.42)); face(hero, eyes="narrow" if t < -.25 else "open", brows="down", smile=0, look=(0, 0)); scan(False); G_["dust"].at(t, (-.1, 14.5, 1.3), 5, 1.0, (90 + 180, 100), life=.5); crackit(t)
-    return base(cam=((3.1 - .3 * q.d, 11.6 + .2 * q.d, 1.05), (-.05, 14.2, 1.55), -2.5, 28), shake=.07 * math.exp(-t * 6) if t >= 0 else 0)
+    t = q.t - HITQ; strike(hero, (.0, 13.75, 0), 180, t, (-.12, 14.72, 1.42)); face(hero, eyes="narrow" if t < -.25 else "open", brows="down", smile=0, look=(0, 0)); scan(False); G_["dust"].off(); crackit(t)
+    return base(cam=((-3.75 + .35 * q.d, 13.05 + .1 * q.d, 1.02), (-.05, 14.0, 1.42), 2.5, 28), shake=.07 * math.exp(-t * 6) if t >= 0 else 0, wave=[Vector((-.12, 14.7, 1.42)), t * 1.6] if t >= -.01 else None)
 
 
 def crackit(t):
@@ -153,8 +156,8 @@ def gone(q):
     t = q.t - HITQ; u = t + .10
     for o, p, e, v, z in BL:
         d = p - Vector((-.1, 13.5, 1.4)); a = max(0, u - d.length * .016); sp = 46 / (1 + .10 * d.length); dr = Vector((d.x * .05 + v.x * .35, 1.0, .16 + .26 * v.z)); o.location = p + dr * sp * a - up * 5.2 * a * a; o.rotation_euler = (e.x + z * a, e.y + z * .8 * a, e.z + z * .5 * a); o.hide_render = o.location.z < -3
-    strike(hero, (.0, 13.75, 0), 180, max(0, t), (-.12, 14.72, 1.42), back=lambda x: Vector((-.12, 14.72, 1.42)) - up * .10 * ss(x, .8, 2.2)); G_["dust"].off(); G_["big"].at(t - .05, (0, 17.5, .3), 15, 3.2, (90, 88), life=1.5); G_["rub"].at(t, (0, 15.2, 1.4), 11, 6, (90, 80), life=2.6); scan(False); k = max(0, 1 - t / .22)
-    return base(cam=((-2.3 + .35 * q.d, 5.9 - .9 * q.d, 1.35 + .35 * q.d), (.35, 17, 3.7 - .3 * q.d), 1.5, 22), shake=.10 * math.exp(-t * 2.2), flash=.0 if t < .05 else 0, wave=[*prj((-.1, 15, 1.4))[:2], t], ink=.65)
+    strike(hero, (.0, 13.75, 0), 180, max(0, t), (-.12, 14.72, 1.42), back=lambda x: Vector((-.12, 14.72, 1.42)) - up * .10 * ss(x, .8, 2.2)); G_["dust"].off(); G_["big"].at(t - .05, (0, 16.2, .2), 21, 4.2, (90, 100), life=1.3); G_["rub"].at(t, (0, 15.2, 1.4), 11, 6, (90, 80), life=2.6); scan(False); k = max(0, 1 - t / .22)
+    return base(cam=((-2.3 + .35 * q.d, 5.9 - .9 * q.d, 1.35 + .35 * q.d), (.35, 17, 3.7 - .3 * q.d), 1.5, 22), shake=.10 * math.exp(-t * 2.2), flash=.0 if t < .05 else 0, wave=[Vector((-.1, 15, 1.4)), t], ink=.65)
 
 
 def after():

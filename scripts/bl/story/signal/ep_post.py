@@ -56,7 +56,7 @@ def crowd_nums(im, m, z):
     if lay and old is None:
         json.dump(new, open(lay + ".tmp", "w")); os.replace(lay + ".tmp", lay)
     for s, c, t, zz, _ in sorted(B_, key=lambda q: -q[3]):
-        v = int(t.replace(",", "")); col = next(k for n, k in TIERS if v < n); d.text((c[0], c[1]), t, font=ImageFont.truetype(FB, int(s)), fill=col, anchor="ms", stroke_width=max(2, int(s * .13)), stroke_fill="#1c1026")
+        v = int(t.replace(",", "")); col = "#ff5a5a" if t == "0" else next(k for n, k in TIERS if v < n); d.text((c[0], c[1]), t, font=ImageFont.truetype(FB, int(s)), fill=col, anchor="ms", stroke_width=max(2, int(s * .13)), stroke_fill="#1c1026")
     print("NUMS", len(B_), "of", len(L), "visible")
 
 
@@ -116,7 +116,7 @@ def draw(pre, out):
         c_ = c_ * (1 - f) + hx("#4a55a4") * f; lit = np.clip((img[..., 0] - img[..., 2] - .30) * 6, 0, 1) * (z > 60) * (z < 198); c_ = c_ * (1 - lit[..., None]) + hx("#ffd98a") * lit[..., None]; img = np.where(solid, c_, img)
     beam = None
     if gr == "room":
-        img, beam = room_light(img, m, buf, people); img = img * np.array([1.10, 1.01, .94]); img = np.clip(img, 0, 1); img = img + (img * img * (3 - 2 * img) - img) * .35
+        img, beam = room_light(img, m, buf, people); img = img * (1 + m.get("fill", 0) * people); img = img * np.array([1.10, 1.01, .94]); img = np.clip(img, 0, 1); img = img + (img * img * (3 - 2 * img) - img) * .35
     if gr == "hall":                                         # spotlight on the stage, the rest sinks into violet
         cx, cy, r = m.get("spot", [.5, .5, .5]); d = np.hypot((xx / W - cx) * 1.6, yy / H - cy)[..., None]; k = np.clip(1.15 - d / r * .55, .0, 1); k = np.maximum(k, people * m.get("lift", 0)); img = img * (hx("#6a5aa8") * .75 * (1 - k) + np.array([1.04, 1.0, .95]) * k)
     img *= 1 + G[..., None] * (.014 * (1 - people) + .004 * people); s = buf["i"].shape[1] / 3840 * 1.1; lw = m.get("ink", 1.0)

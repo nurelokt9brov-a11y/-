@@ -1,0 +1,76 @@
+"""Part 3, 0 - 9.0 s: first fight, the 500. Six punches into the air, one finger"""
+from arena import *
+B9 = CT[9]; HX = -.75; TAP = 6.08
+
+
+def build(need):
+    people(("laugh", "gasp")); hide(B9); build_arena(("laugh", "gasp"))
+
+
+def base(**k):
+    return dict(dict(grade="city", ink=.8, nums=[]), **k)
+
+
+def wide(q):
+    t = q.t; crowd_act(t); guard(B9, (1.7, 0, 0), -90, t); look(9, eyes="open", mouth="smirk", brows="down", look=(0, 0)); stand_pose(hero, 0, (-1.7, 0, 0), 90, headw=1.0, kind="wait", br=math.sin(t * 2)); return base(cam=((-3.4 + 1.0 * q.d, -14.6 + 3.2 * q.d, 7.4 - 2.4 * q.d), (.2, 1.5, 2.1 - .5 * q.d), -2, 24), nums=[(top(hero), "0", 10000 if q.d > 2 else 3), (top(B9), "500", 10001 if q.d > 2 else 4)], ink=.55)
+
+
+def meet(q):
+    """he grins, the number jumps"""
+    t = q.t; crowd_act(t); guard(B9, (.2, 0, 0), -52, t, turn=10); look(9, eyes="closed" if q.n in (9, 10) else "open", mouth="smirk", brows="down", look=(0, 0)); h = Vector((.2, 0, 1.55)); return base(cam=(h + Vector((-1.35, -1.75 + .15 * q.d, -.55)), h + Vector((.10, 0, .13)), -4, 31), nums=[(top(B9), "500", 10000)], pop=pop(t, 1.30))
+
+
+def laughing(q):
+    crowd_act(q.t, "laugh", 1.4); a = R(62); c = Vector((math.cos(a), math.sin(a), 0)); return base(cam=(tuple(c * (RAD - 2.6 + .4 * q.d) + up * 4.0), tuple(c * (RAD + 4.6) + up * 4.35), 2, 30), nums=[(o.matrix_world @ AR["laugh"][i][1], "{:,}".format((120, 300, 80, 640, 210, 55, 900, 420, 150)[j % 9]), j) for j, (o, i, _, row, *_r) in enumerate(AR["aud"]) if row < 6 and (o.location - c * (RAD + 3)).length < 5.5], ink=.7)
+
+
+def six(q):
+    """six swings, he only moves his head and shoulders"""
+    t = q.t; crowd_act(t); ph = min(5.99, max(0, (q.u - .06) / .255)); flurry(B9, (.52 - .10 * q.d, .02, 0), -90, ph, (HX - .1, -.03, 1.50)); look(9, eyes="open", mouth="a", brows="down", look=(0, 0)); n = int(ph); w = math.sin(math.pi * (ph - n)); sd = -1 if n % 2 == 0 else 1; k = w * sd * (1 if q.u > .06 else 0)
+    d = {"upperleg01__L": (-9, 0, -6), "lowerleg01__L": (13, 0, 0), "upperleg01__R": (-3, 0, 7), "lowerleg01__R": (12, 0, 0), "spine05": (-3 * w, 17 * k, 0), "spine03": (-4 * w, 17 * k, 5 * k), "head": (4, -20 * k, 0), **{"finger%d-%d__%s" % (a, b, c): (16, 0, 0) for a in (2, 3, 4, 5) for b in (1, 2) for c in "LR"}}; pose(hero, (HX, 0, 0), 90, d, None, headw=1.0); f, s = P.fwd(90), P.side_r(90)
+    arms(hero, 90, *[(P.bone_w(hero, "upperleg01." + c) + s * g * .13 + up * .06 - f * .10, P.bone_w(hero, "upperarm01." + c) + s * g * .5 - f * .6 - up * .3) for c, g in (("R", 1), ("L", -1))]); face(hero, eyes="calm", brows="calm", smile=0, look=(.2 * k, 0)); return base(cam=((-.25 + .2 * q.d, -3.5 + .2 * q.d, 1.32), (-.08, 0, 1.38), 1.5 - 3 * q.d, 32), whoosh=1)
+
+
+def tap(q):
+    """one finger on the chest"""
+    t = q.t; crowd_act(t, "laugh", .4); a = t - TAP; z = 0 if a < 0 else 9 * a * a + 4.5 * a; guard(B9, (.22 + z, .02, .25 * min(1, max(0, a) * 4)), -90, t, low=0); 
+    look(9, eyes="wide" if a > -.15 else "open", mouth="o" if a > -.15 else "frown", brows="up", look=(0, -.5)); stand_pose(hero, 0, (HX + .02, 0, 0), 90, headw=1.0, kind="wait"); f, s = P.fwd(90), P.side_r(90); sh = P.bone_w(hero, "upperarm01.R"); tgt = Vector((-.12, -.10, 1.34)); r_ = (sh + f * .15 - up * .34 + s * .05).lerp(tgt, ss(t, TAP - .38, TAP)) + (f * .05) * ss(t, TAP, TAP + .06)
+    P_ = hero.pose.bones; [setattr(P_["finger%d-%d.R" % (n, j)], "rotation_mode", P_["finger%d-%d.R" % (n, j)].rotation_mode) for n in (3,) for j in (1,)]; curl(hero, "R"); arms(hero, 90, (r_, sh + s * .5 - up * .6, f - up * .03, up * .5 - s * .8)); face(hero, eyes="calm", brows="calm", smile=.3, look=(.2, 0)); AR["dust"].at(a, (.25, 0, .1), 5, .8, (0, 60), life=.6); return base(cam=((-.32 + .25 * max(0, a), -2.15, 1.48), (-.05 + .6 * max(0, a), 0, 1.36), -2, 36), shake=.05 * math.exp(-a * 7) if a >= 0 else 0, wave=[Vector((-.05, -.1, 1.34)), a * 1.4] if a >= -.01 else None)
+
+
+def curl(rig, sd):
+    """all fingers but the first one closed"""
+    for n in (3, 4, 5):
+        for j in (1, 2, 3):
+            b = rig.pose.bones["finger%d-%d.%s" % (n, j, sd)]; b.matrix_basis = b.matrix_basis @ Matrix.Rotation(R((55, 80, 60)[j - 1]), 4, "X")
+    bpy.context.view_layer.update()
+
+
+def flying(q):
+    """the 500 leaves through the wall; nobody laughs any more"""
+    t = q.t; u = q.u; HITW = .40; crowd_act(t, "gasp" if u > HITW + .1 else "laugh", .2); x = -6 + 18.6 * min(1, u / HITW); stand_pose(hero, 1, (-6.6, 0, 0), 90, headw=1.0, kind="wait"); B9.hide_render = u > HITW
+    for o in B9.children_recursive:
+        o.hide_render = u > HITW + .02
+    if u <= HITW + .02:
+        d = {"upperleg01__L": (-70, 0, -14), "lowerleg01__L": (40, 0, 0), "upperleg01__R": (-52, 0, 14), "lowerleg01__R": (30, 0, 0), "spine05": (24, 0, 0), "spine03": (18, 0, 0), "head": (14, 0, 0)}; pose(B9, (x, 0, 0), -90, d, ({"R": (.8, .3, .1), "L": (.8, .3, .2)}), headw=1.0, hz=.55 + .5 * math.sin(math.pi * u / HITW)); look(9, eyes="wide", mouth="a", brows="up", look=(0, 0))
+    AR["rub"].at(u - HITW, (12.7, 0, 1.4), 6, 5, (180, 65), life=3); AR["dust"].at(u - HITW, (12.6, 0, .9), 9, 2.4, (180, 85), life=1.5); G["hole"].hide_render = u < HITW; return base(cam=((-9.0 + .8 * q.d, -3.0 + .3 * q.d, 2.0), (7, .9, 2.3), 1.5, 27), nums=[(top(hero), "0", 10000)], shake=.10 * math.exp(-(u - HITW) * 5) if u > HITW else 0, ink=.65)
+
+
+G = {}
+
+
+def s_fly():
+    show(hero, B9)
+    if "hole" not in G:                                                      # a broken dark opening in the wall
+        r = random.Random(2); n = 18; o = mesh("hole", [(0, 0, 0)] + [(0, math.cos(2 * math.pi * i / n) * r.uniform(.9, 1.5), math.sin(2 * math.pi * i / n) * r.uniform(.75, 1.15)) for i in range(n)], [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)], K.flat("holem", "#2a1a30")); o.location = (12.90, 0, 1.25); G["hole"] = o
+
+
+def s_all():
+    show(hero, B9); "hole" in G and setattr(G["hole"], "hide_render", True); [AR[k].off() for k in ("dust", "rub")]
+
+
+def silent(q):
+    crowd_act(q.t, "gasp", 0); a = R(118); c = Vector((math.cos(a), math.sin(a), 0)); return base(cam=(tuple(c * (RAD - 2.2 + .5 * q.d) + up * 3.9), tuple(c * (RAD + 4.6) + up * 4.25), -1.5, 31), ink=.7)
+
+
+SHOTS = [(0, s_all, wide), (1.05, s_all, meet), (2.12, s_all, laughing), (3.80, s_all, six), (5.45, s_all, tap), (6.40, s_fly, flying), (7.72, s_all, silent)]; END = 9.0

@@ -26,7 +26,7 @@ nm = lambda n: "d%03d" % n
 def film(new, old, md, dst):
     from PIL import Image, ImageDraw
     os.makedirs(dst, exist_ok=True); W, H = 1920, 1080
-    for f in range(NF):
+    for f in range(int(os.environ.get("FROM", 0)), NF):
         n = src(f); im = Image.open(os.path.join(new if n >= 54 else old, nm(n) + ".png")).convert("RGB"); ph = f / FPS * 2 * math.pi; s, amp, fl = 1.0, 0, 0; rew = G_ <= f < H_
         tau = (n - 72) / 60 if n < 116 else .10 + (n - 116) / 60
         if rew:
@@ -50,14 +50,14 @@ def film(new, old, md, dst):
             k = min(1, (f - G_) / 5); L = Image.new("RGBA", (W, H), (60, 70, 150, int(34 * k) if rew else 0)); d = ImageDraw.Draw(L)
             for j in range(9):
                 y = (j * 137 + f * 61 * (1 + j % 3)) % (H + 200) - 100; d.polygon([(0, y), (W, y - 60), (W, y - 60 + 5 + j % 4 * 4), (0, y + 5 + j % 4 * 4)], fill=(255, 246, 224, int(70 * k)))
-            cx, cy, r = 1650, 210, 92; ink, pap = (28, 16, 38, 255), (255, 244, 220, 255); d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=pap, outline=ink, width=12)
+            cx, cy, r = 430, 190, 92; ink, pap = (28, 16, 38, 255), (255, 244, 220, 255); d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=pap, outline=ink, width=12)
             for j in range(12):
                 a = j * math.pi / 6; d.line([(cx + math.cos(a) * 70, cy + math.sin(a) * 70), (cx + math.cos(a) * 80, cy + math.sin(a) * 80)], fill=ink, width=6)
             for ln, sp, wd in ((62, 1.1, 8), (42, .27, 13)):
                 a = -math.pi / 2 - (f - G_) * sp * (1 if rew else 1.6); d.line([(cx, cy), (cx + math.cos(a) * ln, cy + math.sin(a) * ln)], fill=ink if wd < 10 else (200, 50, 60, 255), width=wd)
             d.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=ink)
             for j in (0, 1):
-                x = 1480 - j * 92 - 10 * ((f // 3) % 2); d.polygon([(x, cy - 52), (x, cy + 52), (x - 80, cy)], fill=(255, 210, 74, 255), outline=ink, width=9)
+                x = 262 - j * 92 - 10 * ((f // 3) % 2); d.polygon([(x, cy - 52), (x, cy + 52), (x - 80, cy)], fill=(255, 210, 74, 255), outline=ink, width=9)
             im = Image.alpha_composite(im.convert("RGBA"), L).convert("RGB")
         if f >= NF - 6:                                                      # into the light, the city comes out of it
             im = Image.blend(im, Image.new("RGB", im.size, (255, 246, 226)), (f - NF + 7) / 6 * .95)
