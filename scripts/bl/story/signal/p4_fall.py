@@ -56,16 +56,16 @@ def through(q):
     t = q.t - HIT; a = max(0, t); hit = Vector((.0, CY - .42, 1.52)); face(hero, eyes="strain" if t < .5 else "open", brows="hard" if t < .5 else "down", mouth=-1 if t < -.05 else -2 if t < .45 else 0, smile=0, look=(0, .3))
     strike(hero, (0, CY - 1.15, 0), 180, t, hit); e = ss(a, .1, 1.5); hd = Vector((0, CY, 1.9))
     if a < .02:
-        champ_stand((0, CY, 0), 0, t=q.t, jaw=0) if False else champ_punch((0, CY, 0), 0, -.62 + min(0, t) * .2, hit); champ_eyes(Vector((0, -1, -.3)))
+        champ_punch((0, CY, 0), 0, -.62 + min(0, t) * .2, hit); sL = P.bone_w(champ, "upperarm01.L"); o_ = -P.side_r(0); arms(champ, 0, None, (sL + o_ * (.36 + .10 * ss(t, -.5, 0)) - up * .40 + Vector((0, -.10, 0)), sL + o_ * .8 - up * .2 + Vector((0, .6, 0)))); champ_eyes(Vector((0, -1, -.3)))
     else:
         hd = flung(a, Vector((0, CY, 0))); champ_eyes(Vector((0, -1, .2))); brows(-1.4)
-    DUST["d"].at(t, (0, CY - .3, .3), 10, 2.2, (90, 120), life=1.2); DUST["r"].at(t - .02, (0, CY + .1, .1), 7, 5.0, (90, 150), life=2.4) if t > .02 else None
+    DUST["d"].at(t, (0, CY - .3, .3), 10, 2.2, (90, 120), life=1.2); DUST["r"].at(t - .02, (0, CY + .1, .1), 7, 5.0, (90, 150), life=2.4) if t > .02 else None; [setattr(r_[0], "scale", r_[0].scale * (.22 + .06 * (n_ % 4))) for n_, r_ in enumerate(DUST["r"].o) if t > .02 and not r_[0].hide_render]
     return base(cam=((-4.3 + .5 * e, CY - 2.5 - .5 * e, .82 - .12 * e), (.05, CY - .25 + 1.05 * e, 1.50 + .30 * e), 2.5 - 6 * e, 27), shake=.20 * math.exp(-t * 4) if t >= 0 else 0, wave=[hit, a * 1.4] if -.01 <= t < .5 else None, nums=[(top(hero), "0", 10000)], ink=.8)
 
 
 def falls(q):
     """the wall: one crack, then everything goes, and light comes in"""
-    t = q.t - WT; wall_at(t); stand_pose(hero, 1, (0, CY - 1.1, 0), 180, headw=1.0, kind="wait")
+    t = q.t - WT; wall_at(t); strike(hero, (-.95, CY - 1.15, 0), 180, 1.5 + max(0, t), (-.95, CY - .42, 1.50), back=lambda x: Vector((-.95, CY - .46, 1.50)) - up * .34 * ss(t, .5, 1.8) - Vector((0, .16, 0)) * ss(t, .5, 1.8))
     if t < .10:                                                              # slowed time is over: he goes into the wall like a shell
         y = CY + 1.4 + (Y - .55 - CY - 1.4) * min(1, max(0, (t + .30) / .30)) ** 1.6; flung(1.0 + (t + .3), Vector((.05, y - .55 - 1.05 * (1.3 + t), .0)))
     else:

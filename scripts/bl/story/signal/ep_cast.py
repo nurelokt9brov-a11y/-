@@ -57,6 +57,10 @@ def pose(rig, pos, yaw, d=None, hands=None, headw=1.0, hz=None, floor=0.0, face_
     else:
         rig.location.z = hz
     bpy.context.view_layer.update()
+    if rig is hero and any(a.startswith(("p3_", "p4_")) for a in sys.argv):      # hands that read as hands: fuller forearm, bigger palm and fingers
+        for sd in "LR":
+            rig.pose.bones["lowerarm01." + sd].scale = (1.12, 1, 1.12); rig.pose.bones["wrist." + sd].scale = (1.2,) * 3
+        bpy.context.view_layer.update()
     if headw != 1:
         rig.pose.bones["head"].scale = (headw,) * 3
     if face_yaw:
