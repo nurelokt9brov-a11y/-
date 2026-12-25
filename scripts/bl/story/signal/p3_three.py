@@ -113,7 +113,7 @@ def through(q):
                 j = .06 * math.exp(-max(0, a) * 4) * (a > 0) * max(0, 1 - dd / 5); o.location = p + Vector((j, 0, 0)); o.rotation_euler = (0, 0, 0)
             else:
                 k = 9 * (1 - dd / 4); o.location = p + Vector((v.x * k * a, v.y * 3 * a, v.z * 4 * a - 4.9 * a * a)); o.location.z = max(.18, o.location.z); s_ = a if o.location.z > .19 else a; o.rotation_euler = (z * a, z * .7 * a, 0)
-    ev = [(u - next((s / 200 for s in range(400) if 1.0 + 19.5 * min(s / 200 / 1.02, 1) ** .92 > wx - .8), 9), wx) for wx, _ in G["wl"]]; ev = [e for e in ev if e[0] > 0]; ev and AR["dust"].at(ev[-1][0], (ev[-1][1], 0, .5), 6, 2.4, (0, 120), life=1.0); cx = 3.5 + 14.5 * ss(u, .1, 1.5); return base(cam=((cx - 1.5, -9.0, 2.5), (cx + 1.5, 0, 1.75), 1.5, 24), nums=[], shake=sh, ink=.7)
+    ev = [(u - next((s / 200 for s in range(400) if 1.0 + 19.5 * min(s / 200 / 1.02, 1) ** .92 > wx - .8), 9), wx) for wx, _ in G["wl"]]; ev = [e for e in ev if e[0] > 0]; ev and AR["dust"].at(ev[-1][0], (ev[-1][1], 0, .5), 6, 2.4, (0, 120), life=1.0); cx = 3.5 + 20.0 * (.55 * ss(u, .0, .95) + .45 * ss(u, .45, 1.35)); return base(cam=((cx - 1.5, -9.0, 2.5), (cx + 1.5, 0, 1.75), 1.5, 24), nums=[], shake=sh, ink=.7)
 
 
 def ground_():
