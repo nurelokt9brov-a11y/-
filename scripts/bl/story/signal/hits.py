@@ -104,6 +104,8 @@ def mighty(im, u, f, x, y, pal, seed, figures=None):
     tear = smp(field(seed + 3), A, np.clip(np.log(D * 9 + .12) * .20 + .45 - u * .9, 0, 1)); fine = smp(field(seed + 5, 512, 256, (16, 32, 64)), A, np.clip(D * .9, 0, 1) ** .5 * .99)
     if u < INK - .001:                                                       # white paper: only the ink of the last drawing, a broken ring, drops
         g = np.asarray(im.convert("L").filter(ImageFilter.GaussianBlur(1.2 * sc))).astype(np.float32); gx = np.abs(np.roll(g, 2, 1) - np.roll(g, -2, 1)) + np.abs(np.roll(g, 2, 0) - np.roll(g, -2, 0)); ink = np.clip((gx - 44) / 30, 0, 1) * (D < .34 + .2 * tear) + (g < 38) * (D < .36 + .16 * fine) * 1.0; R0 = .20 + .5 * u / INK * .3
+        if figures is not None:                                              # only the fighters are drawn, the crowd stays out of the white
+            ink = ink * (np.asarray(figures.filter(ImageFilter.MaxFilter(9))) > 128)
         ink = np.maximum(ink, (np.abs(D - R0) < .016 * np.clip(fine * 2.2 - .9, 0, 1)) * 1.0); ink = np.maximum(ink, (D > .30) * (smp(field(seed + 9, 720, 4, (180,)), A, 0 * D) > .90) * (tear > .35) * 1.0); k = np.clip(ink, 0, 1)[..., None]; return Image.fromarray((np.array([252, 251, 245.]) * (1 - k) + np.array([12, 10, 24.]) * k).astype(np.uint8))
     if u < FIRE - .001:                                                      # torn fire in flat colours, the fighter a black cut-out in front of it
         q = (u - INK) / (FIRE - INK); R_ = (.24 + .20 * q) * (.6 + .4 * f); n0 = A * 26 + 1.1 * smp(field(seed + 7), A, 0 * D + .3); tri = np.abs(n0 % 1 - .5) * 2; ln = smp(field(seed + 11, 720, 8, (26,)), A, 0 * D + .5); n1 = A * 61 + 2 * ln; tr2 = np.abs(n1 % 1 - .5) * 2
