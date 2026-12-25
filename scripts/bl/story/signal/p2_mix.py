@@ -62,7 +62,7 @@ def roll(a, d, g, f):
 put(rec("rock1", .6), 15.04, .6); roll(15.05, .95, .30, 90)
 for j, a in enumerate((16.02, 16.62, 17.22)):
     put(rec("rock1", .8), a, .55 - .1 * j); put(sub(90, 50, 9, .5), a, .5 - .1 * j)
-roll(16.0, 1.5, .20, 120); put(rec("rock2", .55), 18.32, .7); roll(18.35, .85, .42, 60); put(sub(80, 38, 4, 1), 18.35, .5); put(rec("whoosh", .7), 19.05, .5); put(rec("exps", .7), 19.20, .75); put(sub(85, 36, 4, 1), 19.20, .8); put(rec("rock2", .7), 19.25, .4)
+roll(16.0, 1.5, .20, 120); put(rec("rock2", .55), 18.32, .7); roll(18.35, .60, .42, 60); put(sub(80, 38, 4, 1), 18.35, .5); t = T(1.1); put(nm(F(nz(1.1), [45, 260], "bandpass") * (t / 1.1) ** .7 * (1 + .6 * np.sin(2 * np.pi * 14 * t))), 18.76, .42); put(sub(60, 34, 1.6, 1.3), 18.80, .55); put(rec("rock2", .6), 18.95, .35); put(rec("sand", 1.3, b=.8), 19.0, .16); put(nm(sx("p2_creak"))[:int(.8 * SR)], 19.0, .16); put(rec("whoosh", .75), 19.55, .5); put(rec("exps", .7), 19.78, .85); put(sub(85, 36, 4, 1), 19.78, .9); put(rec("rock1", .7), 19.80, .4)
 d = .8; t = T(d); put(nm(F(nz(d), [90, 700], "bandpass") * (t / d) ** 2.5), 20.20, .40); put(rec("whoosh", .62), 21.02 - .30, .8); Q = 21.02; i0, i1 = int((Q - .05) * SR), int(Q * SR)
 for ch in (L, R):
     ch[i0:i1] *= np.linspace(1, 0, i1 - i0); ch[i1:int(23.4 * SR)] *= .15
