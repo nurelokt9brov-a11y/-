@@ -25,7 +25,7 @@ def step(n):
 
 
 def build(need):
-    s_ = sun((.42, .60, -.88), 3.6); s_.data.angle = .006; K.paint("h_gold", "#f2b84a", "#a8683e", at=.3, hi="#fff0b0", hi_at=.86); ST.noshadow = ST.RS.noshadow = ST.HS.noshadow = lambda o: (setattr(o, "visible_shadow", False), o)[1]; ST.mia = mia; avenue(["st_box"]); G_["fk"] = Folk(SPX + "/folk/w", ("walk",)); G_["dust"] = Rubble(26, M("#e6d2bc", shade="#b49aa4"), .34, "dust", 3, True)
+    s_ = sun((.42, .60, -.88), 3.6); s_.data.angle = .006; K.paint("h_gold", "#f2b84a", "#a8683e", at=.3, hi="#fff0b0", hi_at=.86); ST.noshadow = ST.RS.noshadow = ST.HS.noshadow = lambda o: (setattr(o, "visible_shadow", False), o)[1]; ST.mia = mia; avenue(["st_box"]); G_["fk"] = Folk(SPX + "/folk/w", ("walk",)); G_["dust"] = Rubble(26, M("#e6d2bc", shade="#b49aa4"), .34, "dust", 3, True); G_["blow"] = Rubble(46, M("#e8dccb", shade="#a694ae"), .62, "blow", 12, True); G_["bits"] = Rubble(60, M("#f0e4cc", shade="#a890a8"), .07, "bits", 14)
     G_["star"] = burst(); G_["star"].hide_render = True
 
 
@@ -77,7 +77,7 @@ def rex_low(q):
 
 
 def s_two():
-    wipe("crate", "crt_", "keep"); show(hero, CT[8]); crowd(31, 40, -30, 30, lambda x, y: x > -2.6 and x < 5 and True); [crate((X - .95, .9, .14 + z), sz, rz, name="keep") for z, sz, rz in ((0, (.54, .40, .28), 24), (.25, (.44, .36, .21), 31))]
+    wipe("crate", "crt_", "keep"); show(hero, CT[8]); G_["blow"].off(); G_["bits"].off(); crowd(31, 40, -30, 30, lambda x, y: x > -2.6 and x < 5 and True); [crate((X - .95, .9, .14 + z), sz, rz, name="keep") for z, sz, rz in ((0, (.54, .40, .28), 24), (.25, (.44, .36, .21), 31))]
 
 
 def s_two2():
@@ -99,8 +99,9 @@ def punch(q):
 
 
 def hit(q):
-    t = q.t - HITT; W_ = step(q.f); k = hero_take(t, hp=-2); h = CHEST(); face(hero, eyes="calm", brows="calm", smile=0, look=(0, .3)); look(8, eyes="open", mouth="a", brows="down", look=(0, 0)); strike(CT[8], (X - .03, -1.14, 0), 180, t, h - P.fwd(180) * .085); G_["dust"].at(t, (X, .1, .1), 2.6, .5, life=.9)
-    return dict(cam=((X + 2.05 + .15 * q.d, -2.0 - .10 * q.d, 1.62), (X + .0, -.32, 1.36), 3, 33), nums=W_, shake=.045 * math.exp(-t * 5), speed=[*prj_later(h), math.exp(-t * 3)])
+    t = q.t - HITT; W_ = step(q.f); k = hero_take(t, hp=-2); h = CHEST(); face(hero, eyes="calm", brows="calm", smile=0, look=(0, .3)); look(8, eyes="open", mouth="a", brows="down", look=(0, 0)); strike(CT[8], (X - .03, -1.14, 0), 180, t, h - P.fwd(180) * .085); G_["dust"].off()                                                         # the blow goes out as wind on both sides of him: dust along the street, litter torn along
+    G_["blow"].at(t, (X, .25, .15), 11, .9, (90, 125), life=1.5); G_["bits"].at(t, (X, .2, .7), 8, 3.6, (90, 120), life=2.4)
+    return dict(cam=((X + 2.05 + .15 * q.d, -2.0 - .10 * q.d, 1.62), (X + .0, -.32, 1.36), 3, 33), nums=W_, shake=.10 * math.exp(-t * 4) * (t >= 0), wave=[h, max(0, t) * 1.5] if t >= -.03 else None, speed=[*prj_later(h), math.exp(-t * 3)])
 
 
 def prj_later(p):

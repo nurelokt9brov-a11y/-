@@ -66,7 +66,7 @@ put(nm(sx("st_box")), .06, .16); number(.95, zero=True, g=.7); put(rec("whoosh",
 for a in (3.42, 3.75, 4.06):
     put(thud(), a, .50); put(sub(80, 45, 9, .5), a, .30)
 number(5.98, .8, 1.2); put(rec("whoosh", .9), 5.34, .2); put(rec("whoosh", .8), 7.55, .45); H_ = 8.16
-put(rec("whoosh", 1.0), H_ - .22, .7); put(rec("fist", 1.0), H_, 1.2); put(rec("exps", .85), H_, .8); put(sub(140, 40, 3.5, 1.4), H_, 1.0); put(snap(), H_, .5); put(rec("sand", 1.5, b=1.2), H_ + .05, .20); duck(8.62, 9.10, .3, .1); put(nm(sx("p2_crack")), 9.12, 1.1); put(nm(sx("p2_crack")), 9.34, .45, .2); put(rec("whoosh", .7), 10.24, .3); put(rec("gasp", 1.0), 10.42, .35)
+put(rec("whoosh", 1.0), H_ - .22, .7); might(H_, .85, 3); put(rec("whoosh", .62), H_ + .10, 1.0, -.4); put(rec("whoosh", .55), H_ + .22, .8, .4); put(rec("sand", 1.5, b=1.2), H_ + .05, .35); duck(8.31, 8.56, .30, .06); duck(8.62, 9.10, .3, .1); put(nm(sx("p2_crack")), 9.12, 1.1); put(nm(sx("p2_crack")), 9.34, .45, .2); put(rec("whoosh", .7), 10.24, .3); put(rec("gasp", 1.0), 10.42, .35)
 # the quarry at night
 bed("p2_cricket", 12.0, 21.0, .030, .25); bed("p2_cricket", 23.4, 26.0, .022, .25); air = rec("gust", .7, trim=False); en = np.minimum(1, np.arange(len(air)) / SR / .8) * np.minimum(1, (len(air) - np.arange(len(air))) / SR / .8)
 for a in (12.0, 15.5, 22.3):
