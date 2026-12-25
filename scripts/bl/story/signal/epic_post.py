@@ -1,0 +1,51 @@
+"""The great outdoors of part two: photographed evening sky, sea of cloud, air between near and far, light round the edges"""
+import os
+import numpy as np
+from PIL import Image
+T = "/home/user/-/assets/ph/tex/"; _C = {}
+
+
+def noise_tile(n=1024, p=1.75, seed=4):
+    k = "n%d%s" % (seed, p)
+    if k not in _C:
+        r = np.random.default_rng(seed); f = np.hypot(np.fft.fftfreq(n)[:, None], np.fft.fftfreq(n)[None]); f[0, 0] = 1; a = np.fft.ifft2(np.fft.fft2(r.normal(size=(n, n))) / f ** p).real; a = (a - a.mean()) / a.std(); _C[k] = np.clip(.5 + a * .22, 0, 1).astype(np.float32)
+    return _C[k]
+
+
+def smp(a, x, y):
+    """bilinear, wraps round; x, y in 0..1"""
+    h, w = a.shape[:2]; x = (x % 1) * w; y = (y % 1) * h; i, j = np.floor(x).astype(int), np.floor(y).astype(int); u, v = (x - i), (y - j); i1, j1 = (i + 1) % w, (j + 1) % h; i, j = i % w, j % h
+    if a.ndim == 3: u, v = u[..., None], v[..., None]
+    return (a[j, i] * (1 - u) + a[j, i1] * u) * (1 - v) + (a[j1, i] * (1 - u) + a[j1, i1] * u) * v
+
+
+def epic(img, z, m, people, W, H, gf, yy, xx):
+    s_ = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1)); C = np.array(m["cam"]); f = m["fx"] * W; D = np.stack([(xx - W / 2) / f, -(yy - H / 2) / f, -np.ones_like(xx, dtype=np.float32)], 2) @ C[:3, :3].T; o = C[:3, 3]; t = m.get("time", 0)
+    if "sky" not in _C:
+        im = Image.open(T + "the_sky_is_on_fire/sky.jpg"); im.draft("RGB", (4096, 2048)); a = np.asarray(im.convert("RGB").resize((4096, 2048))).astype(np.float32) / 255; _C["sky"] = a
+    az = np.arctan2(D[..., 0], D[..., 1]); el = np.arctan2(D[..., 2], np.hypot(D[..., 0], D[..., 1])); sun = np.radians(m.get("sunaz", 8)); q = m.get("skyzoom", .72); sky = smp(_C["sky"], .664 + (az - sun) * q / 6.2832, .478 - np.clip(el + .02, 0, 1.4) * q / 3.1416); near = np.exp(-(((az - sun) / .55) ** 2 + ((el - .10) / .42) ** 2))[..., None]
+    sky = sky ** 1.35 * np.array([1.10, .92, .98]); sky = sky * (.70 + .75 * near) + near ** 2 * np.array([.30, .17, .08]); sky = 1 - np.exp(-sky * np.array([1.5, 1.35, 1.4])); hi = s_(.55, .95, sky[..., 1:2]); sky = sky * (1 - hi * .8) + np.array([1.0, .84, .62]) * hi * .8; far = np.array([.50, .30, .42]) * (1 - near) + np.array([1.0, .60, .34]) * near; solid = (z < 198)[..., None]
+    if m.get("bolt"): sky = sky + m["bolt"] * np.array([.35, .38, .55])
+    # stone: dusk between us and it
+    a = img * np.array([1.10, .96, .98]); a = np.clip(a, 0, 1.4); lm = a.mean(2, keepdims=True); st = np.clip((z - 12) / 10, 0, 1)[..., None]; a = a * (1 + st * (np.clip(lm / .34, 0, 1.7) ** .55 - 1)); edge = gf((z > 198).astype(np.float32), 1.5)[..., None]; a[..., 1:2] = np.where(edge > .02, np.minimum(a[..., 1:2], (a[..., 0:1] + a[..., 2:3]) * .5), a[..., 1:2]); hz = (1 - np.exp(-np.clip(z - 14, 0, 200) / m.get("air", 330)))[..., None]; a = a * (1 - hz) + far * hz * .92 + a * hz * .08; rim = (gf((z > 198).astype(np.float32), 5) * (z > 24))[..., None]; a = a + rim * np.array([1.0, .52, .22]) * (.10 + .75 * near); out = np.where(solid, a, sky)
+    # the sea of cloud: a landscape of billows, looked through step by step at half size
+    L = m.get("sea", o[2] - 17); nz = noise_tile(p=2.0); ns = noise_tile(p=2.7, seed=9); d2 = D[::2, ::2]; Z2 = np.where(z < 198, z, 1e6)[::2, ::2]
+    def hgt(X, Y_, fine=True):
+        a = smp(ns, X / 420 + t * .004, Y_ / 420); b = np.abs(smp(nz, X / 230 - t * .005, Y_ / 230) - .5) * 2; h = (a - .5) * 34 + (1 - b) * 11 - 7
+        return h + (1 - np.abs(smp(nz, X / 74 + .3, Y_ / 74 + t * .008) - .5) * 2) * 3.6 if fine else h
+    hit = np.full(Z2.shape, 1e6); pt = 14.0; ys = np.where((d2[..., 2] < .16).any(1))[0]; y0 = ys[0] if len(ys) else 0; ds = d2[y0:]; hs = hit[y0:]; prev = None
+    for i in range(64):
+        tt = 14 * (90 ** (i / 63)); X, Y_ = o[0] + ds[..., 0] * tt, o[1] + ds[..., 1] * tt; e = o[2] + ds[..., 2] * tt - (L + hgt(X, Y_) * min(1, .25 + tt / 160)); new = (e < 0) & (hs > 9e5)
+        if prev is not None and new.any():
+            k = np.clip(prev / np.maximum(prev - e, 1e-4), 0, 1); hs[new] = (pt + (tt - pt) * k)[new]
+        prev, pt = e, tt
+    X, Y_ = o[0] + d2[..., 0] * np.minimum(hit, 1300), o[1] + d2[..., 1] * np.minimum(hit, 1300); sx, sy = np.sin(sun), np.cos(sun); c0 = hgt(X, Y_); sl = (c0 - hgt(X + sx * 10, Y_ + sy * 10)) / 10; li = np.clip(.42 + sl * 1.15 + (c0 - 2) * .022, 0, 1); fd = np.exp(-np.minimum(hit, 1300) / 520); dn = (hit < 9e5) * (1 - np.exp(-np.clip(Z2 - hit, 0, 500) / 7)) * s_(18, 40, hit)
+    rs = lambda a: np.asarray(Image.fromarray(gf(a.astype(np.float32), .8) if a.shape == Z2.shape else a).resize((W, H), Image.BICUBIC))[..., None]; li, fd, dens = rs(li), rs(fd), rs(dn); sea = np.array([.30, .20, .40]) * (1 - li) + np.array([1.0, .70, .58]) * li; sea = sea * (.72 + .5 * near); sea = sea * fd + far * (1 - fd); out = out * (1 - dens) + sea * dens
+    for x, y, d, w, al in m.get("mist", []):                                 # shreds of mist, each at its own depth
+        if d > 1:
+            r = w * f / d; u, v = (xx - x * W) / r, (yy - y * H) / (r * .30); b = np.exp(-(u * u + v * v)); n = s_(.40, .72, smp(nz, u * .16 + x * 3 + t * .01, v * .055 + y * 5) + b * .10); e = (b * n * al * s_(-6, 10, np.where(z < 198, z, 1e6) - d))[..., None]; c = np.array([.62, .46, .60]) * (1 - near) + np.array([1.0, .74, .56]) * near; out = out * (1 - e) + c * e
+    for x, y, d in m.get("hot", []):
+        if d > 0:
+            r = 2.6 * f / d; e = np.exp(-((xx - x * W) ** 2 + ((yy - y * H) * 1.5) ** 2) / (2 * r * r))[..., None]; r2 = r * .30; e2 = np.exp(-((xx - x * W) ** 2 + ((yy - y * H) * 1.6) ** 2) / (2 * r2 * r2))[..., None]; out = 1 - (1 - np.clip(out, 0, 1)) * (1 - e * .60 * np.array([1.0, .42, .10])) * (1 - e2 * .85 * np.array([1, .80, .42]))
+    p = people; w_ = img * np.array([.88, .80, .96]); w_ = w_ + (w_ * w_ * (3 - 2 * w_) - w_) * .4; out = out * (1 - p) + w_ * p                     # people keep their clean paint in evening shade
+    out = np.clip(out, 0, 1); return out + (out * out * (3 - 2 * out) - out) * .30

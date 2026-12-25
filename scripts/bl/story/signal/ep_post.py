@@ -115,6 +115,9 @@ def draw(pre, out):
     sky = sky + edge * hx("#aab4ff")
     g = np.where(z > 198, np.clip(img[..., 1] - np.maximum(img[..., 0], img[..., 2]), 0, 1), 0)[..., None]; img = (img - g * np.array([0, 1, 0])) + g * sky
     gr = m.get("grade")
+    if gr == "epic":
+        from epic_post import epic
+        img = epic(np.asarray(img, np.float32), z, m, people, W, H, gf, yy, xx).astype(np.float32)
     if not gr or gr == "city":
         f = (np.clip((z - 9) / 70, 0, 1) ** .8 * .62 * m.get("haze", 1) * (z < 198))[..., None]; img = img * (1 - f) + hx("#ffdcb4") * f
     if gr == "storm":                                        # far things sink into red dusk, near ones stay dark and heavy
@@ -140,6 +143,8 @@ def draw(pre, out):
         cx, cy, r = m.get("spot", [.5, .5, .5]); d = np.hypot((xx / W - cx) * 1.6, yy / H - cy)[..., None]; k = np.clip(1.15 - d / r * .55, .0, 1); k = np.maximum(k, people * m.get("lift", 0)); img = img * (hx("#6a5aa8") * .75 * (1 - k) + np.array([1.04, 1.0, .95]) * k)
     img *= 1 + G[..., None] * (.014 * (1 - people) + .004 * people); s = buf["i"].shape[1] / 3840 * 1.1; lw = m.get("ink", 1.0)
     ik = K.ink(buf, thick=lw * 15 * s, inner=lw * 6 * s, bg=(.5 + .5 * lw) * 4 * s, crease=.25); ik = np.asarray(Image.fromarray((ik * 255).astype(np.uint8)).resize((W, H), Image.LANCZOS)).astype(np.float32)[..., None] / 255
+    if gr == "epic":                                         # stone has no drawn line, only the people do
+        ik = ik * np.clip(gf((people[..., 0] > .02).astype(np.float32), 4) * 4, m.get("line", .10), 1)[..., None]
     wide = np.clip(gf((people[..., 0] > .02).astype(np.float32), 5) * 3, 0, 1)[..., None]; line_c = hx("#1c1026") if gr != "room" else hx("#1c1026") * wide + hx("#46284e") * (1 - wide); img = np.clip(img * (1 - ik) + line_c * ik, 0, 1)
     if beam is not None:
         img = 1 - (1 - img) * (1 - beam * hx("#ffdca0"))
