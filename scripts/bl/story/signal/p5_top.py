@@ -227,10 +227,16 @@ def B(hit=9.0, **k):
     broken(hit); b = k.pop("birds", (Vector((-14, 46, 16)), 16, 9, 34)); w = k.pop("wind", (2.2, .7, .35)); pa = k.pop("paper", .7); d = dict(dict(grade="epic", ink=.8, sunaz=8, sea=-17, mist=FARM, nums=[], shake=0), **k); T_ = d.get("time", 0); FT.flow(T_); return FT.air(d, COL, b, w, pa)
 
 
+def swoop(q):
+    """from far above the clouds down behind the boy's shoulder, always towards the old one"""
+    k = q.d * q.d * (3 - 2 * q.d); A, Z = (2, -37, 18.5), (4.6, -10.5, 3.2)
+    return Vector(A).lerp(Vector(Z), k), Vector((0, 1.5, -3.0)).lerp(Vector((-.6, .8, 1.3)), k)
+
+
 def arrive(q):
     """the tower over the clouds, the old one waits, the boy comes down"""
     t = q.t; elder((-3.2, 2.6, 0), 51, 0, t); calm(t, (2.8, -2.2, 0), 231, 0, 0, None, BREEZE(t), chin=0); e = q.d
-    return B(hit=-1, time=t, cam=((-20 + 3 * e, -29 + 3 * e, 3.4 - .8 * e), (1.0, 4, .6), 0, 25), nums=[(Vector((-3.2, 2.6, 2.35)), "50,000", 10000), (top(hero), "10,000", 10000)])
+    return B(hit=-1, time=t, cam=(*swoop(q), 0, 25), nums=[(Vector((-3.2, 2.6, 2.75)), "50,000", 10000), (top(hero) + up * .35, "10,000", 10000)])
 
 
 def clash(q):
@@ -329,4 +335,4 @@ def hide(q):
 
 O_ = dict(old=True)
 CUT = [("arrive", scene(hero, CT[4], **O_), arrive, 3.4), ("clash", scene(hero, CT[4], **O_), clash, 1.4), ("trade", scene(hero, CT[4], **O_), trade, 2.6), ("splits", scene(hero, CT[4], **O_), splits, 2.4), ("stop", scene(hero, mia, CT[4], **O_), stop, 3.6), ("wrist", scene(mia, scan=True), wrist, 10.6), ("kneels", scene(mia, CT[4], **O_), kneels, 4.4), ("hide", scene(mia, CT[4], **O_), hide, 5.0), ("opens", scene(hero, mia, CT[4], old=True, ships=True), opens, 8.0), ("protect", scene(hero, mia, ships=True), protect, 5.0)]
-SHOTS, STEP, END = timeline(CUT, ("clash", "trade", "splits"))
+SHOTS, STEP, END = timeline(CUT, ("arrive", "clash", "trade", "splits"))
