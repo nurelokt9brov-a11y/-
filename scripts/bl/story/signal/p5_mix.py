@@ -49,13 +49,34 @@ def wind(a, d, lo, hi, g, rate=.5): u = T(d); put(a, band(no(d), lo, hi) * (.6 +
 def metal(a, d, fs, g, pan=0): u = T(d); put(a, sum(sin(pi2 * f * u + 2 * sin(u * 9)) * np.exp(-u * (1.5 + i)) for i, f in enumerate(fs)) * np.minimum(1, u / .01), g, pan)
 
 
+def hush(a, b, k=.04):
+    """a held breath before the blow: everything drops away"""
+    i, j = int(a * SR), int(b * SR); out[i:j] *= np.minimum(1, np.maximum(k, 1 - np.arange(j - i) / (.02 * SR)))[:, None]
+
+
+def plates(a, g=1.0, pan=0):
+    """a floor of stone comes apart: one dry report, a very low blow under it, slabs that grind, tip over and fall back one by one"""
+    crack(a, 90, 5200, .035, .9 * g, pan); boom(a, 24, 62, .8, .62 * g, 2.6); boom(a + .05, 48, 90, .22, .5 * g, 2)
+    u = T(1.5); put(a + .06, band(no(1.5), 120, 1100) * np.clip(sin(pi2 * (31 - 9 * u) * u) * 2.5, 0, 1) * np.exp(-u * 1.7), .85 * g, pan)
+    for i in range(11): x = a + .16 + .12 * i + r.uniform(0, .08); boom(x, r.uniform(52, 105), 30, .06, (.50 - .035 * i) * g); crack(x, r.uniform(140, 420), r.uniform(900, 2600), .03, (.34 - .024 * i) * g, r.uniform(-.7, .7))
+    bits(a + .3, 1.9, 90, 500, 5200, .34 * g, pan, .05)
+
+
+def house_falls(a, g, pan, far):
+    """steel groans, floors land on each other, glass, then it is only dust; far away only the low part is left"""
+    hi = 5200 * (1 - .8 * far); metal(a, .9, (83 + 40 * r.random(), 149, 226 + 30 * r.random()), .15 * g, pan)
+    for i in range(5): x = a + .15 + .16 * i + r.uniform(0, .05); boom(x, 34 + 5 * i, 45, .13, .32 * g); crack(x, 160, hi, .06, .55 * g, pan)
+    if far < .6: glass(a + .1, .7, 60, .16 * g, pan)
+    put(a + .4, band(no(2.2), 130, 400 + hi * .25) * np.exp(-T(2.2) * 1.7) * np.minimum(1, T(2.2) / .2), .38 * g, pan)
+
+
 def beep(a, f, d=.07, g=.12): u = T(d); put(a, np.sign(sin(pi2 * f * u)) * .5 * bell(d) + sin(pi2 * f * u) * bell(d), g)
 
 
 if SET == "city":
     a, d = AT["finger"]; e = AT["comes"][0]                                      # the slap of a fist against one finger is small, dry; the ring grows out of it, the wave goes on without him
     wind(0, AT["through"][0], 90, 500, .06, .21); crack(a + .02, 1800, 9000, .010, .75); crack(a + .03, 500, 2500, .05, .4); boom(a + .03, 46, 60, .16, .6); u = T(d + 2.4); put(a + .05, (sin(pi2 * 1244 * u) + .5 * sin(pi2 * 1251 * u) + .3 * sin(pi2 * 3111 * u)) * np.exp(-u * .55), .13)
-    put(a + .30, band(no(2.6), 60, 700) * np.exp(-T(2.6) * 1.6) * np.minimum(1, T(2.6) / .10), .50); glass(a + .45, 2.0, 160, .22, .3); bits(a + .5, 2.3, 60, 150, 1200, .26, -.3, .16)
+    hush(a + .30, a + .42); plates(a + .42); [house_falls(a + .42 + x, g, p, f) for x, g, p, f in ((.12, .9, -.6, 0), (.38, .75, .6, .15), (.70, .6, -.3, .4), (1.10, .5, .4, .6), (1.6, .42, -.2, .8), (2.1, .34, .2, 1))]
     b, d = AT["tip"]; u = T(d); put(b, band(no(d), 2500, 9000) * (r.uniform(0, 1, len(u) // 400 + 1).repeat(400)[:len(u)] > .72), .12); put(b, sin(pi2 * 62 * u) * (.7 + .3 * sin(pi2 * 9 * u)) * bell(d), .30); put(b, sin(pi2 * 2490 * u) * bell(d), .04)
     b, d = AT["gone"]; wind(b, d, 40, 260, .30, .3); bits(b + .3, 3.2, 30, 90, 700, .22, .4, .25); boom(b + 1.7, 28, 20, .7, .28)
     b, d = AT["comes"]; wind(b, d, 200, 900, .07, .6); put(b, sin(pi2 * 41 * T(d)) * bell(d), .22)
@@ -75,7 +96,7 @@ elif SET == "out":
 else:
     b, d = AT["arrive"]; wind(b, d, 300, 1900, .13, .3); u = T(d); put(b, band(no(d), 400, 1600) * np.clip(sin(pi2 * 5.2 * u) * 2 - 1, 0, 1), .06, .3); boom(b + 2.2, 45, 20, .5, .3)
     b, d = AT["clash"]; f = lambda a_, l, f0, f1, g, p=0: put(a_, (sw(l, f0, f1) * .5 + band(no(l), min(f0, f1), max(f0, f1) * 1.6)) * (T(l) / l) ** 2, g, p)
-    f(b - .25, .46, 700, 2600, .30); i1 = int((b + .22) * SR); out[i1 - int(.05 * SR):i1] *= .03; metal(b + .22, 1.6, (311, 523, 847, 1333, 2130), .42); boom(b + .22, 36, 100, .35, 1.0, 2); crack(b + .22, 1200, 8000, .012, .7); bits(b + .4, .9, 40, 180, 1500, .24, .2)
+    f(b - .25, .46, 700, 2600, .30); i1 = int((b + .22) * SR); out[i1 - int(.05 * SR):i1] *= .03; metal(b + .22, 1.6, (311, 523, 847, 1333, 2130), .42); boom(b + .22, 36, 100, .35, 1.0, 2); crack(b + .22, 1200, 8000, .012, .7); plates(b + .25, .95)
     b, d = AT["trade"]
     for i, (h, l) in enumerate(((.42, .40), (.80, .34), (1.15, .30), (1.46, .27), (1.74, .24), (2.0, .22))):   # six blows, none like another: ribs, block, a miss that only whistles, steel, low, both at once
         p = .6 * (-1) ** i; f(b + h - l, l, 500 + 150 * i, 1500 + 350 * i, .22, p)
@@ -85,7 +106,7 @@ else:
         elif i == 3: f(b + h, .30, 2600, 600, .30, -p); metal(b + h, .7, (1433, 2260, 3110), .16, p)
         elif i == 4: boom(b + h, 95, 40, .07, .7); crack(b + h, 90, 480, .08, .6, p); boom(b + h + .09, 85, 40, .07, .5)
         else: boom(b + h, 30, 110, .55, 1.0, 2.5); crack(b + h, 300, 7000, .05, .8); put(b + h + .05, band(no(1.2), 40, 300) * np.exp(-T(1.2) * 2.5) * (1 + .6 * sin(T(1.2) * 70)), .5)
-    b, d = AT["splits"]; crack(b, 200, 5000, .05, .7); metal(b + .1, 2.2, (97, 146, 233, 419), .30); u = T(d); put(b, band(no(d), 40, 420) * np.clip(sin(pi2 * (22 - 5 * u) * u) * 3, 0, 1), .45); bits(b + .1, 2.2, 110, 80, 1100, .42, .2, .22); boom(b + .9, 26, 40, .8, .6)
+    b, d = AT["splits"]; hush(b - .10, b); plates(b, 1.0, -.2); house_falls(b + .5, .7, .4, .3); house_falls(b + 1.2, .6, -.4, .5); metal(b + .1, 2.2, (97, 146, 233, 419), .30); u = T(d); put(b, band(no(d), 40, 420) * np.clip(sin(pi2 * (22 - 5 * u) * u) * 3, 0, 1), .45); bits(b + .1, 2.2, 110, 80, 1100, .42, .2, .22); boom(b + .9, 26, 40, .8, .6)
     b, d = AT["stop"]; i0 = int((b + .02) * SR); out[i0:] *= 0; boom(b + .02, 50, 90, .10, .8); u = T(d + AT["wrist"][1]); put(b + .15, (sin(pi2 * 3520 * u) + .5 * sin(pi2 * 3527 * u)) * np.exp(-u * .5), .025); put(b + .1, sin(pi2 * 44 * u) * np.minimum(1, u / 2), .10)
     for i in range(int((d + AT["wrist"][1]) / 1.05)): boom(b + 1.0 + 1.05 * i, 46, 10, .06, .34, 1); boom(b + 1.22 + 1.05 * i, 42, 10, .05, .22, 1)
     b, d = AT["wrist"]; beep(b + .05, 1200); [beep(b + 3.0 + .06 * i, 1200 + 200 * i, .05) for i in range(3)]; [beep(b + 4.6 + .045 * i, 1200 + 170 * i, .04) for i in range(9)]; u = T(2.6); put(b + 5.4, sw(2.6, 220, 1900, 2.2) * (u / 2.6) ** 2, .16); crack(b + 8.0, 1200, 9000, .03, .6); k = no(2.4); put(b + 8.0, band(k * (np.abs(band(no(2.4), 5, 40)) > .035), 1800, 9000) * np.exp(-T(2.4) * .9), .22); glass(b + 8.02, .5, 26, .16); v = T(2.6); put(b + 8.0, sum(sin(pi2 * f_ * v) * (1 + .2 * sin(v * 5 + f_)) for f_ in (261.6, 392, 523.3, 784)) * np.exp(-v * .7), .20)

@@ -1,18 +1,24 @@
 """Part two: out through the broken wall. Islands as big as cities; one of the mountains opens its eyes"""
 from p5_fight import *
 import p5_fight as FI
+from p5_stone import *
 W_ = {}
 
 
 def build(need):
-    from mathutils import noise
-    FI.build(need); n = 260; m_ = 90; vs, fs, rc, cav = [], [], [], []; hole = lambda an: 2.7 + .45 * math.sin(an * 3 + 1) + .30 * math.sin(an * 7) + .14 * math.sin(an * 17 + 2) + .07 * math.sin(an * 41)
-    for a in range(n + 1):                                                    # the wall round a hole: rings from the edge outwards, thick
-        an = 2 * math.pi * a / n
-        for b in range(m_):
-            r0 = hole(an); back = b < 14; k = (b - 14) / (m_ - 15); r_ = r0 + (0 if back else k ** 1.35 * 16); y = (1 - b / 14) * 1.8 if back else 0; v = Vector((r_ * math.cos(an), y, 1.7 + r_ * math.sin(an))); q = noise.noise(v * .9) * .22 + noise.noise(v * 3) * .07; co = min(abs((v.z / 1.5) % 1), abs((v.x / 2.6 + int(v.z / 1.5) * .5) % 1)); vs.append(v + Vector((q, -q + (.10 if co < .05 and not back else 0), q))); rc.append(v * .06); cav.append(.2 if co < .05 else .7)
-    fs = [(a * m_ + b, a * m_ + b + 1, (a + 1) * m_ + b + 1, (a + 1) * m_ + b) for a in range(n) for b in range(m_ - 1)]
-    me = bpy.data.meshes.new("wall"); me.from_pydata([tuple(v) for v in vs], [], fs); me.update(); at = me.attributes.new("rc", "FLOAT_VECTOR", "POINT"); at.data.foreach_set("vector", [c for v in rc for c in v]); at = me.attributes.new("cav", "FLOAT", "POINT"); at.data.foreach_set("value", cav); at = me.attributes.new("rn", "FLOAT_VECTOR", "POINT"); at.data.foreach_set("vector", [0.0] * len(vs) * 3); me.materials.append(GI["ISLE0"].data.materials[0]); W_["w"] = bpy.data.objects.new("wall", me); COL.objects.link(W_["w"]); [setattr(p, "use_smooth", True) for p in me.polygons]
+    FI.build(need); hole = lambda an: 2.55 + .40 * math.sin(an * 3 + 1) + .30 * math.sin(an * 7); r = random.Random(4); S = Stones(); z = -8.0; c = 0
+    while z < 17:                                                              # a wall of big stones; the hole goes along their joints, the ones round it are cracked and pushed out
+        h = r.uniform(.85, 1.10); x = -17 - (1.0 if c % 2 else 0)
+        while x < 17:
+            l = r.uniform(1.5, 2.3); cx, cz = x + l / 2, z + h / 2; x += l; d = math.hypot(cx, cz - 1.7) - hole(math.atan2(cz - 1.7, cx))
+            if d < -.05: continue
+            n = 1 if d > .9 else 2                                             # near the hole the stones are split
+            for i in range(n):
+                q = cx + (i - (n - 1) / 2) * l / n
+                if n > 1 and math.hypot(q, cz - 1.7) < hole(math.atan2(cz - 1.7, q)) - .15: continue
+                t = r.gauss(0, .035 if d < .9 else .004); S.add((q, .9 + r.gauss(0, .035 if d > .9 else .10), cz), ((math.cos(t), 0, math.sin(t)), (0, 1, 0), (-math.sin(t), 0, math.cos(t))), (l / n / 2, .9, h / 2), r.random(), .2, .07, .05, chip=.25 if d > .9 else .85)
+        z += h; c += 1
+    W_["w"] = S.make("wall", stone_mat("wallm", amb=(.30, .23, .36)), COL)
     import toonkit; dk = bpy.data.meshes.new("dark"); dk.from_pydata([(-14, 0, -8), (14, 0, -8), (14, 0, 14), (-14, 0, 14)], [], [(0, 1, 2, 3)]); dk.materials.append(toonkit.flat("dark", "#1a1424")); W_["d"] = bpy.data.objects.new("dark", dk); COL.objects.link(W_["d"]); W_["d"].hide_render = True      # inside the wall: darkness
 
 
