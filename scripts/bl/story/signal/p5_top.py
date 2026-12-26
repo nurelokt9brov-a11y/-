@@ -236,7 +236,7 @@ def swoop(q):
 def arrive(q):
     """the tower over the clouds, the old one waits, the boy comes down"""
     t = q.t; elder((-3.2, 2.6, 0), 51, 0, t); calm(t, (2.8, -2.2, 0), 231, 0, 0, None, BREEZE(t), chin=0); e = q.d
-    return B(hit=-1, time=t, cam=(*swoop(q), 0, 25), nums=[(Vector((-3.2, 2.6, 2.75)), "50,000", 10000), (top(hero) + up * .35, "10,000", 10000)])
+    return B(hit=-1, time=t, numin=36, cam=(*swoop(q), 0, 25), nums=[(Vector((-3.2, 2.6, 2.5)), "50,000", 10000), (top(hero) + up * .15, "10,000", 10000)])
 
 
 def clash(q):
