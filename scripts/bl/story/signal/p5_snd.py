@@ -88,9 +88,30 @@ boom(4.90, 24, 95, .75, .95); add(np.tanh(2.5 * band(noise() * hit(4.90, .16, .0
 u = np.maximum(0, t - 4.93); f_ = 88 - 40 * np.clip(u / .5, 0, 1) + 6 * sin(u * 37); ph = np.cumsum(f_) / SR; saw = 2 * (ph % 1) - 1; add((band(saw, 220, 560) + .8 * band(saw, 850, 1350)) * (1 + .5 * sin(pi2 * 29 * t)) * env((0, 0), (4.93, 0), (5.0, 1), (5.25, .6), (5.5, 0), (6, 0)), .30)
 for i, x in enumerate((5.08, 5.21, 5.36, 5.5)): whoosh(x, .30, 240 + 60 * i, 110, .20 - .02 * i, .8 * (-1) ** i)
 stones(4.95, 5.95, 170, 130, 1700, .50, .2, .16); add(band(noise(), 28, 130) * env((0, 0), (4.95, 0), (5.2, 1), (5.75, .8), (6, 0)), .32)
-# the space between the mountains answers
-from numpy.fft import rfft, irfft
-n_ = int(1.6 * SR); e_ = r.normal(size=(n_, 2)) * np.exp(-np.arange(n_) / SR * 3.2)[:, None]; e_[:int(.07 * SR)] = 0
-for c in (0, 1): w_ = irfft(rfft(out[:, c], N + n_) * rfft(e_[:, c], N + n_))[:N]; w_ = band(w_, 180, 2600); w_ *= np.clip(1 - .93 * ((t > 4.12) & (t < 4.40)) - .9 * ((t > 4.86) & (t < 4.90)), 0, 1); out[:, c] += w_ / (np.abs(w_).max() + 1e-9) * .20
-out *= np.interp(t, [0, .04, 5.75, 6], [0, 1, 1, 0])[:, None]; out = np.tanh(out * 1.15); out *= .80 / np.abs(out).max()
-subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-i", "-", "-af", "loudnorm=I=-14:TP=-1.2:LRA=14", "-ar", str(SR), sys.argv[1]], input=out.astype(np.float32).tobytes())
+# the weight under all of it
+from mighty import Mighty
+import os
+D = 36.71; M = Mighty(out); V = os.environ.get("SOUND", "1")
+# four characters: 1 deep and dark, 2 horns of a mountain, 3 choir of a god, 4 thunder and rage.  weights: (drop, wall, brass, choir, ring, rise, what was there before)
+K = dict(zip(("drop", "wall", "brass", "choir", "ring", "rise", "old"), {"1": (1.5, .8, .15, .0, 1.4, .7, .55), "2": (.8, .7, 2.3, .15, .2, .8, .5), "3": (.8, .6, .35, 2.9, .5, .7, .45), "4": (1.0, 1.9, .9, .25, .4, 1.3, 1.0)}[V])); out *= K["old"]
+def weigh(n):
+    f = getattr(M, n); sig = f.__code__.co_varnames[1:f.__code__.co_argcount]; g0 = dict(zip(sig[-len(f.__defaults__):], f.__defaults__))["g"]
+    def w(*a, **k):
+        q = dict(zip(sig, a)); q.update(k); q["g"] = q.get("g", g0) * K[n]; return f(**q) if q["g"] > 0 else None
+    return w
+for n_ in ("drop", "wall", "brass", "choir", "ring", "rise"): setattr(M, n_, weigh(n_))
+M.brass(.05, 1.5, D, .34, .5); M.choir(.42, 1.15, (D * 2, D * 3, D * 4), .22, .5)                                          # it wakes
+M.duck(1.80, .4); M.drop(1.80, .85, 80, 36, .62); M.choir(1.82, 1.0, (D * 4, D * 4.757, D * 6), .30, .12); M.ring(1.84, .9, 587, .10)     # his eyes
+M.rise(2.76, .60, 60, 300, .95)
+M.duck(2.80, .5, .5); M.drop(2.80, 1.35, 74, 29, .95); M.wall(2.80, 1.2, .85); M.brass(2.82, 1.25, D * .943, .55)                   # the fist
+M.drop(3.14, .5, 95, 45, .5); M.rise(4.17, .98, 73, 880, 1.5); M.choir(3.30, .87, (D * 4, D * 6, D * 8), .62, .7)                     # up
+M.duck(4.40, .35, .5); M.drop(4.40, 1.3, 110, 34, 1.0, 5); M.wall(4.40, 1.0, 1.0, 9000); M.ring(4.41, .9, 740, .24); M.brass(4.42, .9, D * 1.189, .5, .01); M.rise(4.868, .36, 140, 700, .8)                   # the blow
+M.duck(4.90, .6, .45); M.drop(4.90, 1.08, 88, 26, 1.15, 5); M.wall(4.90, 1.08, 1.05, 7500); M.brass(4.91, 1.07, D, .75, .01, (1, 1.5, 2, 3, 4)); M.choir(4.95, 1.0, (D * 3, D * 4, D * 4.757, D * 6), .45, .10); M.ring(4.93, 1.0, 1108, .09)     # the mountain falls
+if V == "1": M.drop(4.90, 1.1, 62, 22, .9, 7); M.ring(4.41, .45, 494, .2)                                                       # below everything
+if V == "2": [M.brass(x, 1.0, D * k, .38, .012, (1, 2, 3, 4)) for x, k in ((1.80, 1), (2.80, .75), (4.40, 1.335), (4.90, .667))]                      # answers of horns, each lower
+if V == "3": M.choir(1.8, 2.34, (D * 6, D * 8, D * 9.514), .22, 1.8); M.choir(4.90, 1.1, (D * 2, D * 6, D * 8, D * 12), .28, .02, ((760, 100), (1200, 120), (2700, 200))); M.ring(4.9, 1.1, D * 32, .12)
+if V == "4":                                                                                                                             # thunder: torn, stuttering
+    q = np.random.default_rng(9)
+    for x, n, l in ((2.86, 7, .8), (4.44, 9, .42), (4.95, 12, .9)):
+        for y in np.sort(q.uniform(0, l, n)): M.wall(x + y, q.uniform(.12, .4), q.uniform(.15, .42), 9000)
+M.finish(((2.755, 2.80, .02), (4.17, 4.40, .10), (4.375, 4.40, .004), (4.865, 4.90, .01)), -11.5, .34, sys.argv[1])
