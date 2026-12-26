@@ -272,7 +272,7 @@ def comes(q):
 
 def digits(q):
     """four digits. After 9,999 it starts again from zero"""
-    t = q.u; T = [(0, "9,998"), (1.2, "9,999"), (3.2, "0,000"), (6.2, "10,000")]; s_ = [b for a, b in T if t >= a][-1]; i = [b for a, b in T].index(s_); pose(hero, (0, -.8, 0), 0, {"spine03": (6, 0, 0), "head": (24, 0, 0)}, None, headw=1.0); hero.rotation_mode = "XYZ"; d = {}; f, s = P.fwd(0), P.side_r(0); sh = P.bone_w(hero, "upperarm01.L"); arms(hero, 0, None, (sh + f * .30 - up * .20 + s * .24, sh - s * .6 + f * .1 - up * .25, s * .95 + up * .05, up * .9 + f * .3)); hero_eyes(0); alive.dress(t + 3, BREEZE(t), long=1.7, wide=1.5); sc = C["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#ff5a4a", "#ffffff")[i]); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][0]) * 8); L = []
+    t = q.u; T = [(0, "9,998"), (2.2, "9,999"), (4.4, "0,000"), (7.8, "10,000")]; s_ = [b for a, b in T if t >= a][-1]; i = [b for a, b in T].index(s_); pose(hero, (0, -.8, 0), 0, {"spine03": (6, 0, 0), "head": (24, 0, 0)}, None, headw=1.0); hero.rotation_mode = "XYZ"; d = {}; f, s = P.fwd(0), P.side_r(0); sh = P.bone_w(hero, "upperarm01.L"); arms(hero, 0, None, (sh + f * .30 - up * .20 + s * .24, sh - s * .6 + f * .1 - up * .25, s * .95 + up * .05, up * .9 + f * .3)); hero_eyes(0); alive.dress(t + 3, BREEZE(t), long=1.7, wide=1.5); sc = C["scan"]; sc.show(s_, ("#ffd23c", "#ffd23c", "#ff5a4a", "#ffffff")[i]); sc.follow(f * .9 + up * .35, .78); c = sc.root.location.copy(); fl = math.exp(-(t - T[i][0]) * 8); L = []
     if i == 3:
         L = [([c + f * .05 + Vector((math.cos(a), 0, math.sin(a))) * d_ for d_ in (.08, .10 + .30 * (1 - fl))], .003, fl, 1) for a in [2 * math.pi * j / 14 for j in range(14)]]
     return CB(time=q.t, sunaz=170, cam=(c + f * (.80 - .10 * q.d) + up * .20 - s * .05, c + up * .03, -2, 42), light=L, shake=.03 * fl if i else 0)
@@ -323,5 +323,5 @@ def alone(q):
 
 
 E_ = lambda **k: scene(hero, CT[4], old=True, **k)
-CUT = [("finger", E_(), finger, 3.0), ("tip", E_(), tip, 2.4), ("gone", E_(), gone, 4.4), ("comes", scene(hero, mia, CT[4], old=True), comes, 3.0), ("digits", scene(hero, scan=True), digits, 8.6), ("fifty", scene(CT[4], old=True), fifty, 2.6), ("nine", scene(mia, CT[4], old=True), nine, 4.0), ("through", scene(hero), through, 2.4), ("bear", scene(bear=True), bear, 5.0), ("alone", scene(hero, bear=True), alone, 3.6)]
+CUT = [("finger", E_(), finger, 3.0), ("gone", E_(), gone, 4.4), ("tip", E_(), tip, 2.4), ("comes", scene(hero, mia, CT[4], old=True), comes, 3.0), ("digits", scene(hero, scan=True), digits, 8.6), ("fifty", scene(CT[4], old=True), fifty, 2.6), ("nine", scene(mia, CT[4], old=True), nine, 4.0), ("through", scene(hero), through, 2.4), ("bear", scene(bear=True), bear, 5.0), ("alone", scene(hero, bear=True), alone, 3.6)]
 SHOTS, STEP, END = timeline(CUT, ("finger", "through"))
