@@ -11,7 +11,8 @@ def big():
     """the pieces the mountain will break into"""
     if "big" not in GI:
         r = random.Random(21); GI["big"] = [(bpy.data.objects.new("chunk", GI["cr"][i % 34][0].data), Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 1))).normalized() * r.uniform(.3, 1), r.uniform(-2.5, 2.5), r.random()) for i in range(54)]; [COL.objects.link(o[0]) for o in GI["big"]]
-    for o in GI["big"]: o[0].hide_render = True
+        r = random.Random(33); GI["stump"] = [(bpy.data.objects.new("stump", GI["cr"][(i * 5) % 34][0].data), Vector((r.gauss(0, 1), r.gauss(0, 1), 0)).normalized() * r.uniform(0, 4.6), r.uniform(2.6, 4.2), [r.uniform(0, 6) for _ in range(3)]) for i in range(26)]; [COL.objects.link(o[0]) for o in GI["stump"]]
+    for o in GI["big"] + GI["stump"]: o[0].hide_render = True
     return GI["big"]
 
 
@@ -79,12 +80,14 @@ def blow(q):
     k = 1 - math.exp(-b * 5); g = po(k, max(0, b - .12)); hc, q3, ey = eyes_of(g); m = GI["m0"]; n = Vector((-.25, -1, .1)).normalized()
     if b > 0:
         for bn in ("head",): g.pose.bones[bn].scale = (.03,) * 3
-        bpy.context.view_layer.update()
+        bpy.context.view_layer.update(); nk = P.bone_w(g, "head")
+        for o, v, s_, e_ in GI["stump"]:                                      # what is left of the neck: a broken crown of rock
+            o.hide_render = False; o.location = nk + v + up * (.6 - .30 * v.length ** 1.3 + .35 * math.sin(e_[0] * 9)); o.scale = (s_,) * 3; o.rotation_euler = e_
     fly(1.27 + min(t, .10) if t > -.4 else .87, m + n * (1.05 + max(0, -t) * 9) - up * .45 + n * min(b, .6) * 5, 168, pitch=30 - 26 * ss(b, .2, .7)); hero_eyes(1)
     alive.dress(q.t + 3, Vector((.2, -3, .3)) if t < 0 else Vector((-.3, -3.2 * math.exp(-b * 2) - .5, .5)), long=1.7, wide=1.5); crumbs(m, b if b > 0 else -1, 1.5, k_=1.3, dir_=(0, 8, 4)); F_ = fist_(); c0 = m + Vector((0, 5.5, 4))
     for o, v, w_, k_ in big():
         if b > 0:
-            o.hide_render = False; o.location = c0 + v * 5.5 + (v * 26 + Vector((0, 15, 10))) * (1 - math.exp(-b * 1.9)) / 1.9 - up * 4.9 * b * b; o.scale = (.9 + 3.1 * k_ ** 2,) * 3; o.rotation_euler = (w_ * b, 1.6 * w_ * b, w_ * 2)
+            v = Vector((v.x, abs(v.y), v.z)); o.hide_render = False; o.location = c0 + v * 5.5 + (v * 26 + Vector((0, 15, 10))) * (1 - math.exp(-b * 1.9)) / 1.9 - up * 4.9 * b * b; o.scale = (.9 + 3.1 * k_ ** 2,) * 3; o.rotation_euler = (w_ * b, 1.6 * w_ * b, w_ * 2)
     e_ = ss(b, .02, .55); near = F_ + Vector((3.2, -3.4, .5)); far_ = m + Vector((19 + 9 * e_, -13 - 15 * e_, -3.5 + 5 * e_)); c = near if t < 0 else far_; at = F_.lerp(m, .3) if t < 0 else m + Vector((0, 3.0 + 3 * e_, .8 - 4 * e_)); L = lights(1, 1 if b < .5 else max(0, 1 - (b - .5) * 3), c, *body_axes()); Z = []; r_ = 14 + 95 * b; run = 1 + 17 * ss(t, .10, .42)
     if t < 0: Z = [(F_, "night", .93, 1), aura(.9, .7), (F_, "coil", 1, .72 + .10 * math.sin(q.t * 40)), (F_, "flare", .8, 1)]
     elif b <= 0:

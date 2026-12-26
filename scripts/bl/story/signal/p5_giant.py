@@ -127,8 +127,8 @@ WALK = 1.75
 def rise(q):
     """the mountain wakes; he walks to meet it, without hurry"""
     k = ss(q.t, .05, 1.5); e = ss(q.t, .45, .9); g = giant_pose((13, 86, -60 - 4 * (1 - k)), s=56, RA=(mixd((-.86, -.12, -.40), (-.88, -.18, .30), k), mixd((-.10, -.75, .10), (.10, -.62, .78), k)), LA=((.80, -.05, -.60), (.26, -.62, -.42)), lean=22 - 12 * k, head=34 - 20 * k, look=10 * (1 - k)); crumbs(P.bone_w(g, "wrist.R"), q.t, trickle=True)
-    gz = ground(HX, HY); stroll(q.t, HX, HY - 1.9, 178); S.turn(hero, "head", Matrix.Rotation(R(10 * k), 3, P.side_r(178))); face(hero, eyes="calm", brows="calm", smile=0, look=(0, .4)); alive.dress(q.t + 3, BREEZE(q.t)); hc, q3, ey = eyes_of(g); cz = gz + 1.2
-    return dict(grade="epic", ink=.6, sunaz=13, time=q.t, hot=ey if e > .02 else [], hotk=e * (1 + .5 * math.exp(-((q.t - .9) / .10) ** 2)), mist=FAR, cam=((-1.9 + .2 * q.d, -9.5 + 1.8 * q.d, cz - .1), (-.2, 14, cz + 9.0 + .9 * q.d), 0, 17.5), nums=[(hc + up * 14.5, "30,000", 10000)] if q.t > 1.05 else [], shake=.03 * k)
+    gz = ground(HX, HY); stroll(q.t, HX, HY - 2.6, 178); S.turn(hero, "head", Matrix.Rotation(R(10 * k), 3, P.side_r(178))); face(hero, eyes="calm", brows="calm", smile=0, look=(0, .4)); alive.dress(q.t + 3, BREEZE(q.t)); hc, q3, ey = eyes_of(g); cz = gz + 2.5                                                              # high enough to see over the crest he walks behind
+    return dict(grade="epic", ink=.6, sunaz=13, time=q.t, hot=ey if e > .02 else [], hotk=e * (1 + .5 * math.exp(-((q.t - .9) / .10) ** 2)), mist=FAR, cam=((-1.9 + .2 * q.d, -9.5 + 1.8 * q.d, cz - .1), (-.2, 14, cz + 5.6 + 1.3 * q.d), 0, 17.5), nums=[(hc + up * 14.5, "30,000", 10000)] if q.t > 1.05 else [], shake=.03 * k)
 
 
 HIT = 2.95; GO = .36
