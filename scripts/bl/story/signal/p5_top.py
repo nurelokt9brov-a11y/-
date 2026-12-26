@@ -48,16 +48,6 @@ def dress_(sg, o):
             z += hh; c += 1; k = (hi - lo) * (.02 + .10 * r.random() ** 2) * (1 + 4.5 * (z / h) ** 5); g = r.uniform(.0, .25) if (a0 > .55) == (sg > 0) else r.uniform(.75, 1); lo += k * g; hi -= k * (1 - g)
         for _ in range(4):                                                     # what fell off lies at its foot
             a = r.uniform(a0, a1); q = R0 - r.uniform(1.0, 2.0); t = r.uniform(0, 3); H_ = (r.uniform(.28, .5), r.uniform(.22, .32), r.uniform(.18, .26)); S.add((q * math.cos(a), q * math.sin(a), H_[2] - .03), ((math.cos(t), math.sin(t), 0), (-math.sin(t), math.cos(t), 0), up_), H_, r.random(), .13, .06, .03, chip=.6, core=False)
-    z = -.36; c = 0
-    while z > -88:                                                             # the shaft: big stones, cornice first, bands, some have fallen out
-        hh = .62 if c < 2 else r.uniform(.95, 1.25) * (1 + .3 * min(1, -z / 40)); rr = RT + (.22 if c == 0 else .05 if c == 1 else -.30 + max(0, -z - 4) * .050) + (.30 if c > 2 and c % 14 == 0 else 0); m_ = max(8, int(math.pi * rr / (1.5 if c < 2 else 2.1 * (1 + .25 * min(1, -z / 40))))); zc = z - hh / 2
-        for i in range(-1, m_ + 1):
-            u0, u1 = (i + .5 * (c % 2)) / m_ + r.gauss(0, .06) / m_, (i + 1 + .5 * (c % 2)) / m_; u0, u1 = max(u0, 0), min(u1, 1)
-            if u1 - u0 < .25 / m_: continue
-            a = (-.5 + (u0 + u1) / 2) * math.pi
-            if bite(z, a, sg) > .45 or (c > 2 and r.random() < .035): continue
-            ln = (u1 - u0) * math.pi * rr / 2; e = (math.cos(a), math.sin(a), 0); f = (-math.sin(a), math.cos(a), 0); q = rr - .62 + r.gauss(0, .035); S.add((q * e[0], q * e[1], zc), (f, e, up_), (ln, .62, hh / 2 + .004), r.random(), .30 if z > -30 else .5, .07, .045, chip=.25, core=False)
-        z -= hh; c += 1
     def warp(v):
         x = v[:, 0]; w = np.array([crack_at(a, b) for a, b in zip(v[:, 1], v[:, 2])]) * np.clip(1 - np.abs(x) / RT, 0, 1); return np.stack([x * sg + w, v[:, 1], v[:, 2]], 1)
     for q, n, m in ((S, "skin", TW["stone"]), (Fl, "paving", TW["pave"])):
@@ -72,6 +62,17 @@ def dress_(sg, o):
     if sg < 0: pl.o.data.flip_normals()
 
 
+def radius(z, a):
+    """outline of the tower: a floor with a cornice, a neck, a shaft that gets wider going down, courses of blocks, ribs"""
+    d = -z; r = RT if d < .5 else RT - .35 if d < .8 else RT + .15 if d < 1.5 else RT - .35 - .45 * min(1, (d - 1.5) / 2.5) + max(0, d - 4) * .050
+    if d > 1.5:
+        r += .35 * max(0, math.cos(a * 12)) ** 6 + (.55 if d % 26 < 1.6 else 0); r -= .10 * (d % 2.2 < .16)
+        if d % 26 > 6 and d % 26 < 17 and abs((a * 6 / math.pi + .5) % 1 - .5) < .17 - .10 * max(0, (d % 26 - 6) < 2): r -= .9          # tall dark windows
+    elif .5 < d:
+        r -= .06 * ((a * 24 / math.pi) % 1 < .06)
+    return r
+
+
 def half(sg):
     from mathutils import noise
     vs, fs, rc, cav = [], [], [], []; na = 170; zs = [0, -.12, -.3, -.5, -.52, -.8, -.82, -1.1, -1.5] + [-1.5 - (HT - 1.5) * (i / 330) ** 1.55 for i in range(1, 331)]
@@ -80,7 +81,7 @@ def half(sg):
     G_ = [[None] * (na + 1) for _ in zs]
     for i, z in enumerate(zs):
         for j in range(na + 1):
-            a = -math.pi / 2 + math.pi * j / na; r = max(.5, RT - .75 + max(0, -z - 4) * .050 - bite(z, a, sg) * (.9 if z < -.4 else .55)); G_[i][j] = put(max(0, r * math.cos(a)), r * math.sin(a), z - .10, .36)
+            a = -math.pi / 2 + math.pi * j / na; r = radius(z, a) - bite(z, a, sg) - (.55 if z < -3 and noise.noise(Vector((a * 7, z * .45, sg * 5))) > .33 else 0); G_[i][j] = put(max(0, r * math.cos(a)), r * math.sin(a), z, .75 if r > radius(z, .131) - .5 else .15)
     q = lambda a, b, c, d: fs.append((a, b, c, d) if sg > 0 else (d, c, b, a))
     for i in range(len(zs) - 1):
         for j in range(na):
@@ -88,11 +89,11 @@ def half(sg):
     nr = 60; T_ = [[None] * (na + 1) for _ in range(nr + 1)]                    # the floor: rings of worn slabs
     for i in range(nr + 1):
         for j in range(na + 1):
-            a = -math.pi / 2 + math.pi * j / na; r = (RT - .75 - bite(0, a, sg) * .55) * i / nr; T_[i][j] = put(max(0, r * math.cos(a)), r * math.sin(a), -.10, .7)
+            a = -math.pi / 2 + math.pi * j / na; r = (RT - bite(0, a, sg)) * i / nr; T_[i][j] = put(max(0, r * math.cos(a)), r * math.sin(a), -.07 * min(1, (nr - i) / 2), .7)
     for i in range(nr):
         for j in range(na):
             q(T_[i][j], T_[i + 1][j], T_[i + 1][j + 1], T_[i][j + 1])
-    ny = 60; C_ = [[put(0, (RT - .75 + max(0, -z - 4) * .050 - bite(z, math.pi / 2 * (1 if j > ny / 2 else -1), sg) * .9) * (2 * j / ny - 1), z, .35) for j in range(ny + 1)] for z in zs]      # broken inside
+    ny = 60; C_ = [[put(0, (radius(z, math.pi / 2) - bite(z, math.pi / 2 * (1 if j > ny / 2 else -1), sg)) * (2 * j / ny - 1), z, .35) for j in range(ny + 1)] for z in zs]      # broken inside
     for i in range(len(zs) - 1):
         for j in range(ny):
             q(C_[i][j], C_[i][j + 1], C_[i + 1][j + 1], C_[i + 1][j])
@@ -128,7 +129,7 @@ def build(need):
         GI[n].hide_render = True
         for c in GI[n].children:
             c.hide_render = True
-    TW["flags"], TW["plates"] = [], []; TW["stone"] = stone_mat("stone", moss=.42); TW["pave"] = stone_mat("pave", tint=(.98, .90, .92), moss=.52, k=.26)
+    TW["flags"], TW["plates"] = [], []; TW["stone"] = stone_mat("stone", moss=.42); TW["pave"] = stone_mat("pave", tint=(.98, .90, .92), moss=.74, k=.26)
     TW["R"], TW["L"] = half(1), half(-1); PL.cloak(); hood_dark(); mia_fix()
     for i, (k, x, y, z, w, a) in enumerate(((0, -70, 118, -6, 3.0, 20), (1, -40, 170, 4, 2.6, 140), (2, 88, 150, 12, 3.4, 60), (1, -88, 76, -18, 1.7, 250), (0, 84, 90, -14, 1.7, 200), (1, 40, 185, -4, 3.0, 90))):
         isle(k, (x, y, z), w, a)
