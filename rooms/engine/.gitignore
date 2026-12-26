@@ -1,0 +1,6 @@
+node_modules
+work/
+out/
+public/vo.wav
+public/sfx.wav
+__pycache__/
