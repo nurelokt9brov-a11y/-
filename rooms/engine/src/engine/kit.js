@@ -1,6 +1,6 @@
 // Directing kit: everything film.js needs. t = seconds inside the shot, T = seconds in the voice-over.
-import {FACE, POSE, act, kf, ramp, blink, talk, ease, go, life, hands, beat, clamp, lerp} from './anim.js'; import {ITEM, bigHand, rain, snowfall} from './items.js'; import * as K from './props.js'; import * as J from './sets_jobs.js'; import * as H from './sets_house.js'; import * as I from './interior.js'; import {CAST, HATS, aged} from './cast.js';
-export {FACE as F, POSE as P, act, kf, ramp, blink, talk, ease, go, life, hands as HD, beat, clamp, lerp, ITEM, bigHand, rain, snowfall, K, J, H, I, CAST, HATS, aged};
+import {FACE, POSE, act, kf, ramp, blink, talk, ease, go, life, hands, beat, clamp, lerp} from './anim.js'; import {ITEM, bigHand, rain, snowfall} from './items.js'; import * as K from './props.js'; import * as J from './sets_jobs.js'; import * as H from './sets_house.js'; import * as I from './interior.js'; import * as RM from './sets_rooms.js'; import {CAST, HATS, aged} from './cast.js';
+export {RM, FACE as F, POSE as P, act, kf, ramp, blink, talk, ease, go, life, hands as HD, beat, clamp, lerp, ITEM, bigHand, rain, snowfall, K, J, H, I, CAST, HATS, aged};
 export const {sin, cos, abs, PI} = Math;
 let VW = 0; // heading of the current camera. Set by makeFilm before every shot.
 const nrm = a => Math.atan2(sin(a), cos(a));
@@ -12,7 +12,7 @@ export const fc = (f, t, seed = 0, mouth = 0, o = {}) => ({...f, eyes: (f.eyes ?
 export const say = (T, ...windows) => talk(T, windows);
 export const fist = (x, y, item, o = {}) => ({x, y, shape: 'fist', item, ...o}), open = (x, y, o = {}) => ({x, y, shape: 'open', ...o}), point = (x, y, o = {}) => ({x, y, shape: 'point', ...o});
 export const who = (w, pos, heading, face, o = {}) => ({who: w, pos, yaw: Y(heading), ...face, ...o});
-export const me = (pos, heading, face, o = {}) => who('kobi', pos, heading, face, o); // the hero
+export const me = (pos, heading, face, o = {}) => who('tilo', pos, heading, face, o); // the hero
 // really walks: walk('mina', T, [[t0, [x, y, z]], [t1, [x, y, z]]], {end: heading after stopping, start, run, back, carry: 1 = I pose the hands}, face, extra)
 export const walk = (w, T, path, o = {}, face = FACE.deadpan, x = {}) => { const e = {...o, view: VW}; if (o.end !== undefined) e.end = Y(o.end); if (o.start !== undefined) e.start = Y(o.start); const g = go(w, T, path, e); return {...g, ...face, ...x, headRoll: g.headRoll + (x.headRoll || 0), lean: g.lean + (x.lean || 0)}; };
 // sits: seat = seat height in metres. Put pos just in front of the seat.
