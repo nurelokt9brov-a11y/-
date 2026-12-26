@@ -1,0 +1,21 @@
+{
+  "name": "roundhead-soft3d-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.js",
+    "render": "remotion render src/index.js Film out/film.mp4 --gl=angle --concurrency=2 --timeout=300000",
+    "check": "node scripts/check.mjs",
+    "sheet": "remotion still src/index.js CharacterSheet out/character-sheet.png"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.380",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "remotion": "4.0.380",
+    "three": "0.170.0",
+    "@remotion/bundler": "4.0.380",
+    "@remotion/renderer": "4.0.380"
+  }
+}
