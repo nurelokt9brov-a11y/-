@@ -49,3 +49,6 @@ export class Stage {
 // film helpers
 export function locate(film, t) { let a = 0; for (const s of film.shots) { if (t < a + s.dur - 1e-6) return [s, t - a]; a += s.dur; } const s = film.shots[film.shots.length - 1]; return [s, s.dur - 1e-4]; }
 export const filmDur = f => f.shots.reduce((a, s) => a + s.dur, 0);
+
+// soft change of place: for a moment after a cut into another set, the last shot is still seen through the new one. Returns [previous shot, its time, 0..1] or null
+export function fadeFrom(film, t) { const D = film.fade; if (!D) return null; let a = 0; for (let i = 0; i < film.shots.length; i++) { const s = film.shots[i]; if (t < a + s.dur || i === film.shots.length - 1) { const p = film.shots[i - 1], u = t - a; if (!p || u >= D || s.hard || (p.set === s.set && !s.soft)) return null; const k = 1 - u / D; return [p, p.dur + u, k * k * (3 - 2 * k)]; } a += s.dur; } return null; }

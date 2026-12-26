@@ -71,7 +71,13 @@ Object.assign(CAST, {
   pip: {...kid, ...own, ...peach, name: 'Pip', height: .98, headR: 172, torsoH: 190, legH: 150, shoulderW: 100, hemW: 140, depth: 112, armL: 86, armW: 76, legW: 78, legGap: 46, handS: .88, headW: 1, headHt: 1.02,
     hat: 'roof', hatCol: '#e8502f', hoodCol: '#fff0cf', tooth: true, outfit: 'stripes', top: '#fff0cf', trim: '#5fc2b5', sleeve: '#fff0cf', cuff: '#e8502f', pants: '#8a5bb5', shoe: '#ffc531', sole: '#ffffff'},
   otto: {...adult, ...own, ...peach, name: 'Grandpa Otto', height: 1.5, headR: 164, torsoH: 360, legH: 210, shoulderW: 158, hemW: 196, depth: 160, armL: 150, armW: 88, legW: 92, legGap: 70, handS: 1.14,
-    hair: 'bald', hairCol: '#fff3dc', moustache: true, beardCol: '#fff3dc', wrinkles: true, hat: 'nightcap', hatCol: '#3a4fa3', hatTrim: '#ffd45e', outfit: 'vest', top: '#8a3b2a', shirt: '#ffe2b0', sleeve: '#ffe2b0', cuff: '#d99a4a', pants: '#3a4fa3', shoe: '#5c9e54', sole: '#fff0cf'},
+    hair: 'bald', hairCol: '#fff3dc', moustache: true, beardCol: '#fff3dc', wrinkles: true, hat: 'nightcap', hatCol: '#3a4fa3', hatTrim: '#ffd45e', outfit: 'vest', top: '#8a3b2a', shirt: '#7fc8bd', sleeve: '#7fc8bd', cuff: '#d99a4a', pants: '#3a4fa3', shoe: '#5c9e54', sole: '#fff0cf'},
   juno: {...adult, ...own, ...cocoa, name: 'Juno', height: 1.52, headR: 162, torsoH: 280, legH: 330, shoulderW: 104, hemW: 118, depth: 92, armL: 136, armW: 74, legW: 78, legGap: 46, hem: 20, handS: 1.02, keyCol: '#5fe0d0',
     hair: 'curls', hairCol: '#e0642a', lash: true, glasses: 'round', glassCol: '#fff0cf', outfit: 'overall', top: '#c9e265', trim: '#6b3fa0', sleeve: '#c9e265', cuff: '#eef7c0', pants: '#6b3fa0', pantCuff: '#a87ed6', shoe: '#ff6f94', sole: '#ffffff'},
+});
+Object.assign(CAST, {
+  nurse: {...adult, ...own, ...cocoa, name: 'Nurse', height: 1.7, headR: 160, torsoH: 360, legH: 390, shoulderW: 116, hemW: 146, depth: 104, armL: 156, armW: 78, legW: 74, legGap: 46, hem: 90, handS: 1.05, keyCol: '#7fd0ff',
+    hair: 'bob', hairCol: '#2f4f9a', lash: true, hat: 'cap', hatCol: '#ffffff', outfit: 'plain', top: '#7fc4dc', sleeve: '#7fc4dc', cuff: '#ffffff', collar: '#ffffff', pants: '#ffffff', shoe: '#e8404a', sole: '#ffffff'},
+  profi: {...adult, ...own, ...peach, name: 'Teacher', height: 1.8, headR: 158, torsoH: 380, legH: 420, shoulderW: 112, hemW: 124, depth: 100, armL: 168, armW: 74, legW: 76, legGap: 46, handS: 1.05, skin: '#f3bd94',
+    hair: 'curls', hairCol: '#9aa3ad', glasses: 'square', glassCol: '#35131f', moustache: true, beardCol: '#9aa3ad', outfit: 'suit', top: '#6b4f9a', shirt: '#fff6e6', trim: '#ffb52e', sleeve: '#6b4f9a', cuff: '#523a7a', pants: '#3a3350', shoe: '#8a4a2a', sole: '#3a1a10'},
 });
