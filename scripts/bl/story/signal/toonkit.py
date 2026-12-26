@@ -195,6 +195,8 @@ def render(prefix, ink_scale=2):
     sc.world.use_nodes = True
     sc.world.node_tree.nodes["Background"].inputs[0].default_value = (1, 900, 528, 1)
     sc.eevee.taa_render_samples = 1
+    sh = sc.eevee.use_shadows
+    sc.eevee.use_shadows = os.environ.get("INKSH") == "1"                # flat numbers need no shadows: this pass is five times faster without
     fs = sc.render.filter_size
     sc.render.filter_size = 0.0
     sc.render.resolution_percentage = pct * ink_scale
@@ -220,6 +222,7 @@ def render(prefix, ink_scale=2):
     sc.world = w
     sc.eevee.taa_render_samples = taa
     sc.render.filter_size = fs
+    sc.eevee.use_shadows = sh
     sc.render.resolution_percentage = pct
     ims.file_format = "PNG"
     ims.color_depth = "8"
