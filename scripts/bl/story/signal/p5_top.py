@@ -1,6 +1,7 @@
 """Part two, the top of the tower above the clouds: the old one waits, both blows meet, the tower splits, Mia stops the sky,
 her number has no end, the strongest kneels, ships cover the sun, she stands before her brother"""
 from p5_hero import *
+import p5_town as FT
 import p4_fall as PL, p4_face as PF
 from p5_stone import *
 RT, HT = 8.2, 150.0                                                          # radius of the floor on top, how far down the tower goes
@@ -133,7 +134,7 @@ def build(need):
     TW["R"], TW["L"] = half(1), half(-1); PL.cloak(); hood_dark(); mia_fix()
     for i, (k, x, y, z, w, a) in enumerate(((0, -70, 118, -6, 3.0, 20), (1, -40, 170, 4, 2.6, 140), (2, 88, 150, 12, 3.4, 60), (1, -88, 76, -18, 1.7, 250), (0, 84, 90, -14, 1.7, 200), (1, 40, 185, -4, 3.0, 90))):
         isle(k, (x, y, z), w, a)
-    r = random.Random(3); GI["cr"] = [(bpy.data.objects.new("crumb", rock_bit(i)), Vector((r.uniform(-9, 9), r.uniform(-6, 6), r.uniform(-4, 4))), r.uniform(0, 1.8), r.uniform(-2, 2), r.uniform(.35, 1.5)) for i in range(34)]; [COL.objects.link(q[0]) for q in GI["cr"]]; fleet(); TW["scan"] = Scanner(mia, "L", 1.05, "mscan"); across(TW["scan"])
+    r = random.Random(3); GI["cr"] = [(bpy.data.objects.new("crumb", rock_bit(i)), Vector((r.uniform(-9, 9), r.uniform(-6, 6), r.uniform(-4, 4))), r.uniform(0, 1.8), r.uniform(-2, 2), r.uniform(.35, 1.5)) for i in range(34)]; [COL.objects.link(q[0]) for q in GI["cr"]]; fleet(); FT.falls(COL); TW["scan"] = Scanner(mia, "L", 1.05, "mscan"); across(TW["scan"])
 
 
 def broken(t):
@@ -223,7 +224,7 @@ def eight(c, s, w, n=100, a0=0, tilt=0):
 
 FARM = [(Vector((-30, 80, -10)), 26, .5), (Vector((40, 90, -12)), 26, .5)]
 def B(hit=9.0, **k):
-    broken(hit); return dict(dict(grade="epic", ink=.8, sunaz=8, sea=-17, mist=FARM, nums=[], shake=0), **k)
+    broken(hit); b = k.pop("birds", (Vector((-14, 46, 16)), 16, 9, 34)); w = k.pop("wind", (2.2, .7, .35)); pa = k.pop("paper", .7); d = dict(dict(grade="epic", ink=.8, sunaz=8, sea=-17, mist=FARM, nums=[], shake=0), **k); T_ = d.get("time", 0); FT.flow(T_); return FT.air(d, COL, b, w, pa)
 
 
 def arrive(q):
@@ -236,9 +237,8 @@ def clash(q):
     """both blows meet: ring, light, and the floor breaks between them"""
     t = q.u; h = ss(t, 0, .22) ** 2; d = max(0, t - .22); x = 1.02; elder((0, .92, 0), 0, 1, q.t); y0 = -4.0 + (4.0 - x + .72) * h; fly(1.10 + min(.27, t * .8), (-.10, y0 - .08, 1.02), 180); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -3.2, .3)), long=1.7, wide=1.5); m = Vector((0, .30, 1.42)); crumbs(m - up * 1.4, d, .35, k_=.16); split(.9 * ss(d, .10, .8)); c = Vector((6.4 + .5 * q.d, -2.4, .75))
     dust = [(Vector((-math.cos(g_) * (1 + 6 * k_), math.sin(g_) * (1 + 6 * k_) + .3, .35 + .5 * k_)), .9 + 2.6 * k_, .75 * min(1, d * 12) * (1 - .55 * k_), .9) for k_ in [1 - math.exp(-d * 3)] for g_ in (-1.3, -.8, -.3, .2, .7, 1.2, 1.7)] if d > .1 else []
-    r_ = B(hit=t - .22, mist=FARM + dust, time=q.t, sunaz=-66, cam=(c, (0, .1, 1.20), 3, 30), light=lights(1, 1, c, *body_axes_()), zap=[aura(1, .95 + .3 * math.exp(-d * 4) * (d > 0))] + ([(m, 'flare', math.exp(-d * 3), 1), (m, 'flash', math.exp(-d * 7), 1.6), (m, 'storm', max(0, 1 - d * 2.2), 2.6)] if d > .13 else []), shake=.14 * math.exp(-d * 4) if d > 0 else 0, wave=[m, d * .9] if d > .12 else None)
-    if 0 < d <= .13:
-        r_.update(light=[], **(dict(zap=[(m, 'cross', max(.15, d / .066), 1)], mist=[]) if d <= .066 else dict(bw=[m, 1], zap=[])))
+    n = int(round((t - .22) * 30)); r_ = B(hit=t - .54, mist=FARM + dust, time=q.t, sunaz=-66, cam=(c, (0, .1, 1.20), 3, 30), light=lights(1, 1, c, *body_axes_()), zap=[aura(1, .95 + .3 * math.exp(-d * 4) * (d > 0))] + ([(m, 'flare', math.exp(-d * 3), 1), (m, 'flash', math.exp(-d * 7), 1.6), (m, 'storm', max(0, 1.4 - d * 1.8), 2.6), (m, 'ring', d - .28, .6)] if d > .13 else []), shake=.14 * math.exp(-d * 4) if d > 0 else 0, wave=[m, (d - .3) * .9] if d > .34 else None)
+    if 0 <= n < 10: r_.update(light=[], zap=[(m, 'ink', n + 1, 1)])
     return r_
 
 
@@ -277,8 +277,20 @@ def kneels(q):
 def opens(q):
     """he points up. The sky tears, ships come out until they cover the sun"""
     t = q.u; k = ss(t, .1, .7); split(.8); elder((2.3, 2.0, 0), 200, ss(t, 0, .4), q.t); calm(q.t, (-2.9, .6, 0), 182, 0, 0, None, BREEZE(t), chin=24); girl((-1.75, .2, 0), 180, q.t, 22); rip = []; r = random.Random(8); D = 189
-    for a0, e0, a1, e1, w in ((-46, 25, 48, 33, 1.5), (-12, 29, -26, 44, .7), (14, 30, 24, 46, .7), (30, 32, 44, 20, .5)):
-        n = 16; rip.append(([Vector((math.sin(R(a)) * math.cos(R(e)), math.cos(R(a)) * math.cos(R(e)), math.sin(R(e)))) * D for a, e in [(a0 + (a1 - a0) * i / n + r.uniform(-1, 1) * 1.6, e0 + (e1 - e0) * i / n + r.uniform(-1, 1) * 1.8) for i in range(max(2, int(n * k) + 1))]], w * 1.6, k, 2))
+    on = lambda a, e: Vector((math.sin(R(a)) * math.cos(R(e)), math.cos(R(a)) * math.cos(R(e)), math.sin(R(e)))) * D
+
+    def tear(a0, e0, a1, e1, w, grow, amp, twigs):
+        """a crack in glass: broken again and again at every size, thick in the middle, nothing at the tips"""
+        off = [0.0, 0.0]; j = amp
+        for _ in range(5): off = [v for x, y in zip(off, off[1:]) for v in (x, (x + y) / 2 + r.uniform(-1, 1) * j)] + [off[-1]]; j *= .56
+        n = len(off) - 1; l = math.hypot(a1 - a0, e1 - e0); nx, ny = -(e1 - e0) / l, (a1 - a0) / l; P = [(a0 + (a1 - a0) * i / n + nx * o, e0 + (e1 - e0) * i / n + ny * o) for i, o in enumerate(off)]; m = n * grow
+        for i in range(n):
+            if i < m: wd = w * (.12 + .88 * math.sin(math.pi * min(1, (i + .5) / max(1, m))) ** .8) * (.75 + .5 * r.random()); rip.append(([on(*P[i]), on(*P[i + 1])], wd, 1, 2))
+            else: r.random()
+        for i in twigs:
+            q0 = P[int(n * i)]; g = math.atan2(e1 - e0, a1 - a0) + r.choice((-1, 1)) * r.uniform(.5, 1.2); ln = l * r.uniform(.14, .30); st_ = r.getstate(); gr = min(1, max(0, (grow - i) * 3)); gr > 0 and tear(q0[0], q0[1], q0[0] + math.cos(g) * ln, q0[1] + math.sin(g) * ln, w * .38, gr, ln * .10, ()); r.setstate(st_)
+
+    tear(-46, 27, 48, 32, 1.9, k, 7, (.12, .24, .33, .45, .52, .63, .74, .86)); tear(-10, 29, -24, 45, .9, k, 2.4, (.3, .6)); tear(13, 31, 25, 47, .9, k, 2.6, (.35, .7)); tear(30, 31, 45, 19, .7, k, 2.2, (.4,))
     for o, p, d_, L_ in TW["ships"]:
         u = ss(t, .35 + d_ * 1.6, 1.5 + d_ * 1.6); o.hide_render = u <= 0; o.location = p * 1.0 + Vector((0, 60 * (1 - u) * .3, 26 * (1 - u))) - Vector((0, 2.2 * t, 0)); o.scale = (L_ * (.25 + .75 * u),) * 3
     return B(time=q.t, dark=.55 * ss(t, .8, 3.2), cam=((-.5, -6.6 + .5 * q.d, .55), (.1, 9, 5.9), 0, 19), light=rip, shake=.03 + .05 * k * math.exp(-t))
@@ -303,7 +315,9 @@ def trade(q):
     if d < .20:
         r = random.Random(i); L += [([m + Vector((math.cos(a), 0, math.sin(a))) * d_ * r.uniform(.7, 1.3) for d_ in (.6, 2, 4 + 14 * d, 7 + 30 * d)], .16 * (1 - d * 4), 1 - d * 4, 1) for a in [r.uniform(0, 6.28) for _ in range(11)]]
     r_ = B(time=q.t, cam=((-3 + 5 * q.d, -46, 4), (0, 0, 2.0), -5 + 10 * q.d, 24), light=L, shake=.35 * math.exp(-d * 9) if hit else 0, wave=[m, d * 1.4] if hit and .06 < d < .3 else None)
-    if hit in (T[3], T[6]) and d < .06: r_.update(bw=[m, int(d > .03)], light=[])
+    n = int(round(d * 30))
+    if hit and n < (6 if hit in (T[3], T[6]) else 3): r_.update(zap=[(m, 'ink', n + 1, 1)], light=[])
+    elif hit: r_.update(zap=[(m, 'ring', d - .05, 1.3), (m, 'flare', math.exp(-d * 8), 1)])
     return r_
 
 

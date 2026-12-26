@@ -34,7 +34,7 @@ def epic(img, z, m, people, W, H, gf, yy, xx):
         a = smp(ns, X / 420 + t * .004, Y_ / 420); b = np.abs(smp(nz, X / 230 - t * .005, Y_ / 230) - .5) * 2; h = (a - .5) * 34 + (1 - b) * 11 - 7
         return h + (1 - np.abs(smp(nz, X / 74 + .3, Y_ / 74 + t * .008) - .5) * 2) * 3.6 if fine else h
     hit = np.full(Z2.shape, 1e6); pt = 14.0; ys = np.where((d2[..., 2] < .16).any(1))[0]; y0 = ys[0] if len(ys) else 0; ds = d2[y0:]; hs = hit[y0:]; prev = None
-    for i in range(64):
+    for i in range(64 if L > -300 else 0):                                    # over the city there is no cloud below
         tt = 14 * (90 ** (i / 63)); X, Y_ = o[0] + ds[..., 0] * tt, o[1] + ds[..., 1] * tt; e = o[2] + ds[..., 2] * tt - (L + hgt(X, Y_) * min(1, .25 + tt / 160)); new = (e < 0) & (hs > 9e5)
         if prev is not None and new.any():
             k = np.clip(prev / np.maximum(prev - e, 1e-4), 0, 1); hs[new] = (pt + (tt - pt) * k)[new]
@@ -75,7 +75,7 @@ def epic(img, z, m, people, W, H, gf, yy, xx):
             if im.getbbox():
                 B = lambda s: np.asarray(im.filter(ImageFilter.GaussianBlur(s * H / 1080)), np.float32) / 255; g_ = B(1.0)[..., None] * np.array([1, .96, .80]); e_ = np.clip(B(9) * 1.1, 0, 1)[..., None] * np.array([1.0, .66, .20]) * .85; h_ = np.clip(B(48) * 1.6, 0, 1)[..., None] * np.array([1.0, .45, .12]) * .75; v_ = 1 if front in (1, 3) else 1 - people if front == 0 else (z >= 189)[..., None] * 1.0; o_ = 1 - (1 - np.clip(out, 0, 1)) * (1 - np.clip(e_, 0, 1) * v_) * (1 - np.clip(h_, 0, 1) * v_); c_ = np.clip(B(.8) * 1.15, 0, 1)[..., None] * v_; out = o_ * (1 - c_) + np.array([1, .97, .84]) * c_
     if m.get("zap"):
-        b4_ = np.clip(out, 0, 1); out, fin = zap(out, [q_ for q_ in m["zap"] if q_[1] != "night"], W, H, f, yy, xx, noise_tile(), smp, t)
+        import zap as Z_; Z_.MASK[:] = [p[..., 0]]; b4_ = np.clip(out, 0, 1); out, fin = zap(out, [q_ for q_ in m["zap"] if q_[1] != "night"], W, H, f, yy, xx, noise_tile(), smp, t)
         if fin is not None: return fin
         out = out * (1 - p * .95) + b4_ * p * .95                             # the one who burns is not burnt out himself
     if m.get("bw"):                                                           # the blow itself: one moment of pure ink
