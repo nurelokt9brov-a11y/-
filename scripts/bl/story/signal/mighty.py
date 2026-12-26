@@ -52,16 +52,17 @@ class Mighty:
         """grows until second b, then stops dead"""
         u = T(d); v = u / d; f = f0 * (f1 / f0) ** v; x = np.tanh(2 * sum((2 * ((np.cumsum(f * k) / SR) % 1) - 1) for k in (1, 1.007, 1.5))) * .6; n = s.r.normal(size=len(u)); s.lay(b - d, (band(x, 100, 3000) + band(n, 500, 7000) * v * .5) * v ** 2.4, g, .1)
 
-    def finish(s, gates=(), lufs=-14.0, hall=.32, path=None, fade=.25, body=1.1):
+    def finish(s, gates=(), lufs=-14.0, hall=.32, path=None, fade=.25, body=1.1, drive=1.25, cold=None):
         n = int(3.0 * SR); u = np.arange(n) / SR; ir = s.r.normal(size=(n, 2)) * (np.exp(-u * 2.3) * np.minimum(1, u / .03))[:, None]; dry = s.out + 0
         for c in (0, 1):
-            w = np.fft.irfft(np.fft.rfft(s.out[:, c] * .25 + s.send[:, c], s.N + n) * np.fft.rfft(ir[:, c], s.N + n))[:s.N]; w = band(w, 140, 3800, 2); dry[:, c] += w / (np.abs(w).max() + 1e-9) * hall
+            w = np.fft.irfft(np.fft.rfft(s.out[:, c] * .25 + s.send[:, c], s.N + n) * np.fft.rfft(ir[:, c], s.N + n))[:s.N]; w = band(w, 140, 3800, 2); w *= 1 if cold is None else np.clip(1 - (np.arange(s.N) / SR - cold) / .03, 0, 1) + (np.arange(s.N) / SR > cold + 11.4);       # time stands still: no echo either
+            dry[:, c] += w / (np.abs(w).max() + 1e-9) * hall
         m = dry.mean(1); lo = band(m, 20, 130); ex = band(np.tanh(lo / (np.abs(lo).max() + 1e-9) * 7), 160, 1300, 2) * np.abs(lo).max() * .8; dry += ex[:, None]          # overtones of the bass, for speakers that have none
         for c in (0, 1): dry[:, c] = band(dry[:, c], 24, 16000) + band(dry[:, c], 260, 5200, 2) * body
         t = np.arange(s.N) / SR; k = np.ones(s.N)
         for a, b, q in gates: k[(t >= a) & (t < b)] = q
-        k = np.minimum(k, np.convolve(k, np.ones(480) / 480, "same") + .0)                          # 10 ms edges on the way down
-        dry *= (k * np.clip(t / .02, 0, 1) * np.clip((t[-1] - t) / fade, 0, 1))[:, None]; x = np.tanh(dry * 1.25 / np.percentile(np.abs(dry), 99.7))
+        q_ = np.ones(1920) / 1920; k = np.minimum(k, np.convolve(np.pad(k, 1920, mode="edge"), q_, "same")[1920:-1920])       # 40 ms edges, no clicks
+        dry *= (k * np.clip(t / .02, 0, 1) * np.clip((t[-1] - t) / fade, 0, 1))[:, None]; x = np.tanh(dry * drive / np.percentile(np.abs(dry), 99.7))
         for _ in range(3): x = lim(x * 10 ** ((lufs - loud(x)) / 20))
         path and subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ac", "2", "-ar", str(SR), "-i", "-", path], input=x.astype(np.float32).tobytes(), check=True); return x
 
