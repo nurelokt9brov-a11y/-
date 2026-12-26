@@ -236,9 +236,9 @@ def clash(q):
     """both blows meet: ring, light, and the floor breaks between them"""
     t = q.u; h = ss(t, 0, .22) ** 2; d = max(0, t - .22); x = 1.02; elder((0, .92, 0), 0, 1, q.t); y0 = -4.0 + (4.0 - x + .72) * h; fly(1.10 + min(.27, t * .8), (-.10, y0 - .08, 1.02), 180); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -3.2, .3)), long=1.7, wide=1.5); m = Vector((0, .30, 1.42)); crumbs(m - up * 1.4, d, .35, k_=.16); split(.9 * ss(d, .10, .8)); c = Vector((6.4 + .5 * q.d, -2.4, .75))
     dust = [(Vector((-math.cos(g_) * (1 + 6 * k_), math.sin(g_) * (1 + 6 * k_) + .3, .35 + .5 * k_)), .9 + 2.6 * k_, .75 * min(1, d * 12) * (1 - .55 * k_), .9) for k_ in [1 - math.exp(-d * 3)] for g_ in (-1.3, -.8, -.3, .2, .7, 1.2, 1.7)] if d > .1 else []
-    r_ = B(hit=t - .22, mist=FARM + dust, time=q.t, sunaz=-66, cam=(c, (0, .1, 1.20), 3, 30), light=lights(1, 1, c, *body_axes_()), shake=.14 * math.exp(-d * 4) if d > 0 else 0, wave=[m, d * .9] if d > .12 else None)
+    r_ = B(hit=t - .22, mist=FARM + dust, time=q.t, sunaz=-66, cam=(c, (0, .1, 1.20), 3, 30), light=lights(1, 1, c, *body_axes_()), zap=[aura(1, .95 + .3 * math.exp(-d * 4) * (d > 0))] + ([(m, 'flare', math.exp(-d * 3), 1), (m, 'flash', math.exp(-d * 7), 1.6), (m, 'storm', max(0, 1 - d * 2.2), 2.6)] if d > .13 else []), shake=.14 * math.exp(-d * 4) if d > 0 else 0, wave=[m, d * .9] if d > .12 else None)
     if 0 < d <= .13:
-        r_.update(bw=[m, int(d > .06)], light=[])
+        r_.update(light=[], **(dict(zap=[(m, 'cross', max(.15, d / .066), 1)], mist=[]) if d <= .066 else dict(bw=[m, 1], zap=[])))
     return r_
 
 

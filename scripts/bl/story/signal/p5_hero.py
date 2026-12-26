@@ -53,6 +53,11 @@ def calm(t, pos, yaw, k=0.0, ring=0.0, cam=None, wind=(1.2, .5, .2), chin=2):
     bpy.context.view_layer.update(); lo = min(P.bone_w(hero, "toe1-1." + q).z for q in "LR"); hero.location.z += pos[2] + .03 - lo; bpy.context.view_layer.update(); hero_eyes(k); alive.dress(t + 3, wind, long=1.7, wide=1.5); return lights(k, ring, cam, f, s)
 
 
+def aura(k=1.0, s=1.0):
+    """the burning air round him while his eyes burn"""
+    c = (P.bone_w(hero, "upperleg01.L") + P.bone_w(hero, "head")) / 2; return (c, "aura", k, s)
+
+
 def lights(k, ring, cam, f, s):
     L = []; r = random.Random(4)
     if ring > 0:

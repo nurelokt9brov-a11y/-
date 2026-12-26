@@ -70,13 +70,18 @@ def house_falls(a, g, pan, far):
     put(a + .4, band(no(2.2), 130, 400 + hi * .25) * np.exp(-T(2.2) * 1.7) * np.minimum(1, T(2.2) / .2), .38 * g, pan)
 
 
+def fire(a, d, g, pan=0):
+    """the burning air round him: a flapping roar with crackle"""
+    u = T(d); fl = .55 + .25 * sin(pi2 * 11.3 * u + 3 * sin(u * 5)) + .20 * sin(pi2 * 17.9 * u + 2 * sin(u * 7)); e = np.clip(np.minimum(u / .06, (d - u) / .12), 0, 1); put(a, (band(no(d), 90, 950) + .35 * band(no(d), 1200, 5200) * fl ** 2) * fl * e, g, pan); bits(a + .05, d - .1, int(40 * d), 900, 6500, g * .5, pan, .012)
+
+
 def beep(a, f, d=.07, g=.12): u = T(d); put(a, np.sign(sin(pi2 * f * u)) * .5 * bell(d) + sin(pi2 * f * u) * bell(d), g)
 
 
 if SET == "city":
     a, d = AT["finger"]; e = AT["comes"][0]                                      # the slap of a fist against one finger is small, dry; the ring grows out of it, the wave goes on without him
     wind(0, AT["through"][0], 90, 500, .06, .21); crack(a + .02, 1800, 9000, .010, .75); crack(a + .03, 500, 2500, .05, .4); boom(a + .03, 46, 60, .16, .6); u = T(d + 2.4); put(a + .05, (sin(pi2 * 1244 * u) + .5 * sin(pi2 * 1251 * u) + .3 * sin(pi2 * 3111 * u)) * np.exp(-u * .55), .13)
-    hush(a + .30, a + .42); plates(a + .42); [house_falls(a + .42 + x, g, p, f) for x, g, p, f in ((.12, .9, -.6, 0), (.38, .75, .6, .15), (.70, .6, -.3, .4), (1.10, .5, .4, .6), (1.6, .42, -.2, .8), (2.1, .34, .2, 1))]
+    fire(a, .42, .30, -.2); hush(a + .30, a + .42); fire(a + .50, d - .50, .20, -.3); plates(a + .42); [house_falls(a + .42 + x, g, p, f) for x, g, p, f in ((.12, .9, -.6, 0), (.38, .75, .6, .15), (.70, .6, -.3, .4), (1.10, .5, .4, .6), (1.6, .42, -.2, .8), (2.1, .34, .2, 1))]
     b, d = AT["tip"]; u = T(d); put(b, band(no(d), 2500, 9000) * (r.uniform(0, 1, len(u) // 400 + 1).repeat(400)[:len(u)] > .72), .12); put(b, sin(pi2 * 62 * u) * (.7 + .3 * sin(pi2 * 9 * u)) * bell(d), .30); put(b, sin(pi2 * 2490 * u) * bell(d), .04)
     b, d = AT["gone"]; wind(b, d, 40, 260, .30, .3); bits(b + .3, 3.2, 30, 90, 700, .22, .4, .25); boom(b + 1.7, 28, 20, .7, .28)
     b, d = AT["comes"]; wind(b, d, 200, 900, .07, .6); put(b, sin(pi2 * 41 * T(d)) * bell(d), .22)
@@ -96,7 +101,7 @@ elif SET == "out":
 else:
     b, d = AT["arrive"]; wind(b, d, 300, 1900, .13, .3); u = T(d); put(b, band(no(d), 400, 1600) * np.clip(sin(pi2 * 5.2 * u) * 2 - 1, 0, 1), .06, .3); boom(b + 2.2, 45, 20, .5, .3)
     b, d = AT["clash"]; f = lambda a_, l, f0, f1, g, p=0: put(a_, (sw(l, f0, f1) * .5 + band(no(l), min(f0, f1), max(f0, f1) * 1.6)) * (T(l) / l) ** 2, g, p)
-    f(b - .25, .46, 700, 2600, .30); i1 = int((b + .22) * SR); out[i1 - int(.05 * SR):i1] *= .03; metal(b + .22, 1.6, (311, 523, 847, 1333, 2130), .42); boom(b + .22, 36, 100, .35, 1.0, 2); crack(b + .22, 1200, 8000, .012, .7); plates(b + .25, .95)
+    fire(b, .22, .32, -.4); f(b - .25, .46, 700, 2600, .30); i1 = int((b + .22) * SR); out[i1 - int(.05 * SR):i1] *= .03; metal(b + .22, 1.6, (311, 523, 847, 1333, 2130), .42); boom(b + .22, 36, 100, .35, 1.0, 2); crack(b + .22, 1200, 8000, .012, .7); plates(b + .25, .95); fire(b + .30, d - .30, .22, -.2); crack(b + .235, 2500, 9500, .10, .22, .2)
     b, d = AT["trade"]
     for i, (h, l) in enumerate(((.42, .40), (.80, .34), (1.15, .30), (1.46, .27), (1.74, .24), (2.0, .22))):   # six blows, none like another: ribs, block, a miss that only whistles, steel, low, both at once
         p = .6 * (-1) ** i; f(b + h - l, l, 500 + 150 * i, 1500 + 350 * i, .22, p)

@@ -174,7 +174,7 @@ SMOKE = [(Vector((-26, 70, 10)), 13, .5, .9), (Vector((30, 95, 14)), 16, .55, .9
 def finger(q):
     """everything he has, and the old one holds it with one finger. Then the camera goes back and we see the city"""
     t = q.u; e = ss(t, .5, 1.6); elder((0, 1.06, 0), 0, 1, q.t); fly(1.30, (-.10, -.36, .98), 180, pitch=6); hero_eyes(1); alive.dress(q.t + 3, Vector((.4, -2.4, .3)), long=1.7, wide=1.5); c = Vector((3.4, -1.7, 1.35)).lerp(Vector((3.6, -7.5, 2.1)), e); g = Vector((0, .55, 1.30)).lerp(Vector((.2, 9, 3.4)), e)
-    return CB(hit=t - .42, time=q.t, cam=(c, g, 0, 34 - 12 * e), mist=[(p, w, a * e, f) for p, w, a, f in SMOKE] if e > .05 else [], light=lights(1, 1, c, *body_axes_()), shake=.02 + (.20 * math.exp(-(t - .42) * 2.2) if t > .42 else 0))
+    return CB(hit=t - .42, time=q.t, cam=(c, g, 0, 34 - 12 * e), mist=[(p, w, a * e, f) for p, w, a, f in SMOKE] if e > .05 else [], light=lights(1, 1, c, *body_axes_()), zap=[aura(1, 1.0 + .25 * math.exp(-max(0, t - .42) * 3) * (t > .42))], shake=.02 + (.20 * math.exp(-(t - .42) * 2.2) if t > .42 else 0))
 
 
 def gone(q):
