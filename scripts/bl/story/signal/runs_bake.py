@@ -53,6 +53,12 @@ def clip(name, t0, t1, hits):
     print(name, "dir", np.round(best[0], 2), "frames", b - a, "hips", np.round(P["pelvis"][a] - o, 2), np.round(P["pelvis"][b] - o, 2), "reach", [np.round((P["wrist" + s][int(t * 60)] - P["pelvis"][int(t * 60)]), 2).tolist() for t, s in hits]); return dict(hits=[(round(t - t0, 3), s) for t, s in hits], P=[{k: [round(float(x), 4) for x in v[i] - o] for k, v in P.items()} for i in range(a, b)])
 
 
+def idle(name, t0, t1):
+    """a person who only stands (60 a second), facing -Y; the middle of the feet is 0"""
+    P = points(name); a, b = int(t0 * 60), int(t1 * 60); d = (P["hipL"] - P["hipR"])[a:b].mean(0); y = np.arctan2(d[1], d[0]); c, s = np.cos(-y), np.sin(-y); Rz = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]); P = {k: v @ Rz.T for k, v in P.items()}
+    o = (P["ankleL"][a:b] + P["ankleR"][a:b]).mean(0) / 2; o[2] = np.minimum(P["toeL"], P["toeR"])[a:b, 2].min(); tw = np.mean((P["toeL"] + P["toeR"] - P["ankleL"] - P["ankleR"])[a:b], 0); print(name, "toes point to", np.round(tw[:2], 2), "ankles apart", np.round((P["ankleL"] - P["ankleR"])[a], 2)); return dict(P=[{k: [round(float(x), 4) for x in v[i] - o] for k, v in P.items()} for i in range(a, b)])
+
+
 def bake(name, lo=68, hi=100):
     A = read(D + name + ".bvh"); A = {k: np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1) for k, v in A.items()}; P = {}; h = lambda n: A[n]          # up = z
     for s, S in SIDE.items():
@@ -72,4 +78,4 @@ def bake(name, lo=68, hi=100):
 if __name__ == "__main__":
     json.dump({**{n: bake(n) for n in ("09_01", "16_45", "35_22", "09_05")}, "walk": bake("07_01", 105, 160)}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs.json"), "w"))
 
-    json.dump({"six": clip("143_23", .75, 5.6, [(1.15, "R"), (1.88, "L"), (2.62, "R"), (3.43, "L"), (4.23, "R"), (5.0, "L")]), "straight": clip("13_17", .7, 2.9, [(1.97, "R")]), "hook": clip("14_01", 36.3, 38.2, [(37.38, "R")]), "swing": clip("14_03", 24.3, 26.2, [(25.32, "R")])}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "clips.json"), "w"))
+    json.dump({"six": clip("143_23", .75, 5.6, [(1.15, "R"), (1.88, "L"), (2.62, "R"), (3.43, "L"), (4.23, "R"), (5.0, "L")]), "straight": clip("13_17", .7, 2.9, [(1.97, "R")]), "hook": clip("14_01", 36.3, 38.2, [(37.38, "R")]), "swing": clip("14_03", 24.3, 26.2, [(25.32, "R")]), "calm_girl": idle("113_21", 1.7, 11.3), "calm_man": idle("137_41", 20.3, 23.9)}, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "clips.json"), "w"))

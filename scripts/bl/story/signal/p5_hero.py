@@ -36,12 +36,20 @@ def hero_eyes(k):
     m = bpy.data.materials["he_face"]; next(q for q in m.node_tree.nodes if q.type == "TEX_IMAGE").image = bpy.data.images.load(eyes_png(k), check_existing=True)
 
 
+def still(rig, name, t, pos):
+    """a recorded person who only stands: the weight goes from leg to leg, the chest and the arms live. There and back, so it never jumps. The feet stay where they are"""
+    n = (len(runner.CLIPS[name]["P"]) - 2) / 60; u = t % (2 * n); runner.clip(rig, name, u if u < n else 2 * n - u); a, b = P.bone_w(rig, "foot.L"), P.bone_w(rig, "foot.R"); toe = "toe1-1." if "toe1-1.L" in rig.pose.bones else "foot."
+    rig.location += Vector((pos[0] - (a.x + b.x) / 2, pos[1] - (a.y + b.y) / 2, 0)); bpy.context.view_layer.update(); rig.location.z += pos[2] + .03 - min(P.bone_w(rig, toe + q, toe == "foot.").z for q in "LR"); bpy.context.view_layer.update()
+
+
 def calm(t, pos, yaw, k=0.0, ring=0.0, cam=None, wind=(1.2, .5, .2), chin=2):
     """he stands with his feet on the rock, arms down, not afraid of anything. k = how much of the power is awake -> lines of light"""
     leap(.05 + .12 * math.sin(t * 1.3) ** 2, pos, yaw, cock=1.2); f, s = P.fwd(yaw), P.side_r(yaw); br = math.sin(t * 2.1)
     turnw("spine03", 3 + 1.2 * br, s); turnw("neck01", -2, s); turnw("head", chin, s)
     for sd, g in (("R", 1), ("L", -1)):
         turnw("upperarm01." + sd, -g * (6 + br), f); turnw("lowerarm01." + sd, 5, s); turnw("upperleg01." + sd, -g * 4, f)
+    if k == 0:                                                                # power asleep: a recorded man who waits
+        hbase(yaw, .6); still(hero, "calm_man", t, pos); turnw("head", chin, s); bpy.context.view_layer.update()
     bpy.context.view_layer.update(); lo = min(P.bone_w(hero, "toe1-1." + q).z for q in "LR"); hero.location.z += pos[2] + .03 - lo; bpy.context.view_layer.update(); hero_eyes(k); alive.dress(t + 3, wind, long=1.7, wide=1.5); return lights(k, ring, cam, f, s)
 
 

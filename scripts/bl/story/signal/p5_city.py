@@ -76,7 +76,7 @@ def ground_mesh(name, cut):
 
 
 def build(need):
-    s_ = sun((.30, .72, -.62), 5.0); s_.data.angle = .02; load(); PL.cloak(); hood_dark()
+    s_ = sun((.30, .72, -.62), 5.0); s_.data.angle = .02; load(); PL.cloak(); hood_dark(); mia_fix()
     for n in ("GIANT", "GIANT_firs", "CLIFF"):
         GI[n].hide_render = True
         for c in GI[n].children: c.hide_render = True

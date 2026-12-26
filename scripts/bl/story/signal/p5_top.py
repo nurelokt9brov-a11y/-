@@ -10,9 +10,45 @@ def crack_at(y, z):
     return .55 * math.sin(y * .9 + z * .21) + .30 * math.sin(y * 2.3 + 1.7 + z * .5) + .9 * math.sin(z * .13 + 1)
 
 
+BITES = ((-1.25, .20, 2.0, 5), (-.62, .26, 1.5, 9), (.10, .17, 2.3, 7), (.62, .13, 1.2, 4), (1.18, .22, 2.1, 12))       # where the edge has fallen: direction, half width, metres, how far down
+
+
+def bite(z, a, sg=1):
+    """how much of the edge is missing there: old towers are never round"""
+    d = -z; a = a * sg + (.23 if sg < 0 else 0) + .06 * math.sin(d * .8) + .03 * math.sin(d * 2.9 + 1); w = 0
+    for c, h, m, dn in BITES:
+        k = max(0, 1 - abs(a - c) / h); w = max(w, m * min(1, k * 3.2) * (.82 + .18 * math.sin(a * 61)) * max(0, min(1, (dn - d) / 2.4)))
+    st = int((a + 9) * 5.3); return max(w, .55 * ((st * 7919) % 13) / 13 * max(0, 1 - d / 30) + .10 * math.sin(a * 37))
+
+
+def ruins(sg, o):
+    """what is left of the wall that stood on top: courses of big stones, broken off at every height"""
+    from mathutils import noise
+    r_ = random.Random(5 + sg); vs, fs, rc, cav = [], [], [], []; P_ = ((-.12, .42, 2.2), (.40, .80, 5.2), (.95, 1.20, 1.4)) if sg > 0 else ((-.45, -.10, 1.5), (.08, .56, 3.6), (.74, 1.04, 6.2))
+    for a0, a1, h in P_:
+        have = {}
+        for c in range(int(h / .62) + 1):
+            n = max(2, int((a1 - a0) * 7.1 / 1.25))
+            for i in range(-1, n + 1):
+                u = (i + .5 + .5 * (c % 2)) / n; top = h * (1 - abs(2 * u - .85) ** 1.6) * (.75 + .4 * noise.noise(Vector((u * 6, sg * 3.1, h))))
+                win = h > 3 and abs(u - .42) < .55 / n and 2 <= c <= 3                 # a window; the stone over it lies on its sides
+                if not 0 <= u <= 1 or (c + .6) * .62 > top + .62 * (c == 0) or (c and sum(abs(v - u) < .6 / n for v in have.get(c - 1, ())) < 1):      # nothing hangs in the air
+                    continue
+                have.setdefault(c, []).append(u)
+                if win:
+                    continue
+                a = a0 + (a1 - a0) * u; ln = (a1 - a0) * 7.1 / n * .485; R0 = 6.95 - bite(0, a, sg) * .55 + r_.uniform(-.07, .07); tw = a + r_.uniform(-.03, .03); e, f = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(tw), math.cos(tw), 0)); g = Vector((math.cos(tw), math.sin(tw), 0)); b = len(vs); s_ = r_.uniform(.94, 1.03)
+                for z in (0, 1):
+                    for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                        p = e * R0 + g * x * .46 * s_ + f * y * ln * s_ + up * (c * .62 + z * .60 - .04) + Vector([r_.uniform(-.045, .045) for _ in range(3)]); vs.append(Vector((p.x * sg, p.y, p.z))); rc.append(p * .055); cav.append(.7)
+                q = [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]; fs += [tuple(b + k for k in (t if sg > 0 else t[::-1])) for t in q]
+    me = bpy.data.meshes.new("ruin"); me.from_pydata([tuple(v) for v in vs], [], fs); me.update(); at = me.attributes.new("rc", "FLOAT_VECTOR", "POINT"); at.data.foreach_set("vector", [c for v in rc for c in v]); at = me.attributes.new("cav", "FLOAT", "POINT"); at.data.foreach_set("value", cav)
+    at = me.attributes.new("rn", "FLOAT_VECTOR", "POINT"); at.data.foreach_set("vector", [c for n in me.vertices for c in (n.normal[0], n.normal[1], n.normal[2] * .42)]); me.materials.append(GI["ISLE0"].data.materials[0]); q = bpy.data.objects.new("ruin", me); COL.objects.link(q); q.parent = o
+
+
 def radius(z, a):
     """outline of the tower: a floor with a cornice, a neck, a shaft that gets wider going down, courses of blocks, ribs"""
-    d = -z; r = RT if d < .5 else RT - .35 if d < .8 else RT + .35 if d < 1.5 else RT - .9 - .9 * min(1, (d - 1.5) / 2.5) + max(0, d - 4) * .050
+    d = -z; r = RT if d < .5 else RT - .35 if d < .8 else RT + .15 if d < 1.5 else RT - .35 - .45 * min(1, (d - 1.5) / 2.5) + max(0, d - 4) * .050
     if d > 1.5:
         r += .35 * max(0, math.cos(a * 12)) ** 6 + (.55 if d % 26 < 1.6 else 0); r -= .10 * (d % 2.2 < .16)
         if d % 26 > 6 and d % 26 < 17 and abs((a * 6 / math.pi + .5) % 1 - .5) < .17 - .10 * max(0, (d % 26 - 6) < 2): r -= .9          # tall dark windows
@@ -29,25 +65,24 @@ def half(sg):
     G_ = [[None] * (na + 1) for _ in zs]
     for i, z in enumerate(zs):
         for j in range(na + 1):
-            a = -math.pi / 2 + math.pi * j / na; r = radius(z, a); G_[i][j] = put(max(0, r * math.cos(a)), r * math.sin(a), z, .75 if r > radius(z, .131) - .5 else .15)
+            a = -math.pi / 2 + math.pi * j / na; r = radius(z, a) - bite(z, a, sg) - (.55 if z < -3 and noise.noise(Vector((a * 7, z * .45, sg * 5))) > .33 else 0); G_[i][j] = put(max(0, r * math.cos(a)), r * math.sin(a), z, .75 if r > radius(z, .131) - .5 else .15)
     q = lambda a, b, c, d: fs.append((a, b, c, d) if sg > 0 else (d, c, b, a))
     for i in range(len(zs) - 1):
         for j in range(na):
             q(G_[i + 1][j], G_[i + 1][j + 1], G_[i][j + 1], G_[i][j])
     nr = 60; T_ = [[None] * (na + 1) for _ in range(nr + 1)]                    # the floor: rings of worn slabs
     for i in range(nr + 1):
-        r = RT * i / nr; ring = int(r / 1.35); gap = (r / 1.35) % 1 < .045
         for j in range(na + 1):
-            a = -math.pi / 2 + math.pi * j / na; n = max(3, ring * 4 + 3); g2 = ((a / math.pi + .5) * n + ring * .37) % 1 < .012 * n / max(r, .6) + .008; T_[i][j] = put(max(0, r * math.cos(a)), r * math.sin(a), -.035 if gap or g2 else 0, .1 if gap or g2 else .7)
+            a = -math.pi / 2 + math.pi * j / na; r = (RT - bite(0, a, sg)) * i / nr; ring = int(r / 1.35); gap = (r / 1.35) % 1 < .045; n = max(3, ring * 4 + 3); g2 = ((a / math.pi + .5) * n + ring * .37) % 1 < .012 * n / max(r, .6) + .008; T_[i][j] = put(max(0, r * math.cos(a)), r * math.sin(a), -.035 if gap or g2 else 0, .1 if gap or g2 else .7)
     for i in range(nr):
         for j in range(na):
             q(T_[i][j], T_[i + 1][j], T_[i + 1][j + 1], T_[i][j + 1])
-    ny = 60; C_ = [[put(0, radius(z, math.pi / 2) * (2 * j / ny - 1), z, .35) for j in range(ny + 1)] for z in zs]      # broken inside
+    ny = 60; C_ = [[put(0, (radius(z, math.pi / 2) - bite(z, math.pi / 2 * (1 if j > ny / 2 else -1), sg)) * (2 * j / ny - 1), z, .35) for j in range(ny + 1)] for z in zs]      # broken inside
     for i in range(len(zs) - 1):
         for j in range(ny):
             q(C_[i][j], C_[i][j + 1], C_[i + 1][j + 1], C_[i + 1][j])
     me = bpy.data.meshes.new("half"); me.from_pydata([tuple(v) for v in vs], [], fs); me.update(); a = me.attributes.new("rc", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", [c for v in rc for c in v]); a = me.attributes.new("cav", "FLOAT", "POINT"); a.data.foreach_set("value", cav)
-    nn = [(n.normal[0], n.normal[1], n.normal[2] * .42) for n in me.vertices]; a = me.attributes.new("rn", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", [c for n in nn for c in n]); me.materials.append(GI["ISLE0"].data.materials[0]); o = bpy.data.objects.new("half", me); COL.objects.link(o); return o
+    nn = [(n.normal[0], n.normal[1], n.normal[2] * .42) for n in me.vertices]; a = me.attributes.new("rn", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", [c for n in nn for c in n]); me.materials.append(GI["ISLE0"].data.materials[0]); o = bpy.data.objects.new("half", me); COL.objects.link(o); ruins(sg, o); return o
 
 
 def ship(name, seed):
@@ -78,7 +113,7 @@ def build(need):
         GI[n].hide_render = True
         for c in GI[n].children:
             c.hide_render = True
-    TW["R"], TW["L"] = half(1), half(-1); PL.cloak(); hood_dark()
+    TW["R"], TW["L"] = half(1), half(-1); PL.cloak(); hood_dark(); mia_fix()
     for i, (k, x, y, z, w, a) in enumerate(((0, -70, 118, -6, 3.0, 20), (1, -40, 170, 4, 2.6, 140), (2, 88, 150, 12, 3.4, 60), (1, -88, 76, -18, 1.7, 250), (0, 84, 90, -14, 1.7, 200), (1, 40, 185, -4, 3.0, 90))):
         isle(k, (x, y, z), w, a)
     r = random.Random(3); GI["cr"] = [(bpy.data.objects.new("crumb", rock_bit(i)), Vector((r.uniform(-9, 9), r.uniform(-6, 6), r.uniform(-4, 4))), r.uniform(0, 1.8), r.uniform(-2, 2), r.uniform(.35, 1.5)) for i in range(34)]; [COL.objects.link(q[0]) for q in GI["cr"]]; fleet(); TW["scan"] = Scanner(mia, "L", 1.05, "mscan"); across(TW["scan"])
@@ -127,12 +162,27 @@ def elder(pos, yaw, lift=0.0, t=0.0, kneel=0.0):
     bpy.context.view_layer.update(); return r_
 
 
+def mia_fix():
+    """the trousers never show through the shirt: their waist goes in, the hem of the shirt comes down and out over it (once, in the rest pose)"""
+    sh, pa = bpy.data.objects["mia_shirt"], bpy.data.objects["mia_pants"]
+    if sh.get("fixed"):
+        return
+    sh["fixed"] = 1; S_ = [sh.matrix_world @ v.co for v in sh.data.vertices]; hem = min(v.z for v in S_); c = Vector((sum(v.x for v in S_) / len(S_), 0, 0)); low = [v for v in S_ if v.z < hem + .06]; c.y = (min(v.y for v in low) + max(v.y for v in low)) / 2
+    for o, f in ((sh, lambda p, k: Vector((c.x + (p.x - c.x) * (1 + .06 * k), c.y + (p.y - c.y) * (1 + .10 * k), p.z - .022 * k))), (pa, lambda p, k: Vector((c.x + (p.x - c.x) * (1 - .12 * k), c.y + (p.y - c.y) * (1 - .16 * k), p.z)))):
+        m = o.matrix_world.copy(); i = m.inverted()
+        for v in o.data.vertices:
+            p = m @ v.co; k = max(0, min(1, 1 - (p.z - hem) / .07)) if o is sh else max(0, min(1, (p.z - hem + .02) / .03)); v.co = i @ f(p, k)
+        o.data.update()
+
+
 def girl(pos, yaw, t, look=8, arms_=0.0):
     """Mia: she stands as if nothing in the world could move her. arms_ 1 = both arms spread, she covers her brother"""
-    mia.scale = (1.17,) * 3; pose(mia, tuple(pos), yaw, {"spine03": (1 + math.sin(t * 2.4), 0, 0), "head": (-look, 0, 0), "upperleg01__L": (-3, 0, -5), "upperleg01__R": (-3, 0, 5), "lowerleg01__L": (5, 0, 0), "lowerleg01__R": (5, 0, 0), **{"finger%d-%d__%s" % (a, b, c): (18 - 12 * arms_, 0, 0) for a in (2, 3, 4, 5) for b in (1, 2) for c in "LR"}}, None, headw=1.12); f, s = P.fwd(yaw), P.side_r(yaw)
-    A_ = [];
+    mia.scale = (1.17,) * 3; pose(mia, tuple(pos), yaw, {"spine03": (1 + math.sin(t * 2.4), 0, 0), "head": (-look, 0, 0), "upperleg01__L": (-2, 0, 5), "upperleg01__R": (-9, 0, -4), "lowerleg01__L": (3, 0, 0), "lowerleg01__R": (13, 0, 0), **{"finger%d-%d__%s" % (a, b, c): (18 - 12 * arms_, 0, 0) for a in (2, 3, 4, 5) for b in (1, 2) for c in "LR"}}, None, headw=1.12); f, s = P.fwd(yaw), P.side_r(yaw)
+    still(mia, "calm_girl", t, pos); S.turn(mia, "head", Matrix.Rotation(R(look * .7), 3, s)); bpy.context.view_layer.update(); A_ = []
+    if arms_ < .01:
+        return f, s
     for q, g in (("R", 1), ("L", -1)):
-        sh = P.bone_w(mia, "upperarm01." + q); lo_, hi_ = sh - up * .36 + s * g * .10 + f * .03, sh + s * g * .37 + up * (.03 + .01 * math.sin(t * 3 + g)) + f * .05; A_.append((lo_.lerp(hi_, arms_), sh + s * g * .3 - up * .4 - f * .3, (s * g * arms_ - up * (1 - arms_)).normalized(), (f * .6 + up * .8 * arms_).normalized()))
+        sh = P.bone_w(mia, "upperarm01." + q); lo_, hi_ = P.bone_w(mia, "wrist." + q), sh + s * g * .37 + up * (.03 + .01 * math.sin(t * 3 + g)) + f * .05; A_.append((lo_.lerp(hi_, arms_), sh + s * g * .3 - up * .4 - f * .3, (s * g * arms_ - up * (1 - arms_)).normalized(), (f * .6 + up * .8 * arms_).normalized()))
     arms(mia, yaw, *A_); return f, s
 
 
