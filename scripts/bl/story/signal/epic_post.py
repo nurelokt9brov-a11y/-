@@ -33,12 +33,15 @@ def epic(img, z, m, people, W, H, gf, yy, xx):
     def hgt(X, Y_, fine=True):
         a = smp(ns, X / 420 + t * .004, Y_ / 420); b = np.abs(smp(nz, X / 230 - t * .005, Y_ / 230) - .5) * 2; h = (a - .5) * 34 + (1 - b) * 11 - 7
         return h + (1 - np.abs(smp(nz, X / 74 + .3, Y_ / 74 + t * .008) - .5) * 2) * 3.6 if fine else h
-    hit = np.full(Z2.shape, 1e6); pt = 14.0; ys = np.where((d2[..., 2] < .16).any(1))[0]; y0 = ys[0] if len(ys) else 0; ds = d2[y0:]; hs = hit[y0:]; prev = None
+    hit = np.full(Z2.shape, 1e6); pt = 14.0; ys = np.where((d2[..., 2] < .16).any(1))[0]; y0 = ys[0] if len(ys) else 0; ds = d2[y0:]; hs = hit[y0:]
+    fl = ds.reshape(-1, 3); hf = np.full(len(fl), 1e6); pv = np.zeros(len(fl)); T_ = [14 * (90 ** (i / 63)) for i in range(65)]
     for i in range(64 if L > -300 else 0):                                    # over the city there is no cloud below
-        tt = 14 * (90 ** (i / 63)); X, Y_ = o[0] + ds[..., 0] * tt, o[1] + ds[..., 1] * tt; e = o[2] + ds[..., 2] * tt - (L + hgt(X, Y_) * min(1, .25 + tt / 160)); new = (e < 0) & (hs > 9e5)
-        if prev is not None and new.any():
-            k = np.clip(prev / np.maximum(prev - e, 1e-4), 0, 1); hs[new] = (pt + (tt - pt) * k)[new]
-        prev, pt = e, tt
+        tt = T_[i]; low = o[2] + np.minimum(fl[:, 2] * tt, fl[:, 2] * T_[i + 1]) < L + 25; q_ = np.nonzero(low & (hf > 9e5))[0]        # only where the ray is low enough to meet a billow now or at the next step, and has met none yet
+        if not len(q_): pt = tt; continue
+        g = fl[q_]; e = o[2] + g[:, 2] * tt - (L + hgt(o[0] + g[:, 0] * tt, o[1] + g[:, 1] * tt) * min(1, .25 + tt / 160)); n_ = e < 0
+        if i: p_ = pv[q_[n_]]; hf[q_[n_]] = pt + (tt - pt) * np.clip(p_ / np.maximum(p_ - e[n_], 1e-4), 0, 1)
+        pv[q_] = e; pt = tt
+    hs[:] = hf.reshape(hs.shape)
     X, Y_ = o[0] + d2[..., 0] * np.minimum(hit, 1300), o[1] + d2[..., 1] * np.minimum(hit, 1300); sx, sy = np.sin(sun), np.cos(sun); c0 = hgt(X, Y_); sl = (c0 - hgt(X + sx * 10, Y_ + sy * 10)) / 10; li = np.clip(.42 + sl * 1.15 + (c0 - 2) * .022, 0, 1); fd = np.exp(-np.minimum(hit, 1300) / 520); dn = (hit < 9e5) * (1 - np.exp(-np.clip(Z2 - hit, 0, 500) / 7)) * s_(18, 40, hit)
     rs = lambda a: np.asarray(Image.fromarray(gf(a.astype(np.float32), .8) if a.shape == Z2.shape else a).resize((W, H), Image.BICUBIC))[..., None]; li, fd, dens = rs(li), rs(fd), rs(dn); sea = np.array([.30, .20, .40]) * (1 - li) + np.array([1.0, .70, .58]) * li; sea = sea * (.72 + .5 * near); sea = sea * fd + far * (1 - fd); out = out * (1 - dens) + sea * dens
     for x, y, d, w, al, *rt in m.get("mist", []):                                 # shreds of mist, each at its own depth
