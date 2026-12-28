@@ -162,6 +162,7 @@ if __name__ == "__main__":
     else:
         k, n, *ab = JOB.split(":"); a, b = [int(q) for q in ab[0].split("-")] if ab else (f0, f1); L = [f for f in range(a, b)]; todo = [f for i, f in enumerate(L) if (i // 6) % int(n) == int(k)]      # runs of six neighbours, so that both workers share every shot
     path = lambda f: os.path.join(OUTD, "%s%04d.png" % (MOD[:2] + MOD[-1] if MODE == "x" else "", f)); todo = [f for f in todo if MODE != "anim" or (f - int(round(TS_[of(f)] * FPS))) % getattr(m, "STEP", {}).get(of(f), 1) == 0]; todo = [f for f in todo if MODE in ("still", "dry", "mask") or not os.path.exists(path(f))]
+    if os.environ.get("PAR"): todo = [f for f in todo if f % 2 == int(os.environ["PAR"])]      # 60 a second: first every second picture, then the ones between
     if todo:
         m.build({of(f) for f in todo})
     def away():                                                              # nobody keeps a place from the shot before: who is not posed in this one is out of sight
@@ -181,7 +182,7 @@ if __name__ == "__main__":
             continue
         p, t, roll, lens = r.pop("cam"); sh = r.pop("shake", 0)
         if sh:
-            rn = random.Random(f); p, t = [Vector(v) + Vector([rn.uniform(-1, 1) * sh for _ in range(3)]) for v in (p, t)]
+            rn = random.Random(f if FPS <= 30 else f // 2); p, t = [Vector(v) + Vector([rn.uniform(-1, 1) * sh for _ in range(3)]) for v in (p, t)]
         if os.environ.get("QUICK"):                                          # a fast look at the movement: no crowd, few samples
             [setattr(o, "hide_render", True) for o, *_ in getattr(sys.modules.get("arena"), "AR", {}).get("aud", [])]; sc.eevee.taa_render_samples = 4
         if MODE == "mask":                                                   # only the fighters, as a flat cut-out for the impact picture

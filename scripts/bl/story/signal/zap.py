@@ -10,6 +10,7 @@ def glow(im, H, core, near, far, k=1.0):
     return lambda out: scr(scr(scr(out, np.clip(B(42) * 1.5, 0, 1) * far * .8 * k), np.clip(B(9) * 1.3, 0, 1) * near * k), np.clip(B(1.1) * 1.3, 0, 1) * core * k)
 
 
+DEPTH = []
 MASK = []                                                                      # the people of this picture: 1 where somebody stands
 
 
@@ -41,6 +42,21 @@ def zap(out, items, W, H, f, yy, xx, noise, smp, t):
             for i in range(46):                                                  # embers go up with the hot air
                 g, sp, ph = re.uniform(-1.3, 1.3), re.uniform(.5, 1.4), re.random(); z_ = (t * sp + ph) % 1; ex = px + (g + .25 * np.sin(z_ * 9 + i)) * r; ey = py + (1.0 - 3.6 * z_) * r; e_ = max(1, .018 * r * (1 - z_)); dr.ellipse([ex - e_, ey - e_ * 1.7, ex + e_, ey + e_ * 1.7], fill=int(255 * (1 - z_)))
             out = glow(im, H, HOT, GOLD, RED, al)(out)
+        elif kind.startswith("comet"):                                           # a burning rock: fire in flat tones lies on its front and streams away behind; "comet|angle on the screen of its tail|length"
+            _, an, ln, *tr_ = kind.split("|"); an, ln = float(an), float(ln); ca, sa = np.cos(an), np.sin(an); reach = r * (1.4 + ln * 1.15); x0, x1 = int(max(0, min(px - 1.9 * r, px + ca * reach - 1.7 * r))), int(min(W, max(px + 1.9 * r, px + ca * reach + 1.7 * r))); y0, y1 = int(max(0, min(py - 1.9 * r, py + sa * reach - 1.7 * r))), int(min(H, max(py + 1.9 * r, py + sa * reach + 1.7 * r)))
+            if x1 - x0 < 3 or y1 - y0 < 3: continue
+            s_ = (slice(y0, y1), slice(x0, x1)); X_, Y_ = (xx[s_] - px) / r, (yy[s_] - py) / r; v = X_ * ca + Y_ * sa; u = -X_ * sa + Y_ * ca; ds = np.hypot(X_, Y_); T = t * .9
+            n1 = smp(noise, u * .16 + .3 + .05 * np.sin(v * 1.3 - t * 7), v * .045 - T) - .5; n2 = smp(noise, u * .42 + .6, v * .12 - T * 2.1) - .5; wd = np.where(v < 0, np.sqrt(np.clip(1.16 ** 2 - v * v, 0, 9)), 1.16 * np.clip(1 - v / ln, 0, 1) ** .75)
+            q = (1 - np.abs(u) / np.maximum(wd, .02)) * 1.25 + (n1 * 3.0 + n2 * 1.5) * np.clip(.16 + .30 * np.maximum(v + .3, 0), 0, .8) + .10 - np.clip(v / ln, 0, 1) * .35; q = np.where(wd < .03, -1, q); hl = np.clip((3.2 - ln) / 1.2, 0, 1); g_ = np.arctan2(Y_, X_) / 6.2832; tg_ = smp(noise, g_ * 2 + .1, ds * .10 - T * 1.2) * .7 + smp(noise, g_ * 5, ds * .22 - T * 2.2) * .5 - .6; q = np.maximum(q, (1.12 + 1.7 * tg_ - ds) * 1.9 + .55) if hl > .5 and not tr_ else q      # seen from the front: tongues all round
+            body = np.clip((1.0 - ds) / .10, 0, 1); rim = np.clip((ds - .74) / .24, 0, 1) * np.clip(.75 - v * .5, .25, 1); veil = 1 - body * (1 - .85 * rim * np.clip(.45 + n2 * 2.4 + n1, 0, 1))
+            if DEPTH and DEPTH[0].shape == (H, W): veil = (DEPTH[0][s_] > min(d + s * .1, 185)) * 1.0 if tr_ else veil * (DEPTH[0][s_] > min(d - s * 1.05, 185))
+            ed_ = np.minimum(np.minimum(xx[s_] - x0 if x0 else 1e6, x1 - xx[s_] if x1 < W else 1e6), np.minimum(yy[s_] - y0 if y0 else 1e6, y1 - yy[s_] if y1 < H else 1e6)) / r; ed_ = np.clip(ed_ / .5, 0, 1)[..., None]; st = lambda e, w_=.05: np.clip((q - e) / w_ + .5, 0, 1)[..., None]; al = (st(.02) * veil[..., None]) * min(1, k * 1.3); col = np.array([.36, .04, .03]) * (1 - st(.16)) + np.array([.92, .20, .04]) * st(.16); col = col * (1 - st(.42)) + np.array([1, .50, .07]) * st(.42); col = col * (1 - st(.72)) + np.array([1, .82, .34]) * st(.72); col = col * (1 - st(1.02, .1)) + np.array([1, .97, .82]) * st(1.02, .1)
+            o_ = out[s_]; o_ = scr(o_, np.exp(-np.maximum(0, np.abs(u) / np.maximum(wd, .3) - .6) ** 2 * 3)[..., None] * np.array([1, .30, .06]) * .5 * k * (veil[..., None] * .7 + .3) * ed_ * np.clip(1.1 - v / ln, 0, 1)[..., None]); o_ = o_ * (1 - al * .95) + col * al * .95; out = out.copy(); out[s_] = o_
+            if r > 14:
+                im = Image.new("L", (W, H), 0); dr = ImageDraw.Draw(im); re = np.random.default_rng(31)
+                for i in range(90):                                              # sparks torn off, they fall behind
+                    a0, sp, ph = re.uniform(-1.25, 1.25), re.uniform(.6, 1.6), re.random(); z_ = (t * sp + ph) % 1; v_ = -.6 + z_ * ln * 1.1; u_ = a0 * (1 + .35 * z_ * np.sin(i)); ex, ey = px + (v_ * ca - u_ * sa) * r, py + (v_ * sa + u_ * ca) * r; e_ = max(1, .020 * r * (1 - z_)); l_ = e_ * 5; dr.line([ex, ey, ex + ca * l_, ey + sa * l_], fill=int(255 * (1 - z_)), width=max(1, int(e_)))
+                out = glow(im, H, HOT, GOLD, RED, min(1, k))(out)
         elif kind == "coil":                                                     # ring of fire that turns, sparks thrown off along the turn
             a = np.arctan2(yy - py, xx - px); q = np.hypot(xx - px, yy - py) / r; tw = a / 6.2832 * 3 - q * 1.1 + t * 5.0
             n = smp(noise, tw / 3 * 1.0, q * .22 + t * .3); n2 = smp(noise, tw / 3 * 4 + .4, q * .5 - t * .6); ring = np.exp(-((q - 1 - (n - .5) * .55) / (.13 + .10 * n2)) ** 2); body = np.clip(ring * 1.5 * (.45 + 1.1 * n2), 0, 1)[..., None]; halo = np.exp(-((q - 1) / .7) ** 2)[..., None]

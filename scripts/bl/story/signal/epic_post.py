@@ -51,6 +51,7 @@ def epic(img, z, m, people, W, H, gf, yy, xx):
         if d > 0:
             r = 2.6 * f / d; e = np.exp(-((xx - x * W) ** 2 + ((yy - y * H) * 1.5) ** 2) / (2 * r * r))[..., None]; r2 = r * .30; e2 = np.exp(-((xx - x * W) ** 2 + ((yy - y * H) * 1.6) ** 2) / (2 * r2 * r2))[..., None]; out = 1 - (1 - np.clip(out, 0, 1)) * (1 - e * min(1, .60 * m.get("hotk", 1)) * np.array([1.0, .42, .10])) * (1 - e2 * min(1, .85 * m.get("hotk", 1)) * np.array([1, .80, .42]))
     p = people; w_ = img * np.array([.88, .80, .96]); w_ = w_ + (w_ * w_ * (3 - 2 * w_) - w_) * .4; out = out * (1 - p) + w_ * p                     # people keep their clean paint in evening shade
+    if m.get("tint"): out = np.clip(out, 0, 1.2) * np.array(m["tint"])           # the light of a burning sky on everything
     if m.get("dark"):                                                         # the ships stand before the sun
         out = out * (1 - m["dark"] * np.array([.62, .66, .50]))
     if m.get("still"):                                                        # time has stopped: cold, without colour
@@ -78,7 +79,7 @@ def epic(img, z, m, people, W, H, gf, yy, xx):
             if im.getbbox():
                 B = lambda s: np.asarray(im.filter(ImageFilter.GaussianBlur(s * H / 1080)), np.float32) / 255; g_ = B(1.0)[..., None] * np.array([1, .96, .80]); e_ = np.clip(B(9) * 1.1, 0, 1)[..., None] * np.array([1.0, .66, .20]) * .85; h_ = np.clip(B(48) * 1.6, 0, 1)[..., None] * np.array([1.0, .45, .12]) * .75; v_ = 1 if front in (1, 3) else 1 - people if front == 0 else (z >= 189)[..., None] * 1.0; o_ = 1 - (1 - np.clip(out, 0, 1)) * (1 - np.clip(e_, 0, 1) * v_) * (1 - np.clip(h_, 0, 1) * v_); c_ = np.clip(B(.8) * 1.15, 0, 1)[..., None] * v_; out = o_ * (1 - c_) + np.array([1, .97, .84]) * c_
     if m.get("zap"):
-        import zap as Z_; Z_.MASK[:] = [p[..., 0]]; b4_ = np.clip(out, 0, 1); out, fin = zap(out, [q_ for q_ in m["zap"] if q_[1] != "night"], W, H, f, yy, xx, noise_tile(), smp, t)
+        import zap as Z_; Z_.MASK[:] = [p[..., 0]]; Z_.DEPTH[:] = [z]; b4_ = np.clip(out, 0, 1); out, fin = zap(out, [q_ for q_ in m["zap"] if q_[1] != "night"], W, H, f, yy, xx, noise_tile(), smp, t)
         if fin is not None: return fin
         out = out * (1 - p * .95) + b4_ * p * .95                             # the one who burns is not burnt out himself
     if m.get("bw"):                                                           # the blow itself: one moment of pure ink
