@@ -53,7 +53,7 @@ def film(wav, mp4):
         im = np.asarray(Image.open(f).convert("RGB"), np.float32) / 255; k = 0
         if d == "m_sky" and int(n) >= 336: k = 1 - min(1, max(0, (i - b0 - 32) / 26))                     # the burst: black and white, then the colour comes back
         if d == "m_sky" and 294 <= int(n) < 336: k = 1
-        if k: g = im @ np.array([.42, .48, .10], np.float32); g = np.clip((g - .5) * 1.55 + .47, 0, 1); g = g * g * (3 - 2 * g); im = im * (1 - k) + g[..., None] * k
+        if k: g = im @ np.array([.42, .48, .10], np.float32); dk = d == 'm_sky' and int(n) < 336; g = np.clip(g * 1.5, 0, 1) ** .62 if dk else np.clip((g - .5) * 1.55 + .47, 0, 1); g = g if dk else g * g * (3 - 2 * g); im = im * (1 - k) + g[..., None] * k
         if i > len(L) - 24: im = im * (1 - (i - len(L) + 24) / 24)
         p.stdin.write((im * 255 + .5).astype(np.uint8).tobytes())
     p.stdin.close(); p.wait(); print("pictures", len(L), "missing", miss)
